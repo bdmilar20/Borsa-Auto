@@ -1,0 +1,79 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowUpDown } from "lucide-react";
+import { cars, Car } from "@/data/mockData";
+import Sparkline from "@/components/shared/Sparkline";
+import DeltaBadge from "@/components/shared/DeltaBadge";
+import SectionLabel from "@/components/shared/SectionLabel";
+
+type SortKey = "avgPrice" | "change3mo" | "change6mo" | "change1yr" | "auctionVolume";
+
+const ScreenerTable = () => {
+  const navigate = useNavigate();
+  const [sortKey, setSortKey] = useState<SortKey>("change1yr");
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const sorted = [...cars].sort((a, b) => {
+    const diff = a[sortKey] - b[sortKey];
+    return sortAsc ? diff : -diff;
+  });
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) setSortAsc(!sortAsc);
+    else { setSortKey(key); setSortAsc(false); }
+  };
+
+  const SortHeader = ({ label, k }: { label: string; k: SortKey }) => (
+    <th
+      className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground cursor-pointer hover:text-foreground select-none"
+      onClick={() => handleSort(k)}
+    >
+      <span className="inline-flex items-center gap-1">
+        {label}
+        <ArrowUpDown className="h-3 w-3" />
+      </span>
+    </th>
+  );
+
+  return (
+    <div className="mt-8">
+      <SectionLabel className="mb-3">MARKET SCREENER</SectionLabel>
+      <div className="rounded-xl border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Make + Model</th>
+              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Years</th>
+              <SortHeader label="Avg Price" k="avgPrice" />
+              <SortHeader label="3mo" k="change3mo" />
+              <SortHeader label="6mo" k="change6mo" />
+              <SortHeader label="1yr" k="change1yr" />
+              <SortHeader label="Volume" k="auctionVolume" />
+              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Trend</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((car) => (
+              <tr
+                key={car.id}
+                className="border-b border-border cursor-pointer transition-colors hover:bg-surface-hover"
+                onClick={() => navigate(`/car/${car.id}`)}
+              >
+                <td className="px-4 py-3 text-foreground font-medium">{car.make} {car.model}</td>
+                <td className="px-4 py-3 text-muted-foreground">{car.yearStart}–{car.yearEnd}</td>
+                <td className="px-4 py-3 text-foreground tabular-nums">${car.avgPrice.toLocaleString()}</td>
+                <td className="px-4 py-3"><DeltaBadge value={car.change3mo} className="text-[13px]" /></td>
+                <td className="px-4 py-3"><DeltaBadge value={car.change6mo} className="text-[13px]" /></td>
+                <td className="px-4 py-3"><DeltaBadge value={car.change1yr} className="text-[13px]" /></td>
+                <td className="px-4 py-3 text-muted-foreground tabular-nums">{car.auctionVolume}</td>
+                <td className="px-4 py-3"><Sparkline data={car.priceHistory} positive={car.change1yr >= 0} width={48} height={24} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default ScreenerTable;
