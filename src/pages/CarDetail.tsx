@@ -4,7 +4,9 @@ import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
-import { cars, monthLabels60, auctionResults } from "@/data/mockData";
+import { cars, monthLabels60, auctionResults, defaultWatchlists } from "@/data/mockData";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Check, Plus } from "lucide-react";
 
 const timeRanges = [
   { label: "3M", months: 3 },
@@ -31,6 +33,7 @@ const CarDetail = () => {
   const car = cars.find(c => c.id === id) || cars[0];
   const [range, setRange] = useState(60);
   const [activeTab, setActiveTab] = useState(0);
+  const [selectedWatchlists, setSelectedWatchlists] = useState<Set<string>>(new Set());
 
   const chartData = car.priceHistory.slice(-range).map((price, i) => ({
     price,
@@ -39,6 +42,14 @@ const CarDetail = () => {
 
   const positive = car.change6mo >= 0;
   const color = positive ? "hsl(142, 71%, 45%)" : "hsl(0, 84%, 60%)";
+
+  const toggleWatchlist = (wlId: string) => {
+    setSelectedWatchlists(prev => {
+      const next = new Set(prev);
+      next.has(wlId) ? next.delete(wlId) : next.add(wlId);
+      return next;
+    });
+  };
 
   const rightPanel = (
     <div className="space-y-6">
@@ -110,6 +121,40 @@ const CarDetail = () => {
       <button className="w-full h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity">
         + Add to My Garage
       </button>
+
+      {/* Add to Watchlist */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <button className="w-full h-11 rounded-lg border border-amber text-amber font-semibold text-sm hover:bg-amber/10 transition-colors">
+            Add to Watchlist
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-2 bg-card border-border" align="center">
+          <div className="space-y-1">
+            {defaultWatchlists.map(wl => (
+              <button
+                key={wl.id}
+                onClick={() => toggleWatchlist(wl.id)}
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-surface-hover rounded-md transition-colors"
+              >
+                <div className={`h-4 w-4 rounded border flex items-center justify-center ${
+                  selectedWatchlists.has(wl.id) ? 'bg-amber border-amber' : 'border-border'
+                }`}>
+                  {selectedWatchlists.has(wl.id) && <Check className="h-3 w-3 text-primary-foreground" />}
+                </div>
+                {wl.name}
+              </button>
+            ))}
+            <div className="border-t border-border pt-1 mt-1">
+              <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-amber hover:bg-surface-hover rounded-md transition-colors">
+                <Plus className="h-4 w-4" />
+                Create new watchlist
+              </button>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
+
       <button className="w-full h-11 rounded-lg border border-amber text-amber font-semibold text-sm hover:bg-amber/10 transition-colors">
         Set Price Alert
       </button>

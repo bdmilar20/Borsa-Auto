@@ -1,5 +1,4 @@
 import { useState } from "react";
-import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import { heatMapData } from "@/data/mockData";
 
@@ -17,15 +16,15 @@ function getColor(change: number): string {
   return "hsl(0, 70%, 35%)";
 }
 
-const HeatMap = () => {
+const DashboardHeatMap = () => {
   const [timeKey, setTimeKey] = useState<TimeKey>("change1yr");
   const maxVol = Math.max(...heatMapData.map(d => d.volume));
   const [hoveredMake, setHoveredMake] = useState<string | null>(null);
 
   return (
-    <AppLayout>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-[28px] font-semibold text-foreground">Market Heat Map</h1>
+    <div className="mt-10">
+      <div className="flex items-center justify-between mb-4">
+        <SectionLabel>MARKET HEAT MAP</SectionLabel>
         <div className="flex gap-1">
           {timeFilters.map(f => (
             <button
@@ -45,7 +44,6 @@ const HeatMap = () => {
 
       <div className="grid grid-cols-5 gap-2 auto-rows-fr" style={{ gridAutoRows: 'minmax(100px, auto)' }}>
         {heatMapData.map(d => {
-          const size = Math.max(1, Math.round((d.volume / maxVol) * 3));
           const change = d[timeKey];
           return (
             <div
@@ -55,7 +53,7 @@ const HeatMap = () => {
                 backgroundColor: getColor(change),
                 gridColumn: d.volume > 250 ? "span 2" : "span 1",
                 gridRow: d.volume > 200 ? "span 2" : "span 1",
-                minHeight: size * 60 + 60,
+                minHeight: Math.max(1, Math.round((d.volume / maxVol) * 3)) * 60 + 60,
               }}
               onMouseEnter={() => setHoveredMake(d.make)}
               onMouseLeave={() => setHoveredMake(null)}
@@ -74,8 +72,8 @@ const HeatMap = () => {
           );
         })}
       </div>
-    </AppLayout>
+    </div>
   );
 };
 
-export default HeatMap;
+export default DashboardHeatMap;
