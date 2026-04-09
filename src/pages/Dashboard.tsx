@@ -3,7 +3,7 @@ import MarketMovers from "@/components/dashboard/MarketMovers";
 import ScreenerTable from "@/components/dashboard/ScreenerTable";
 import EndingSoonPanel from "@/components/dashboard/EndingSoonPanel";
 import DashboardHeatMap from "@/components/dashboard/DashboardHeatMap";
-import { Search, Bell, User } from "lucide-react";
+import { Search } from "lucide-react";
 
 const Dashboard = () => (
   <AppLayout
