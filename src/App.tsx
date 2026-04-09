@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Dashboard from "./pages/Dashboard";
 import CarDetail from "./pages/CarDetail";
 import Garage from "./pages/Garage";
-import HeatMap from "./pages/HeatMap";
 import LiveAuctions from "./pages/LiveAuctions";
 import NotFound from "./pages/NotFound";
 
@@ -23,9 +22,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/car/:id" element={<CarDetail />} />
           <Route path="/garage" element={<Garage />} />
-          <Route path="/heatmap" element={<HeatMap />} />
           <Route path="/auctions" element={<LiveAuctions />} />
-          <Route path="/search" element={<Dashboard />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

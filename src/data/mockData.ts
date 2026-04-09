@@ -150,3 +150,40 @@ export const planFeatures = [
   { id: "history", name: "5-Year Price History", price: 3 },
   { id: "hagerty", name: "Hagerty Valuations", price: 4 },
 ];
+
+// Watchlist data
+export interface WatchlistCar {
+  id: string;
+  make: string;
+  model: string;
+  yearStart: number;
+  yearEnd: number;
+  avgPrice: number;
+  changePercent: number;
+}
+
+export interface Watchlist {
+  id: string;
+  name: string;
+  cars: WatchlistCar[];
+}
+
+export const defaultWatchlists: Watchlist[] = [
+  {
+    id: "wl1",
+    name: "Air-Cooled Watchlist",
+    cars: [
+      { id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983, avgPrice: 118400, changePercent: 8.1 },
+      { id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991, avgPrice: 38900, changePercent: 2.8 },
+      { id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989, avgPrice: 34800, changePercent: 7.2 },
+    ],
+  },
+  {
+    id: "wl2",
+    name: "JDM Targets",
+    cars: [
+      { id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003, avgPrice: 28900, changePercent: -2.4 },
+      { id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997, avgPrice: 47200, changePercent: 22.3 },
+    ],
+  },
+];

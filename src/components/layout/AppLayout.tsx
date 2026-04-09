@@ -1,4 +1,4 @@
-import AppSidebar from "./Sidebar";
+import TopNav from "./TopNav";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -7,9 +7,9 @@ interface AppLayoutProps {
 
 const AppLayout = ({ children, rightPanel }: AppLayoutProps) => (
   <div className="min-h-screen bg-background">
-    <AppSidebar />
-    <div className="ml-[220px] flex min-h-screen">
-      <main className={`flex-1 max-w-[1400px] p-8 ${rightPanel ? 'pr-4' : ''}`}>
+    <TopNav />
+    <div className="pt-14 flex min-h-screen max-w-[1400px] mx-auto">
+      <main className={`flex-1 p-8 ${rightPanel ? 'pr-4' : ''}`}>
         {children}
       </main>
       {rightPanel && (
