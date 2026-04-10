@@ -8,6 +8,13 @@ import SectionLabel from "@/components/shared/SectionLabel";
 
 type SortKey = "avgPrice" | "change3mo" | "change6mo" | "change1yr" | "auctionVolume";
 
+// Market insight badges for select cars
+const insightBadges: Record<string, { label: string; color: string }> = {
+  "toyota-land-cruiser-80": { label: "🔥 Trending", color: "text-amber" },
+  "honda-s2000-ap1": { label: "Cooling", color: "text-down" },
+  "fiat-124-spider": { label: "Undervalued", color: "text-up" },
+};
+
 const ScreenerTable = () => {
   const navigate = useNavigate();
   const [sortKey, setSortKey] = useState<SortKey>("change1yr");
@@ -53,22 +60,30 @@ const ScreenerTable = () => {
             </tr>
           </thead>
           <tbody>
-            {sorted.map((car) => (
-              <tr
-                key={car.id}
-                className="border-b border-border cursor-pointer transition-colors hover:bg-surface-hover"
-                onClick={() => navigate(`/car/${car.id}`)}
-              >
-                <td className="px-4 py-3 text-foreground font-medium">{car.make} {car.model}</td>
-                <td className="px-4 py-3 text-muted-foreground">{car.yearStart}–{car.yearEnd}</td>
-                <td className="px-4 py-3 text-foreground tabular-nums">${car.avgPrice.toLocaleString()}</td>
-                <td className="px-4 py-3"><DeltaBadge value={car.change3mo} className="text-[13px]" /></td>
-                <td className="px-4 py-3"><DeltaBadge value={car.change6mo} className="text-[13px]" /></td>
-                <td className="px-4 py-3"><DeltaBadge value={car.change1yr} className="text-[13px]" /></td>
-                <td className="px-4 py-3 text-muted-foreground tabular-nums">{car.auctionVolume}</td>
-                <td className="px-4 py-3"><Sparkline data={car.priceHistory} positive={car.change1yr >= 0} width={48} height={24} /></td>
-              </tr>
-            ))}
+            {sorted.map((car) => {
+              const badge = insightBadges[car.id];
+              return (
+                <tr
+                  key={car.id}
+                  className="border-b border-border cursor-pointer transition-colors hover:bg-surface-hover"
+                  onClick={() => navigate(`/car/${car.id}`)}
+                >
+                  <td className="px-4 py-3">
+                    <span className="text-foreground font-medium">{car.make} {car.model}</span>
+                    {badge && (
+                      <span className={`ml-2 text-[11px] font-medium ${badge.color}`}>{badge.label}</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">{car.yearStart}–{car.yearEnd}</td>
+                  <td className="px-4 py-3 text-foreground tabular-nums">${car.avgPrice.toLocaleString()}</td>
+                  <td className="px-4 py-3"><DeltaBadge value={car.change3mo} className="text-[13px]" /></td>
+                  <td className="px-4 py-3"><DeltaBadge value={car.change6mo} className="text-[13px]" /></td>
+                  <td className="px-4 py-3"><DeltaBadge value={car.change1yr} className="text-[13px]" /></td>
+                  <td className="px-4 py-3 text-muted-foreground tabular-nums">{car.auctionVolume}</td>
+                  <td className="px-4 py-3"><Sparkline data={car.priceHistory} positive={car.change1yr >= 0} width={48} height={24} /></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -1,12 +1,13 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, ReferenceDot, ReferenceLine } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
-import { cars, monthLabels60, auctionResults, defaultWatchlists } from "@/data/mockData";
+import Sparkline from "@/components/shared/Sparkline";
+import { cars, monthLabels60, auctionResults, defaultWatchlists, defaultAnnotations } from "@/data/mockData";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 const timeRanges = [
   { label: "3M", months: 3 },
@@ -28,8 +29,27 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   );
 };
 
+const SentimentGauge = ({ label, explanation }: { label: string; explanation: string }) => {
+  const icon = label === "Bullish" ? <TrendingUp className="h-4 w-4 text-up" /> :
+               label === "Bearish" ? <TrendingDown className="h-4 w-4 text-down" /> :
+               <Minus className="h-4 w-4 text-amber" />;
+  const color = label === "Bullish" ? "text-up" : label === "Bearish" ? "text-down" : "text-amber";
+
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 mt-6">
+      <SectionLabel className="mb-3">MARKET SENTIMENT</SectionLabel>
+      <div className="flex items-center gap-2 mb-2">
+        {icon}
+        <span className={`text-lg font-semibold ${color}`}>{label}</span>
+      </div>
+      <p className="text-sm text-muted-foreground leading-relaxed">{explanation}</p>
+    </div>
+  );
+};
+
 const CarDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const car = cars.find(c => c.id === id) || cars[0];
   const [range, setRange] = useState(60);
   const [activeTab, setActiveTab] = useState(0);
@@ -39,6 +59,12 @@ const CarDetail = () => {
     price,
     label: monthLabels60.slice(-range)[i],
   }));
+
+  // Compute annotations that fall within the current range
+  const offset = 60 - range;
+  const annotations = defaultAnnotations
+    .filter(a => a.monthIndex >= offset && a.monthIndex < 60)
+    .map(a => ({ ...a, rangeIndex: a.monthIndex - offset }));
 
   const positive = car.change6mo >= 0;
   const color = positive ? "hsl(142, 71%, 45%)" : "hsl(0, 84%, 60%)";
@@ -50,6 +76,11 @@ const CarDetail = () => {
       return next;
     });
   };
+
+  // Similar cars
+  const similarCars = (car.similarCars || [])
+    .map(sid => cars.find(c => c.id === sid))
+    .filter(Boolean) as typeof cars;
 
   const rightPanel = (
     <div className="space-y-6">
@@ -184,8 +215,8 @@ const CarDetail = () => {
         </div>
       </div>
 
-      {/* Chart */}
-      <div className="h-[280px] mb-4">
+      {/* Chart with annotations */}
+      <div className="h-[280px] mb-4 relative">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData}>
             <defs>
@@ -197,6 +228,23 @@ const CarDetail = () => {
             <XAxis dataKey="label" hide />
             <Tooltip content={<CustomTooltip />} />
             <Area type="monotone" dataKey="price" stroke={color} strokeWidth={2} fill="url(#areaGrad)" dot={false} />
+            {annotations.map((ann) => (
+              <ReferenceDot
+                key={ann.label}
+                x={chartData[ann.rangeIndex]?.label}
+                y={chartData[ann.rangeIndex]?.price}
+                r={3}
+                fill="hsl(var(--foreground))"
+                stroke="none"
+                label={{
+                  value: ann.label,
+                  position: "top",
+                  offset: 10,
+                  fontSize: 10,
+                  fill: "hsl(var(--muted-foreground))",
+                }}
+              />
+            ))}
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -236,7 +284,15 @@ const CarDetail = () => {
       </div>
 
       {activeTab === 0 && (
-        <p className="text-sm text-muted-foreground">Price chart shown above. Select a time range to explore historical pricing data.</p>
+        <div>
+          <p className="text-sm text-muted-foreground mb-4">Price chart shown above. Select a time range to explore historical pricing data.</p>
+          {car.description && (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <SectionLabel className="mb-2">WHY THIS CAR?</SectionLabel>
+              <p className="text-sm text-muted-foreground leading-relaxed">{car.description}</p>
+            </div>
+          )}
+        </div>
       )}
 
       {activeTab === 1 && (
@@ -256,7 +312,11 @@ const CarDetail = () => {
                   <td className="px-4 py-3 text-muted-foreground tabular-nums">{r.mileage}</td>
                   <td className="px-4 py-3 text-muted-foreground">{r.color}</td>
                   <td className="px-4 py-3 text-muted-foreground">{r.condition}</td>
-                  <td className="px-4 py-3 text-foreground tabular-nums font-medium">${r.price.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-foreground tabular-nums font-medium">
+                    ${r.price.toLocaleString()}
+                    {r.noReserve && <span className="ml-2 text-[10px] text-up font-medium border border-up/30 rounded px-1 py-0.5">NR</span>}
+                    {r.reserveNotMet && <span className="ml-2 text-[10px] text-down font-medium border border-down/30 rounded px-1 py-0.5">RNM</span>}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{r.notes}</td>
                 </tr>
               ))}
@@ -270,20 +330,53 @@ const CarDetail = () => {
           <div className="grid grid-cols-3 gap-3 mb-6">
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Appreciation Rate</SectionLabel>
-              <p className="text-2xl font-semibold text-up">+8.1%<span className="text-sm font-normal text-muted-foreground"> / yr</span></p>
+              <p className="text-2xl font-semibold text-up">+{car.change1yr.toFixed(1)}%<span className="text-sm font-normal text-muted-foreground"> / yr</span></p>
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Liquidity Score</SectionLabel>
-              <p className="text-2xl font-semibold text-foreground">7.2<span className="text-sm font-normal text-muted-foreground"> / 10</span></p>
+              <p className="text-2xl font-semibold text-foreground">{Math.min(9.5, Math.max(2, car.auctionVolume / 15)).toFixed(1)}<span className="text-sm font-normal text-muted-foreground"> / 10</span></p>
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Buy Signal</SectionLabel>
-              <p className="text-2xl font-semibold text-amber">NEUTRAL</p>
+              <p className={`text-2xl font-semibold ${car.change1yr > 10 ? 'text-up' : car.change1yr < 0 ? 'text-down' : 'text-amber'}`}>
+                {car.change1yr > 10 ? 'BUY' : car.change1yr < 0 ? 'HOLD' : 'NEUTRAL'}
+              </p>
             </div>
           </div>
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
-            <p>The Porsche 911 SC continues to demonstrate steady appreciation driven by increasing collector interest in air-cooled models. Recent auction results suggest strong demand for matching-numbers examples with documented service history, while project cars and modified examples are experiencing softer bidding activity.</p>
-            <p>Market liquidity remains healthy with 87 auction results tracked in the past 12 months. The current average sits at 87% of the 2024 peak, suggesting the market has consolidated after rapid gains. Examples under $92,000 represent strong value propositions given the model's trajectory.</p>
+            <p>{car.description || `The ${car.make} ${car.model} continues to demonstrate steady appreciation driven by increasing collector interest.`}</p>
+            <p>Market liquidity remains healthy with {car.auctionVolume} auction results tracked in the past 12 months. The current average sits at 87% of the 2024 peak, suggesting the market has consolidated after rapid gains.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Market Sentiment */}
+      {car.sentiment && (
+        <SentimentGauge label={car.sentiment.label} explanation={car.sentiment.explanation} />
+      )}
+
+      {/* Similar Cars */}
+      {similarCars.length > 0 && (
+        <div className="mt-8">
+          <SectionLabel className="mb-3">SIMILAR CARS</SectionLabel>
+          <div className="grid grid-cols-3 gap-3">
+            {similarCars.map(sc => (
+              <div
+                key={sc.id}
+                onClick={() => navigate(`/car/${sc.id}`)}
+                className="rounded-xl border border-border bg-card p-5 cursor-pointer transition-colors hover:border-border-hover"
+              >
+                <p className="text-[15px] font-medium text-foreground mb-1">{sc.make} {sc.model}</p>
+                <p className="text-xs text-muted-foreground mb-2">{sc.yearStart}–{sc.yearEnd}</p>
+                <div className="flex items-end justify-between">
+                  <div>
+                    <p className="text-lg font-semibold text-foreground tabular-nums">${sc.avgPrice.toLocaleString()}</p>
+                    <DeltaBadge value={sc.change1yr} className="text-xs" />
+                  </div>
+                  <Sparkline data={sc.priceHistory} positive={sc.change1yr >= 0} width={40} height={20} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
