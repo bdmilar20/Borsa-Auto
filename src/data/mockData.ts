@@ -12,6 +12,39 @@ function generatePriceHistory(startPrice: number, endPrice: number, months: numb
   return prices;
 }
 
+// Generate a "story" price history: flat → boom → correction → stabilize
+function generateStoryHistory(basePrice: number, endPrice: number): number[] {
+  const prices: number[] = [];
+  let p = basePrice;
+  // Phase 1: flat 2020 (months 0-12)
+  for (let i = 0; i < 12; i++) {
+    p += (Math.random() - 0.5) * basePrice * 0.015;
+    prices.push(Math.round(p / 100) * 100);
+  }
+  // Phase 2: boom 2021 (months 12-24), +40%
+  const peak = basePrice * 1.4;
+  const boomStep = (peak - p) / 12;
+  for (let i = 0; i < 12; i++) {
+    p += boomStep + (Math.random() - 0.3) * basePrice * 0.02;
+    prices.push(Math.round(p / 100) * 100);
+  }
+  // Phase 3: correction 2022-23 (months 24-42), -15%
+  const corrTarget = peak * 0.85;
+  const corrStep = (corrTarget - p) / 18;
+  for (let i = 0; i < 18; i++) {
+    p += corrStep + (Math.random() - 0.5) * basePrice * 0.01;
+    prices.push(Math.round(p / 100) * 100);
+  }
+  // Phase 4: stabilize 2024-now (months 42-60)
+  const stabStep = (endPrice - p) / 18;
+  for (let i = 0; i < 18; i++) {
+    p += stabStep + (Math.random() - 0.5) * basePrice * 0.008;
+    prices.push(Math.round(p / 100) * 100);
+  }
+  prices[prices.length - 1] = endPrice;
+  return prices;
+}
+
 function generateMonthLabels(months: number): string[] {
   const labels: string[] = [];
   const now = new Date();
@@ -37,24 +70,132 @@ export interface Car {
   change1yr: number;
   auctionVolume: number;
   priceHistory: number[];
+  description?: string;
+  similarCars?: string[];
+  sentiment?: { label: string; explanation: string };
 }
 
 export const cars: Car[] = [
-  { id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983, avgPrice: 118400, change3mo: 4.2, change6mo: 8.1, change1yr: 14.3, auctionVolume: 87, priceHistory: generatePriceHistory(72000, 118400, 60, 0.025) },
-  { id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997, avgPrice: 47200, change3mo: 12.1, change6mo: 22.3, change1yr: 38.7, auctionVolume: 134, priceHistory: generatePriceHistory(22000, 47200, 60, 0.04) },
-  { id: "ferrari-308-gts", make: "Ferrari", model: "308 GTS", yearStart: 1975, yearEnd: 1985, avgPrice: 84200, change3mo: 5.8, change6mo: 11.1, change1yr: 18.2, auctionVolume: 42, priceHistory: generatePriceHistory(48000, 84200, 60, 0.03) },
-  { id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003, avgPrice: 28900, change3mo: -1.2, change6mo: -2.4, change1yr: -4.1, auctionVolume: 156, priceHistory: generatePriceHistory(32000, 28900, 60, 0.035) },
-  { id: "bmw-e30-m3", make: "BMW", model: "E30 M3", yearStart: 1986, yearEnd: 1991, avgPrice: 82500, change3mo: 2.1, change6mo: 5.4, change1yr: 9.8, auctionVolume: 38, priceHistory: generatePriceHistory(52000, 82500, 60, 0.03) },
-  { id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989, avgPrice: 34800, change3mo: 3.4, change6mo: 7.2, change1yr: 12.1, auctionVolume: 67, priceHistory: generatePriceHistory(20000, 34800, 60, 0.04) },
-  { id: "ford-bronco-early", make: "Ford", model: "Bronco (1st Gen)", yearStart: 1966, yearEnd: 1977, avgPrice: 142000, change3mo: 1.8, change6mo: 3.2, change1yr: 8.4, auctionVolume: 92, priceHistory: generatePriceHistory(95000, 142000, 60, 0.025) },
-  { id: "mercedes-w123", make: "Mercedes-Benz", model: "W123 300D", yearStart: 1976, yearEnd: 1985, avgPrice: 22400, change3mo: 6.2, change6mo: 14.8, change1yr: 22.1, auctionVolume: 78, priceHistory: generatePriceHistory(12000, 22400, 60, 0.04) },
-  { id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991, avgPrice: 38900, change3mo: 1.1, change6mo: 2.8, change1yr: 6.2, auctionVolume: 54, priceHistory: generatePriceHistory(28000, 38900, 60, 0.03) },
-  { id: "land-rover-defender-90", make: "Land Rover", model: "Defender 90", yearStart: 1993, yearEnd: 1997, avgPrice: 68400, change3mo: -0.8, change6mo: -1.2, change1yr: 2.4, auctionVolume: 45, priceHistory: generatePriceHistory(62000, 68400, 60, 0.025) },
-  { id: "jaguar-e-type", make: "Jaguar", model: "E-Type Series I", yearStart: 1961, yearEnd: 1968, avgPrice: 185000, change3mo: 0.4, change6mo: 1.1, change1yr: -0.8, auctionVolume: 24, priceHistory: generatePriceHistory(192000, 185000, 60, 0.02) },
-  { id: "dodge-challenger-rt", make: "Dodge", model: "Challenger R/T", yearStart: 1970, yearEnd: 1974, avgPrice: 98700, change3mo: 2.8, change6mo: 5.9, change1yr: 11.2, auctionVolume: 33, priceHistory: generatePriceHistory(68000, 98700, 60, 0.03) },
-  { id: "lancia-delta-integrale", make: "Lancia", model: "Delta Integrale", yearStart: 1987, yearEnd: 1993, avgPrice: 78200, change3mo: 4.5, change6mo: 9.8, change1yr: 16.4, auctionVolume: 18, priceHistory: generatePriceHistory(42000, 78200, 60, 0.035) },
-  { id: "fiat-124-spider", make: "Fiat", model: "124 Spider", yearStart: 1966, yearEnd: 1985, avgPrice: 19800, change3mo: 2.2, change6mo: 4.8, change1yr: 8.9, auctionVolume: 89, priceHistory: generatePriceHistory(12000, 19800, 60, 0.04) },
-  { id: "audi-ur-quattro", make: "Audi", model: "Ur-Quattro", yearStart: 1980, yearEnd: 1991, avgPrice: 62400, change3mo: 3.1, change6mo: 6.7, change1yr: 13.8, auctionVolume: 22, priceHistory: generatePriceHistory(38000, 62400, 60, 0.03) },
+  {
+    id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983,
+    avgPrice: 118400, change3mo: 4.2, change6mo: 8.1, change1yr: 14.3, auctionVolume: 87,
+    priceHistory: generateStoryHistory(72000, 118400),
+    description: "The 911 SC is widely regarded as the most reliable air-cooled 911 ever produced. Strong demand from collectors entering the air-cooled market at a relative value compared to Carrera 3.2 models.",
+    similarCars: ["porsche-944-turbo", "bmw-e30-m3", "alfa-romeo-spider"],
+    sentiment: { label: "Bullish", explanation: "Supply tightening as matching-numbers examples get absorbed into long-term collections. Buyer demand steady." },
+  },
+  {
+    id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997,
+    avgPrice: 47200, change3mo: 12.1, change6mo: 22.3, change1yr: 38.7, auctionVolume: 134,
+    priceHistory: generateStoryHistory(22000, 47200),
+    description: "The FZJ80 Land Cruiser is the hottest overlander in the market. Instagram-fueled demand plus genuine off-road capability drives relentless appreciation.",
+    similarCars: ["ford-bronco-early", "land-rover-defender-90", "mercedes-w123"],
+    sentiment: { label: "Bullish", explanation: "Still trending heavily on social media. Clean examples becoming scarce as rust claims lower-tier inventory." },
+  },
+  {
+    id: "ferrari-308-gts", make: "Ferrari", model: "308 GTS", yearStart: 1975, yearEnd: 1985,
+    avgPrice: 84200, change3mo: 5.8, change6mo: 11.1, change1yr: 18.2, auctionVolume: 42,
+    priceHistory: generateStoryHistory(48000, 84200),
+    description: "The Magnum P.I. car. Entry-level Ferrari that's actually usable. Carbureted models command premiums over fuel-injected versions.",
+    similarCars: ["jaguar-e-type", "lancia-delta-integrale", "alfa-romeo-spider"],
+    sentiment: { label: "Bullish", explanation: "Emerging as the affordable gateway to vintage Ferrari ownership. Strong floor under carbureted examples." },
+  },
+  {
+    id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003,
+    avgPrice: 28900, change3mo: -1.2, change6mo: -2.4, change1yr: -4.1, auctionVolume: 156,
+    priceHistory: generateStoryHistory(32000, 28900),
+    description: "Peak Honda engineering — 9,000 RPM screamer. Market has cooled from 2021 highs but floor appears to be forming around $25K for clean examples.",
+    similarCars: ["fiat-124-spider", "porsche-944-turbo", "alfa-romeo-spider"],
+    sentiment: { label: "Neutral", explanation: "Supply is steady, buyer demand softening slightly. Modified examples dragging averages down." },
+  },
+  {
+    id: "bmw-e30-m3", make: "BMW", model: "E30 M3", yearStart: 1986, yearEnd: 1991,
+    avgPrice: 82500, change3mo: 2.1, change6mo: 5.4, change1yr: 9.8, auctionVolume: 38,
+    priceHistory: generateStoryHistory(52000, 82500),
+    description: "The homologation hero. DTM pedigree and limited production keep this firmly in blue-chip territory. Low-mile examples consistently set new records.",
+    similarCars: ["porsche-911-sc", "lancia-delta-integrale", "audi-ur-quattro"],
+    sentiment: { label: "Bullish", explanation: "Blue-chip status firmly established. Competition history adds significant premium." },
+  },
+  {
+    id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989,
+    avgPrice: 34800, change3mo: 3.4, change6mo: 7.2, change1yr: 12.1, auctionVolume: 67,
+    priceHistory: generateStoryHistory(20000, 34800),
+    description: "Italian open-top motoring at its most accessible. Graduate movie association helps. Well-maintained examples with Bosch injection preferred.",
+    similarCars: ["fiat-124-spider", "ferrari-308-gts", "lancia-delta-integrale"],
+    sentiment: { label: "Neutral", explanation: "Steady appreciation but large surviving population caps explosive growth potential." },
+  },
+  {
+    id: "ford-bronco-early", make: "Ford", model: "Bronco (1st Gen)", yearStart: 1966, yearEnd: 1977,
+    avgPrice: 142000, change3mo: 1.8, change6mo: 3.2, change1yr: 8.4, auctionVolume: 92,
+    priceHistory: generateStoryHistory(95000, 142000),
+    description: "The original lifestyle 4x4. Market matured after explosive 2019-2021 growth. Uncut examples with V8s command strongest premiums.",
+    similarCars: ["toyota-land-cruiser-80", "land-rover-defender-90", "dodge-challenger-rt"],
+    sentiment: { label: "Neutral", explanation: "Growth rate normalizing after 2021 mania. Market digesting large supply of restored examples." },
+  },
+  {
+    id: "mercedes-w123", make: "Mercedes-Benz", model: "W123 300D", yearStart: 1976, yearEnd: 1985,
+    avgPrice: 22400, change3mo: 6.2, change6mo: 14.8, change1yr: 22.1, auctionVolume: 78,
+    priceHistory: generateStoryHistory(12000, 22400),
+    description: "The indestructible diesel. Million-mile capability and understated design attracting a new generation of sustainability-minded collectors.",
+    similarCars: ["fiat-124-spider", "alfa-romeo-spider", "porsche-944-turbo"],
+    sentiment: { label: "Bullish", explanation: "Strong momentum as younger collectors discover the 'million-mile Mercedes' narrative." },
+  },
+  {
+    id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991,
+    avgPrice: 38900, change3mo: 1.1, change6mo: 2.8, change1yr: 6.2, auctionVolume: 54,
+    priceHistory: generateStoryHistory(28000, 38900),
+    description: "The transaxle Porsche that's finally getting respect. Turbo S models are the crown jewel — under 1,700 built. Regular Turbos remain accessible.",
+    similarCars: ["porsche-911-sc", "bmw-e30-m3", "audi-ur-quattro"],
+    sentiment: { label: "Neutral", explanation: "Slow burn appreciation. Timing belt service costs keep casual buyers away, which actually supports values." },
+  },
+  {
+    id: "land-rover-defender-90", make: "Land Rover", model: "Defender 90", yearStart: 1993, yearEnd: 1997,
+    avgPrice: 68400, change3mo: -0.8, change6mo: -1.2, change1yr: 2.4, auctionVolume: 45,
+    priceHistory: generateStoryHistory(62000, 68400),
+    description: "North American spec NAS Defenders are rare (fewer than 500 per year). Restoration market is mature but originality commands increasing premiums.",
+    similarCars: ["ford-bronco-early", "toyota-land-cruiser-80", "mercedes-w123"],
+    sentiment: { label: "Neutral", explanation: "Niche market with dedicated collector base. Limited NAS production provides natural price floor." },
+  },
+  {
+    id: "jaguar-e-type", make: "Jaguar", model: "E-Type Series I", yearStart: 1961, yearEnd: 1968,
+    avgPrice: 185000, change3mo: 0.4, change6mo: 1.1, change1yr: -0.8, auctionVolume: 24,
+    priceHistory: generateStoryHistory(192000, 185000),
+    description: "Enzo Ferrari called it 'the most beautiful car ever made.' Series I cars are the purest expression. Market peaked in 2014-15 and has been consolidating.",
+    similarCars: ["ferrari-308-gts", "dodge-challenger-rt", "audi-ur-quattro"],
+    sentiment: { label: "Bearish", explanation: "Generational shift underway. Younger collectors less emotionally connected. Long-term blue-chip but near-term soft." },
+  },
+  {
+    id: "dodge-challenger-rt", make: "Dodge", model: "Challenger R/T", yearStart: 1970, yearEnd: 1974,
+    avgPrice: 98700, change3mo: 2.8, change6mo: 5.9, change1yr: 11.2, auctionVolume: 33,
+    priceHistory: generateStoryHistory(68000, 98700),
+    description: "Peak muscle. E-body Mopars with big-block engines are perennial auction stars. 440 Six Pack and Hemi cars in a league of their own.",
+    similarCars: ["ford-bronco-early", "jaguar-e-type", "bmw-e30-m3"],
+    sentiment: { label: "Neutral", explanation: "Core muscle car market stable. 'American Muscle' Hagerty index down but Challengers outperforming." },
+  },
+  {
+    id: "lancia-delta-integrale", make: "Lancia", model: "Delta Integrale", yearStart: 1987, yearEnd: 1993,
+    avgPrice: 78200, change3mo: 4.5, change6mo: 9.8, change1yr: 16.4, auctionVolume: 18,
+    priceHistory: generateStoryHistory(42000, 78200),
+    description: "Rally royalty. 6 consecutive WRC manufacturers' championships. Evo versions are the holy grail. Rust is the #1 enemy — inspection is critical.",
+    similarCars: ["audi-ur-quattro", "bmw-e30-m3", "alfa-romeo-spider"],
+    sentiment: { label: "Bullish", explanation: "Scarcity-driven appreciation. Good examples rarely come to market. European buyers paying premiums." },
+  },
+  {
+    id: "fiat-124-spider", make: "Fiat", model: "124 Spider", yearStart: 1966, yearEnd: 1985,
+    avgPrice: 19800, change3mo: 2.2, change6mo: 4.8, change1yr: 8.9, auctionVolume: 89,
+    priceHistory: generateStoryHistory(12000, 19800),
+    description: "Pininfarina-designed, twin-cam powered, and still under $20K. The last truly affordable Italian convertible. Parts availability is excellent.",
+    similarCars: ["alfa-romeo-spider", "mercedes-w123", "honda-s2000-ap1"],
+    sentiment: { label: "Bullish", explanation: "Floor rising as other Italian classics become unaffordable. Great entry-level collector car narrative." },
+  },
+  {
+    id: "audi-ur-quattro", make: "Audi", model: "Ur-Quattro", yearStart: 1980, yearEnd: 1991,
+    avgPrice: 62400, change3mo: 3.1, change6mo: 6.7, change1yr: 13.8, auctionVolume: 22,
+    priceHistory: generateStoryHistory(38000, 62400),
+    description: "The car that invented AWD performance. RADindex darling. Low US production numbers (fewer than 800 imported) ensure scarcity.",
+    similarCars: ["lancia-delta-integrale", "bmw-e30-m3", "porsche-944-turbo"],
+    sentiment: { label: "Bullish", explanation: "RADindex performance leader. 1980s nostalgia wave benefiting Group B-adjacent cars heavily." },
+  },
 ];
 
 export interface Auction {
@@ -65,21 +206,61 @@ export interface Auction {
   timeLeft: string;
   bidCount: number;
   status: "live" | "ending-soon" | "sold";
+  noReserve?: boolean;
+  reserveNotMet?: boolean;
+  estimate?: number;
+  bidHistory?: { time: string; amount: number }[];
 }
 
 export const auctions: Auction[] = [
-  { id: "a1", carName: "Porsche 911 SC Targa", year: 1980, currentBid: 78500, timeLeft: "2d 14h 22m", bidCount: 47, status: "live" },
-  { id: "a2", carName: "BMW E30 M3", year: 1988, currentBid: 94200, timeLeft: "1d 6h 45m", bidCount: 63, status: "live" },
-  { id: "a3", carName: "Toyota Land Cruiser FJ60", year: 1985, currentBid: 34500, timeLeft: "4h 12m", bidCount: 28, status: "ending-soon" },
-  { id: "a4", carName: "Ferrari 308 GTB", year: 1982, currentBid: 112000, timeLeft: "3d 2h 10m", bidCount: 31, status: "live" },
-  { id: "a5", carName: "Honda S2000 AP1", year: 2001, currentBid: 31200, timeLeft: "6h 30m", bidCount: 52, status: "ending-soon" },
-  { id: "a6", carName: "Alfa Romeo GTV6", year: 1984, currentBid: 28400, timeLeft: "5d 18h", bidCount: 14, status: "live" },
-  { id: "a7", carName: "Ford Bronco", year: 1974, currentBid: 128000, timeLeft: "0h 0m", bidCount: 88, status: "sold" },
-  { id: "a8", carName: "Mercedes-Benz 300SL", year: 1987, currentBid: 42800, timeLeft: "2d 8h 15m", bidCount: 22, status: "live" },
-  { id: "a9", carName: "Porsche 944 Turbo S", year: 1988, currentBid: 52400, timeLeft: "1d 22h", bidCount: 37, status: "live" },
-  { id: "a10", carName: "Land Rover Defender 110", year: 1995, currentBid: 74200, timeLeft: "8h 45m", bidCount: 41, status: "ending-soon" },
-  { id: "a11", carName: "Lancia Delta Integrale Evo", year: 1992, currentBid: 88900, timeLeft: "0h 0m", bidCount: 56, status: "sold" },
-  { id: "a12", carName: "Dodge Challenger R/T", year: 1971, currentBid: 108500, timeLeft: "4d 6h", bidCount: 19, status: "live" },
+  {
+    id: "a1", carName: "Porsche 911 SC Targa", year: 1980, currentBid: 78500, timeLeft: "2d 14h 22m", bidCount: 47, status: "live", noReserve: true, estimate: 85000,
+    bidHistory: [
+      { time: "Day 1, 9am", amount: 35000 }, { time: "Day 1, 2pm", amount: 42000 }, { time: "Day 1, 8pm", amount: 48000 },
+      { time: "Day 2, 10am", amount: 55000 }, { time: "Day 2, 3pm", amount: 62000 }, { time: "Day 2, 9pm", amount: 68500 },
+      { time: "Day 3, 8am", amount: 72000 }, { time: "Day 3, 1pm", amount: 75000 }, { time: "Day 3, 6pm", amount: 78500 },
+    ],
+  },
+  {
+    id: "a2", carName: "BMW E30 M3", year: 1988, currentBid: 94200, timeLeft: "1d 6h 45m", bidCount: 63, status: "live", estimate: 90000,
+    bidHistory: [
+      { time: "Day 1, 8am", amount: 50000 }, { time: "Day 1, 12pm", amount: 58000 }, { time: "Day 1, 6pm", amount: 65000 },
+      { time: "Day 2, 9am", amount: 72000 }, { time: "Day 2, 2pm", amount: 78000 }, { time: "Day 2, 7pm", amount: 85000 },
+      { time: "Day 3, 10am", amount: 89000 }, { time: "Day 3, 4pm", amount: 94200 },
+    ],
+  },
+  {
+    id: "a3", carName: "Toyota Land Cruiser FJ60", year: 1985, currentBid: 34500, timeLeft: "4h 12m", bidCount: 28, status: "ending-soon", noReserve: true, estimate: 32000,
+    bidHistory: [
+      { time: "Day 1, 9am", amount: 15000 }, { time: "Day 1, 4pm", amount: 20000 }, { time: "Day 2, 11am", amount: 24000 },
+      { time: "Day 2, 6pm", amount: 28000 }, { time: "Day 3, 9am", amount: 31000 }, { time: "Day 3, 3pm", amount: 34500 },
+    ],
+  },
+  {
+    id: "a4", carName: "Ferrari 308 GTB", year: 1982, currentBid: 112000, timeLeft: "3d 2h 10m", bidCount: 31, status: "live", estimate: 95000,
+    bidHistory: [
+      { time: "Day 1, 10am", amount: 65000 }, { time: "Day 1, 5pm", amount: 78000 }, { time: "Day 2, 12pm", amount: 88000 },
+      { time: "Day 2, 8pm", amount: 95000 }, { time: "Day 3, 11am", amount: 105000 }, { time: "Day 3, 5pm", amount: 112000 },
+    ],
+  },
+  { id: "a5", carName: "Honda S2000 AP1", year: 2001, currentBid: 31200, timeLeft: "6h 30m", bidCount: 52, status: "ending-soon", noReserve: true, estimate: 30000, bidHistory: [{ time: "Day 1", amount: 18000 }, { time: "Day 2", amount: 24000 }, { time: "Day 3", amount: 28000 }, { time: "Day 3 PM", amount: 31200 }] },
+  { id: "a6", carName: "Alfa Romeo GTV6", year: 1984, currentBid: 28400, timeLeft: "5d 18h", bidCount: 14, status: "live", reserveNotMet: true, estimate: 35000, bidHistory: [{ time: "Day 1", amount: 15000 }, { time: "Day 2", amount: 22000 }, { time: "Day 2 PM", amount: 28400 }] },
+  { id: "a7", carName: "Ford Bronco", year: 1974, currentBid: 128000, timeLeft: "0h 0m", bidCount: 88, status: "sold", estimate: 120000, bidHistory: [{ time: "Day 1", amount: 60000 }, { time: "Day 2", amount: 85000 }, { time: "Day 3", amount: 100000 }, { time: "Day 4", amount: 115000 }, { time: "Final", amount: 128000 }] },
+  { id: "a8", carName: "Mercedes-Benz 300SL", year: 1987, currentBid: 42800, timeLeft: "2d 8h 15m", bidCount: 22, status: "live", estimate: 40000, bidHistory: [{ time: "Day 1", amount: 20000 }, { time: "Day 2", amount: 32000 }, { time: "Day 3", amount: 42800 }] },
+  { id: "a9", carName: "Porsche 944 Turbo S", year: 1988, currentBid: 52400, timeLeft: "1d 22h", bidCount: 37, status: "live", estimate: 50000, bidHistory: [{ time: "Day 1", amount: 28000 }, { time: "Day 2", amount: 38000 }, { time: "Day 3", amount: 46000 }, { time: "Day 3 PM", amount: 52400 }] },
+  { id: "a10", carName: "Land Rover Defender 110", year: 1995, currentBid: 74200, timeLeft: "8h 45m", bidCount: 41, status: "ending-soon", estimate: 70000, bidHistory: [{ time: "Day 1", amount: 40000 }, { time: "Day 2", amount: 55000 }, { time: "Day 3", amount: 65000 }, { time: "Day 3 PM", amount: 74200 }] },
+  { id: "a11", carName: "Lancia Delta Integrale Evo", year: 1992, currentBid: 88900, timeLeft: "0h 0m", bidCount: 56, status: "sold", estimate: 80000, bidHistory: [{ time: "Day 1", amount: 45000 }, { time: "Day 2", amount: 62000 }, { time: "Day 3", amount: 75000 }, { time: "Day 4", amount: 88900 }] },
+  { id: "a12", carName: "Dodge Challenger R/T", year: 1971, currentBid: 108500, timeLeft: "4d 6h", bidCount: 19, status: "live", noReserve: true, estimate: 100000, bidHistory: [{ time: "Day 1", amount: 55000 }, { time: "Day 2", amount: 78000 }, { time: "Day 3", amount: 95000 }, { time: "Day 3 PM", amount: 108500 }] },
+];
+
+// Recently sold auctions for the "Recently Sold" section
+export const recentlySold = [
+  { id: "rs1", carName: "1974 Ford Bronco", hammerPrice: 128000, estimate: 120000, result: "above" as const },
+  { id: "rs2", carName: "1992 Lancia Delta Integrale Evo", hammerPrice: 88900, estimate: 80000, result: "above" as const },
+  { id: "rs3", carName: "1987 Porsche 911 Carrera 3.2", hammerPrice: 92400, estimate: 95000, result: "below" as const },
+  { id: "rs4", carName: "1985 Toyota Land Cruiser FJ60", hammerPrice: 38200, estimate: 38000, result: "at" as const },
+  { id: "rs5", carName: "1989 BMW 325is", hammerPrice: 24800, estimate: 22000, result: "above" as const },
+  { id: "rs6", carName: "1976 Porsche 912E", hammerPrice: 48200, estimate: 55000, result: "below" as const },
 ];
 
 export interface GarageCar {
@@ -126,16 +307,16 @@ export const heatMapData: HeatMapMake[] = [
 ];
 
 export const auctionResults = [
-  { date: "Mar 2026", mileage: "62,400", color: "Guards Red", condition: "Excellent", price: 128500, notes: "Matching numbers, full docs" },
+  { date: "Mar 2026", mileage: "62,400", color: "Guards Red", condition: "Excellent", price: 128500, notes: "Matching numbers, full docs", noReserve: true },
   { date: "Feb 2026", mileage: "78,200", color: "Black", condition: "Good", price: 118400, notes: "Repainted, original engine" },
-  { date: "Jan 2026", mileage: "45,100", color: "Silver", condition: "Excellent", price: 134200, notes: "Concours restoration" },
+  { date: "Jan 2026", mileage: "45,100", color: "Silver", condition: "Excellent", price: 134200, notes: "Concours restoration", noReserve: true },
   { date: "Dec 2025", mileage: "91,800", color: "White", condition: "Good", price: 105800, notes: "Targa, driver quality" },
   { date: "Nov 2025", mileage: "54,300", color: "Guards Red", condition: "Excellent", price: 122400, notes: "Matching numbers" },
-  { date: "Oct 2025", mileage: "112,400", color: "Beige", condition: "Fair", price: 88200, notes: "Running project" },
-  { date: "Sep 2025", mileage: "67,800", color: "Black", condition: "Good", price: 114600, notes: "Recent service" },
+  { date: "Oct 2025", mileage: "112,400", color: "Beige", condition: "Fair", price: 88200, notes: "Running project", reserveNotMet: true },
+  { date: "Sep 2025", mileage: "67,800", color: "Black", condition: "Good", price: 114600, notes: "Recent service", noReserve: true },
   { date: "Aug 2025", mileage: "38,200", color: "Silver", condition: "Excellent", price: 142000, notes: "Museum quality, low miles" },
   { date: "Jul 2025", mileage: "84,100", color: "Guards Red", condition: "Good", price: 108900, notes: "Sport seats, sunroof" },
-  { date: "Jun 2025", mileage: "71,600", color: "Blue", condition: "Good", price: 112200, notes: "Matching numbers" },
+  { date: "Jun 2025", mileage: "71,600", color: "Blue", condition: "Good", price: 112200, notes: "Matching numbers", noReserve: true },
   { date: "May 2025", mileage: "95,400", color: "White", condition: "Fair", price: 92400, notes: "Needs cosmetics" },
   { date: "Apr 2025", mileage: "51,200", color: "Black", condition: "Excellent", price: 126800, notes: "Complete history file" },
 ];
@@ -160,6 +341,7 @@ export interface WatchlistCar {
   yearEnd: number;
   avgPrice: number;
   changePercent: number;
+  priceHistory?: number[];
 }
 
 export interface Watchlist {
@@ -173,17 +355,31 @@ export const defaultWatchlists: Watchlist[] = [
     id: "wl1",
     name: "Air-Cooled Watchlist",
     cars: [
-      { id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983, avgPrice: 118400, changePercent: 8.1 },
-      { id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991, avgPrice: 38900, changePercent: 2.8 },
-      { id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989, avgPrice: 34800, changePercent: 7.2 },
+      { id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983, avgPrice: 118400, changePercent: 8.1, priceHistory: generatePriceHistory(95000, 118400, 12, 0.02) },
+      { id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991, avgPrice: 38900, changePercent: 2.8, priceHistory: generatePriceHistory(35000, 38900, 12, 0.02) },
+      { id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989, avgPrice: 34800, changePercent: 7.2, priceHistory: generatePriceHistory(28000, 34800, 12, 0.03) },
     ],
   },
   {
     id: "wl2",
     name: "JDM Targets",
     cars: [
-      { id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003, avgPrice: 28900, changePercent: -2.4 },
-      { id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997, avgPrice: 47200, changePercent: 22.3 },
+      { id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003, avgPrice: 28900, changePercent: -2.4, priceHistory: generatePriceHistory(31000, 28900, 12, 0.025) },
+      { id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997, avgPrice: 47200, changePercent: 22.3, priceHistory: generatePriceHistory(38000, 47200, 12, 0.03) },
     ],
   },
+];
+
+// Chart annotations for car detail price charts
+export interface ChartAnnotation {
+  monthIndex: number; // index into the 60-month array
+  label: string;
+}
+
+export const defaultAnnotations: ChartAnnotation[] = [
+  { monthIndex: 8, label: "COVID dip" },
+  { monthIndex: 18, label: "2021 boom" },
+  { monthIndex: 26, label: "Market peak" },
+  { monthIndex: 36, label: "Correction" },
+  { monthIndex: 50, label: "Stabilizing" },
 ];
