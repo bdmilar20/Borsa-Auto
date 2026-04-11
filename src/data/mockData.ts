@@ -251,16 +251,40 @@ export const auctions: Auction[] = [
   { id: "a10", carName: "Land Rover Defender 110", year: 1995, currentBid: 74200, timeLeft: "8h 45m", bidCount: 41, status: "ending-soon", estimate: 70000, bidHistory: [{ time: "Day 1", amount: 40000 }, { time: "Day 2", amount: 55000 }, { time: "Day 3", amount: 65000 }, { time: "Day 3 PM", amount: 74200 }] },
   { id: "a11", carName: "Lancia Delta Integrale Evo", year: 1992, currentBid: 88900, timeLeft: "0h 0m", bidCount: 56, status: "sold", estimate: 80000, bidHistory: [{ time: "Day 1", amount: 45000 }, { time: "Day 2", amount: 62000 }, { time: "Day 3", amount: 75000 }, { time: "Day 4", amount: 88900 }] },
   { id: "a12", carName: "Dodge Challenger R/T", year: 1971, currentBid: 108500, timeLeft: "4d 6h", bidCount: 19, status: "live", noReserve: true, estimate: 100000, bidHistory: [{ time: "Day 1", amount: 55000 }, { time: "Day 2", amount: 78000 }, { time: "Day 3", amount: 95000 }, { time: "Day 3 PM", amount: 108500 }] },
+  { id: "a13", carName: "Fiat 124 Spider", year: 1972, currentBid: 16800, timeLeft: "3h 15m", bidCount: 24, status: "ending-soon", noReserve: true, estimate: 18000, bidHistory: [{ time: "Day 1", amount: 8000 }, { time: "Day 2", amount: 12000 }, { time: "Day 3", amount: 16800 }] },
+  { id: "a14", carName: "Audi Ur-Quattro", year: 1983, currentBid: 58200, timeLeft: "11h 30m", bidCount: 33, status: "ending-soon", estimate: 55000, bidHistory: [{ time: "Day 1", amount: 30000 }, { time: "Day 2", amount: 42000 }, { time: "Day 3", amount: 52000 }, { time: "Day 3 PM", amount: 58200 }] },
+  { id: "a15", carName: "Mercedes-Benz W123 300D", year: 1984, currentBid: 24600, timeLeft: "1d 4h", bidCount: 31, status: "live", noReserve: true, estimate: 22000, bidHistory: [{ time: "Day 1", amount: 10000 }, { time: "Day 2", amount: 18000 }, { time: "Day 3", amount: 24600 }] },
 ];
 
-// Recently sold auctions for the "Recently Sold" section
-export const recentlySold = [
-  { id: "rs1", carName: "1974 Ford Bronco", hammerPrice: 128000, estimate: 120000, result: "above" as const },
-  { id: "rs2", carName: "1992 Lancia Delta Integrale Evo", hammerPrice: 88900, estimate: 80000, result: "above" as const },
-  { id: "rs3", carName: "1987 Porsche 911 Carrera 3.2", hammerPrice: 92400, estimate: 95000, result: "below" as const },
-  { id: "rs4", carName: "1985 Toyota Land Cruiser FJ60", hammerPrice: 38200, estimate: 38000, result: "at" as const },
-  { id: "rs5", carName: "1989 BMW 325is", hammerPrice: 24800, estimate: 22000, result: "above" as const },
-  { id: "rs6", carName: "1976 Porsche 912E", hammerPrice: 48200, estimate: 55000, result: "below" as const },
+// Recently sold auctions for the Results tab
+export interface SoldResult {
+  id: string;
+  carName: string;
+  saleDate: string;
+  hammerPrice: number;
+  estimate: number;
+  result: "above" | "below" | "at";
+  bidCount: number;
+  condition: string;
+  noReserve: boolean;
+  bidHistory?: { time: string; amount: number }[];
+}
+
+export const recentlySold: SoldResult[] = [
+  { id: "rs1", carName: "1974 Ford Bronco", saleDate: "Apr 8, 2025", hammerPrice: 128000, estimate: 120000, result: "above", bidCount: 88, condition: "Excellent", noReserve: false, bidHistory: [{ time: "Day 1", amount: 60000 }, { time: "Day 2", amount: 85000 }, { time: "Day 3", amount: 100000 }, { time: "Day 4", amount: 115000 }, { time: "Final", amount: 128000 }] },
+  { id: "rs2", carName: "1992 Lancia Delta Integrale Evo", saleDate: "Apr 6, 2025", hammerPrice: 88900, estimate: 80000, result: "above", bidCount: 56, condition: "Good", noReserve: true, bidHistory: [{ time: "Day 1", amount: 45000 }, { time: "Day 2", amount: 62000 }, { time: "Day 3", amount: 75000 }, { time: "Final", amount: 88900 }] },
+  { id: "rs3", carName: "1987 Porsche 911 Carrera 3.2", saleDate: "Apr 5, 2025", hammerPrice: 92400, estimate: 95000, result: "below", bidCount: 34, condition: "Excellent", noReserve: false, bidHistory: [{ time: "Day 1", amount: 55000 }, { time: "Day 2", amount: 72000 }, { time: "Day 3", amount: 85000 }, { time: "Final", amount: 92400 }] },
+  { id: "rs4", carName: "1985 Toyota Land Cruiser FJ60", saleDate: "Apr 4, 2025", hammerPrice: 38200, estimate: 38000, result: "at", bidCount: 42, condition: "Good", noReserve: true, bidHistory: [{ time: "Day 1", amount: 15000 }, { time: "Day 2", amount: 24000 }, { time: "Day 3", amount: 32000 }, { time: "Final", amount: 38200 }] },
+  { id: "rs5", carName: "1989 BMW 325is", saleDate: "Apr 3, 2025", hammerPrice: 24800, estimate: 22000, result: "above", bidCount: 61, condition: "Good", noReserve: true, bidHistory: [{ time: "Day 1", amount: 10000 }, { time: "Day 2", amount: 16000 }, { time: "Day 3", amount: 21000 }, { time: "Final", amount: 24800 }] },
+  { id: "rs6", carName: "1976 Porsche 912E", saleDate: "Apr 2, 2025", hammerPrice: 48200, estimate: 55000, result: "below", bidCount: 22, condition: "Fair", noReserve: false, bidHistory: [{ time: "Day 1", amount: 28000 }, { time: "Day 2", amount: 38000 }, { time: "Final", amount: 48200 }] },
+  { id: "rs7", carName: "1971 Dodge Challenger R/T 440", saleDate: "Mar 30, 2025", hammerPrice: 115000, estimate: 100000, result: "above", bidCount: 73, condition: "Excellent", noReserve: true, bidHistory: [{ time: "Day 1", amount: 55000 }, { time: "Day 2", amount: 78000 }, { time: "Day 3", amount: 98000 }, { time: "Final", amount: 115000 }] },
+  { id: "rs8", carName: "1984 Alfa Romeo GTV6", saleDate: "Mar 28, 2025", hammerPrice: 32400, estimate: 35000, result: "below", bidCount: 18, condition: "Good", noReserve: false, bidHistory: [{ time: "Day 1", amount: 18000 }, { time: "Day 2", amount: 26000 }, { time: "Final", amount: 32400 }] },
+  { id: "rs9", carName: "2002 Honda S2000 AP1", saleDate: "Mar 26, 2025", hammerPrice: 34800, estimate: 30000, result: "above", bidCount: 84, condition: "Excellent", noReserve: true, bidHistory: [{ time: "Day 1", amount: 18000 }, { time: "Day 2", amount: 25000 }, { time: "Day 3", amount: 30000 }, { time: "Final", amount: 34800 }] },
+  { id: "rs10", carName: "1967 Jaguar E-Type Series I", saleDate: "Mar 24, 2025", hammerPrice: 178000, estimate: 185000, result: "below", bidCount: 29, condition: "Good", noReserve: false, bidHistory: [{ time: "Day 1", amount: 100000 }, { time: "Day 2", amount: 140000 }, { time: "Day 3", amount: 165000 }, { time: "Final", amount: 178000 }] },
+  { id: "rs11", carName: "1988 Porsche 944 Turbo S", saleDate: "Mar 22, 2025", hammerPrice: 58200, estimate: 50000, result: "above", bidCount: 47, condition: "Excellent", noReserve: true, bidHistory: [{ time: "Day 1", amount: 28000 }, { time: "Day 2", amount: 40000 }, { time: "Day 3", amount: 52000 }, { time: "Final", amount: 58200 }] },
+  { id: "rs12", carName: "1995 Land Rover Defender 90 NAS", saleDate: "Mar 20, 2025", hammerPrice: 72400, estimate: 70000, result: "above", bidCount: 38, condition: "Good", noReserve: false, bidHistory: [{ time: "Day 1", amount: 40000 }, { time: "Day 2", amount: 55000 }, { time: "Day 3", amount: 65000 }, { time: "Final", amount: 72400 }] },
+  { id: "rs13", carName: "1983 Mercedes-Benz W123 300D", saleDate: "Mar 18, 2025", hammerPrice: 26800, estimate: 22000, result: "above", bidCount: 52, condition: "Good", noReserve: true, bidHistory: [{ time: "Day 1", amount: 12000 }, { time: "Day 2", amount: 18000 }, { time: "Day 3", amount: 23000 }, { time: "Final", amount: 26800 }] },
+  { id: "rs14", carName: "1966 Fiat 124 Spider", saleDate: "Mar 15, 2025", hammerPrice: 18400, estimate: 19000, result: "below", bidCount: 15, condition: "Fair", noReserve: false, bidHistory: [{ time: "Day 1", amount: 8000 }, { time: "Day 2", amount: 14000 }, { time: "Final", amount: 18400 }] },
 ];
 
 export interface GarageCar {
