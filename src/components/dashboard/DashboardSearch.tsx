@@ -179,7 +179,7 @@ const DashboardSearch = () => {
                     <span className="text-xs text-muted-foreground tabular-nums">
                       ${car.avgPrice.toLocaleString()}
                     </span>
-                    <DeltaBadge value={car.change6mo} size="sm" />
+                    <DeltaBadge value={car.change6mo} className="text-xs" />
                   </div>
                 </button>
               ))}
