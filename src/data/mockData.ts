@@ -407,3 +407,142 @@ export const defaultAnnotations: ChartAnnotation[] = [
   { monthIndex: 36, label: "Correction" },
   { monthIndex: 50, label: "Stabilizing" },
 ];
+
+// Brand metadata
+export interface BrandMeta {
+  make: string;
+  country: string;
+  founded: number;
+  segment: string;
+  insight: string;
+  notableSales: { car: string; price: number; date: string; vsEstimate: string }[];
+}
+
+export const brandMeta: BrandMeta[] = [
+  {
+    make: "Porsche", country: "German", founded: 1931, segment: "Sports & GT",
+    insight: "Air-cooled models continue to dominate collector interest. The 911 SC represents the strongest value entry point in the lineup, while Turbo variants (930) command significant premiums for matching numbers examples. Younger collectors are increasingly targeting water-cooled 996/997 models as accessible alternatives.",
+    notableSales: [
+      { car: "1973 911 Carrera RS 2.7", price: 1420000, date: "Mar 2026", vsEstimate: "+18% above" },
+      { car: "1988 944 Turbo S", price: 58200, date: "Mar 2026", vsEstimate: "+16% above" },
+      { car: "1980 911 SC Targa", price: 92400, date: "Feb 2026", vsEstimate: "-3% below" },
+    ],
+  },
+  {
+    make: "Ferrari", country: "Italian", founded: 1947, segment: "Exotic & Supercar",
+    insight: "Enzo-era Ferraris remain the most sought-after segment among high-end collectors, though the Hagerty Ferrari Index is down 9% YoY as the broader luxury market cools. Entry-level models like the 308 GTS offer relative value for new collectors entering the marque.",
+    notableSales: [
+      { car: "1972 365 GTB/4 Daytona", price: 685000, date: "Mar 2026", vsEstimate: "+8% above" },
+      { car: "1982 308 GTS", price: 96800, date: "Feb 2026", vsEstimate: "+12% above" },
+      { car: "1985 308 GTB QV", price: 78400, date: "Jan 2026", vsEstimate: "-5% below" },
+    ],
+  },
+  {
+    make: "Toyota", country: "Japanese", founded: 1937, segment: "Off-road & SUV",
+    insight: "The Land Cruiser 80 Series has become one of the strongest appreciating segments in the entire collector market, driven by social media visibility and genuine off-road utility. Values have outpaced most European sports cars over the past 3 years. Clean, rust-free examples are becoming genuinely scarce.",
+    notableSales: [
+      { car: "1994 Land Cruiser FZJ80", price: 52400, date: "Mar 2026", vsEstimate: "+22% above" },
+      { car: "1985 Land Cruiser FJ60", price: 38200, date: "Feb 2026", vsEstimate: "At estimate" },
+      { car: "1997 Land Cruiser 80 Collector's Ed.", price: 64800, date: "Jan 2026", vsEstimate: "+35% above" },
+    ],
+  },
+  {
+    make: "BMW", country: "German", founded: 1916, segment: "Sports Sedan",
+    insight: "The E30 M3 has firmly established itself as a blue-chip collectible, with competition-history examples regularly exceeding $150K. The broader BMW collector market benefits from strong club support and parts availability. E28 M5 and E24 M6 models are emerging as the next wave of appreciation.",
+    notableSales: [
+      { car: "1989 E30 M3 Sport Evo", price: 162000, date: "Mar 2026", vsEstimate: "+14% above" },
+      { car: "1988 E30 M3", price: 88400, date: "Feb 2026", vsEstimate: "+5% above" },
+      { car: "1987 E30 M3", price: 76200, date: "Jan 2026", vsEstimate: "-8% below" },
+    ],
+  },
+  {
+    make: "Mercedes-Benz", country: "German", founded: 1926, segment: "Luxury",
+    insight: "The W123 diesel is experiencing a renaissance among younger sustainability-minded collectors who appreciate the 'million-mile' narrative. Meanwhile, classic SL models (W113 Pagoda, R107) remain stable stores of value. The market is bifurcating between accessible models and six-figure Gullwings.",
+    notableSales: [
+      { car: "1984 W123 300D", price: 26800, date: "Mar 2026", vsEstimate: "+22% above" },
+      { car: "1987 R107 560SL", price: 42800, date: "Feb 2026", vsEstimate: "+7% above" },
+      { car: "1969 W113 280SL Pagoda", price: 128000, date: "Jan 2026", vsEstimate: "-4% below" },
+    ],
+  },
+  {
+    make: "Honda", country: "Japanese", founded: 1948, segment: "Sports Car",
+    insight: "The S2000 market has cooled from its 2021 peak, with modified examples dragging down averages. However, low-mile, unmodified AP1 examples continue to hold value. The collector community is increasingly discerning about originality — bone-stock cars command 30-40% premiums over modified counterparts.",
+    notableSales: [
+      { car: "2001 S2000 AP1 (8K miles)", price: 48200, date: "Mar 2026", vsEstimate: "+28% above" },
+      { car: "2002 S2000 AP1", price: 34800, date: "Feb 2026", vsEstimate: "+16% above" },
+      { car: "2000 S2000 AP1 (modified)", price: 22400, date: "Jan 2026", vsEstimate: "-18% below" },
+    ],
+  },
+  {
+    make: "Ford", country: "American", founded: 1903, segment: "Truck & SUV",
+    insight: "First-generation Broncos remain a trophy asset in the collector truck market, though growth rates have normalized after explosive 2019-2021 appreciation. Uncut examples with factory V8s command the strongest premiums. The new Bronco has paradoxically increased awareness and demand for originals.",
+    notableSales: [
+      { car: "1974 Bronco (uncut, V8)", price: 148000, date: "Mar 2026", vsEstimate: "+12% above" },
+      { car: "1971 Bronco Sport", price: 128000, date: "Feb 2026", vsEstimate: "+7% above" },
+      { car: "1976 Bronco (restored)", price: 112000, date: "Jan 2026", vsEstimate: "-6% below" },
+    ],
+  },
+  {
+    make: "Lancia", country: "Italian", founded: 1906, segment: "Rally & Sport",
+    insight: "The Delta Integrale is a scarcity-driven market — with only ~44,000 total production, clean examples rarely surface. European buyers continue to pay significant premiums, and US-legal 25-year imports are now commanding attention. Evo versions are the holy grail, with rust remaining the #1 concern.",
+    notableSales: [
+      { car: "1992 Delta Integrale Evo II", price: 98400, date: "Mar 2026", vsEstimate: "+18% above" },
+      { car: "1990 Delta Integrale 16v", price: 72000, date: "Feb 2026", vsEstimate: "+11% above" },
+      { car: "1989 Delta Integrale 8v", price: 54200, date: "Jan 2026", vsEstimate: "+5% above" },
+    ],
+  },
+  {
+    make: "Alfa Romeo", country: "Italian", founded: 1910, segment: "Sports & GT",
+    insight: "The Spider Series 3 occupies a sweet spot — Italian pedigree and open-top driving at accessible price points. The Graduate movie association continues to drive cultural cachet. Well-maintained examples with Bosch injection are preferred, and the large surviving population caps explosive growth but ensures a stable market.",
+    notableSales: [
+      { car: "1986 Spider Veloce", price: 38200, date: "Mar 2026", vsEstimate: "+9% above" },
+      { car: "1984 GTV6", price: 32400, date: "Feb 2026", vsEstimate: "-7% below" },
+      { car: "1988 Spider Quadrifoglio", price: 42800, date: "Jan 2026", vsEstimate: "+14% above" },
+    ],
+  },
+  {
+    make: "Audi", country: "German", founded: 1909, segment: "Rally & Performance",
+    insight: "The Ur-Quattro is a RADindex darling — 1980s nostalgia and Group B adjacency are powerful demand drivers. Fewer than 800 were imported to the US, ensuring genuine scarcity. The broader Audi collector market is thin but dedicated, with Sport Quattro models in another stratosphere entirely.",
+    notableSales: [
+      { car: "1983 Ur-Quattro (US spec)", price: 68200, date: "Mar 2026", vsEstimate: "+12% above" },
+      { car: "1985 Ur-Quattro", price: 58400, date: "Feb 2026", vsEstimate: "+6% above" },
+      { car: "1984 Coupe GT", price: 18200, date: "Jan 2026", vsEstimate: "+24% above" },
+    ],
+  },
+  {
+    make: "Land Rover", country: "British", founded: 1948, segment: "Off-road & SUV",
+    insight: "North American Spec Defenders maintain a dedicated collector base thanks to extremely limited production runs (fewer than 500 per year). The market has matured past speculative growth, but originality commands increasing premiums. Restoration costs remain high, creating a natural price floor for clean examples.",
+    notableSales: [
+      { car: "1995 Defender 90 NAS (Coniston Green)", price: 82400, date: "Mar 2026", vsEstimate: "+8% above" },
+      { car: "1997 Defender 90 NAS", price: 72400, date: "Feb 2026", vsEstimate: "+3% above" },
+      { car: "1994 Defender 110 NAS", price: 64800, date: "Jan 2026", vsEstimate: "-5% below" },
+    ],
+  },
+  {
+    make: "Dodge", country: "American", founded: 1900, segment: "Muscle Car",
+    insight: "E-body Mopars with big-block engines remain perennial auction stars. The 440 Six Pack and Hemi-powered Challengers occupy a league of their own, regularly commanding six figures. The core American muscle market is stable, with Challengers outperforming the broader Hagerty American Muscle index.",
+    notableSales: [
+      { car: "1971 Challenger R/T 440 Six Pack", price: 148000, date: "Mar 2026", vsEstimate: "+22% above" },
+      { car: "1970 Challenger R/T", price: 115000, date: "Feb 2026", vsEstimate: "+15% above" },
+      { car: "1972 Challenger Rallye", price: 68400, date: "Jan 2026", vsEstimate: "-3% below" },
+    ],
+  },
+  {
+    make: "Jaguar", country: "British", founded: 1922, segment: "Grand Tourer",
+    insight: "The E-Type remains one of the most iconic collector cars ever produced — Enzo Ferrari called it 'the most beautiful car ever made.' However, a generational shift is underway as younger collectors show less emotional connection. Series I cars are the purest expression, but the market has consolidated since its 2014-15 peak.",
+    notableSales: [
+      { car: "1965 E-Type Series I Roadster", price: 198000, date: "Mar 2026", vsEstimate: "-4% below" },
+      { car: "1967 E-Type Series I FHC", price: 162000, date: "Feb 2026", vsEstimate: "-8% below" },
+      { car: "1963 E-Type Series I (flat floor)", price: 285000, date: "Jan 2026", vsEstimate: "+5% above" },
+    ],
+  },
+  {
+    make: "Fiat", country: "Italian", founded: 1899, segment: "Affordable Classic",
+    insight: "The 124 Spider represents perhaps the best value proposition in the entire Italian collector car market — Pininfarina design, twin-cam power, and genuine driving pleasure for under $20K. As other Italian classics become unaffordable, the 124 is absorbing new collectors looking for an entry point.",
+    notableSales: [
+      { car: "1972 124 Spider (restored)", price: 24800, date: "Mar 2026", vsEstimate: "+18% above" },
+      { car: "1978 124 Spider 2000", price: 18400, date: "Feb 2026", vsEstimate: "-3% below" },
+      { car: "1969 124 Spider (early)", price: 22200, date: "Jan 2026", vsEstimate: "+12% above" },
+    ],
+  },
+];
