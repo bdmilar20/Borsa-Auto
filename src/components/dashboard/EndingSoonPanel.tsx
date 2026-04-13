@@ -1,44 +1,94 @@
 import { auctions } from "@/data/mockData";
 import LiveBadge from "@/components/shared/LiveBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
+import { ChevronRight } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 const endingSoon = auctions.filter(a => a.status === "ending-soon" || a.status === "live").slice(0, 3);
 
-const trendingTags = ["Air-cooled 911", "E30 M3", "FJ40", "Miura", "Countach", "Early Bronco"];
+const newsItems = [
+  { headline: "Porsche 911 SC values hold steady despite broader market softening", source: "Hagerty", time: "2h ago" },
+  { headline: "Why the Toyota Land Cruiser 80 is still the internet's favorite SUV", source: "Road & Track", time: "5h ago" },
+  { headline: "Mecum Kissimmee 2025 sets record with $183M in total sales", source: "Autoblog", time: "1d ago" },
+  { headline: "The E30 M3: has the market finally peaked, or is there more runway?", source: "Bring a Trailer", time: "1d ago" },
+  { headline: "Hagerty Market Rating hits 15-year low — what it means for buyers", source: "Hagerty", time: "2d ago" },
+];
+
+const upcomingAuctions = [
+  { house: "Bonhams", event: "Greenwich Concours", date: "Jun 1, 2026", location: "Greenwich, CT", dot: "text-amber" },
+  { house: "Mecum", event: "Chicago", date: "Jun 5, 2026", location: "Chicago, IL", dot: "text-up" },
+  { house: "RM Sotheby's", event: "Villa Erba", date: "Jun 21, 2026", location: "Lake Como, Italy", dot: "text-up" },
+  { house: "Gooding & Company", event: "Pebble Beach Auctions", date: "Aug 15, 2026", location: "Pebble Beach, CA", dot: "text-up" },
+  { house: "RM Sotheby's", event: "New York", date: "Dec 5, 2026", location: "New York, NY", dot: "text-up" },
+];
 
 const EndingSoonPanel = () => (
   <div className="space-y-6">
+    {/* Ending Soon */}
     <div>
       <SectionLabel className="mb-3">ENDING SOON</SectionLabel>
-      <div className="space-y-3">
+      <div className="space-y-2">
         {endingSoon.map((a) => (
-          <div key={a.id} className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-border-hover">
-            <div className="flex items-start justify-between mb-2">
-              <p className="text-[15px] text-foreground">{a.year} {a.carName}</p>
+          <div key={a.id} className="rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-border-hover">
+            <div className="flex items-start justify-between mb-1">
+              <p className="text-[13px] text-foreground leading-tight">{a.year} {a.carName}</p>
               <LiveBadge />
             </div>
-            <p className="text-xl font-semibold text-foreground tabular-nums mb-1">
+            <p className="text-lg font-semibold text-foreground tabular-nums leading-tight">
               ${a.currentBid.toLocaleString()}
             </p>
-            <p className="text-[13px] text-amber mb-1">{a.timeLeft}</p>
-            <p className="text-xs text-muted-foreground">{a.bidCount} bids</p>
+            <div className="flex items-center justify-between mt-1">
+              <p className="text-[12px] text-amber">{a.timeLeft}</p>
+              <p className="text-[11px] text-muted-foreground">{a.bidCount} bids</p>
+            </div>
           </div>
         ))}
       </div>
     </div>
 
+    {/* Market News */}
     <div>
-      <SectionLabel className="mb-3">TRENDING</SectionLabel>
-      <div className="flex flex-wrap gap-2">
-        {trendingTags.map((tag) => (
-          <button
-            key={tag}
-            className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-foreground transition-colors hover:border-amber"
-          >
-            {tag}
-          </button>
+      <div className="flex items-center justify-between mb-3">
+        <SectionLabel>MARKET NEWS</SectionLabel>
+        <a href="#" className="text-[11px] text-amber hover:underline">View all →</a>
+      </div>
+      <div>
+        {newsItems.map((item, i) => (
+          <div key={i}>
+            {i > 0 && <Separator className="my-2" />}
+            <a href="#" target="_blank" rel="noopener noreferrer" className="group flex items-start gap-2">
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] text-foreground leading-snug line-clamp-2 group-hover:text-amber transition-colors">
+                  {item.headline}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{item.source} · {item.time}</p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0 group-hover:text-amber transition-colors" />
+            </a>
+          </div>
         ))}
       </div>
+    </div>
+
+    {/* Upcoming Auctions */}
+    <div>
+      <SectionLabel className="mb-3">UPCOMING AUCTIONS</SectionLabel>
+      <div className="space-y-2.5">
+        {upcomingAuctions.map((a, i) => (
+          <div key={i} className="flex items-start gap-2.5">
+            <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${a.dot} bg-current`} />
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] font-medium text-foreground leading-tight">{a.house}</p>
+              <p className="text-[12px] text-muted-foreground">{a.event}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-[12px] text-muted-foreground">{a.date}</p>
+              <p className="text-[11px] text-muted-foreground/70">{a.location}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground/60 mt-3">Major live auction events · dates subject to change</p>
     </div>
   </div>
 );
