@@ -201,7 +201,7 @@ const CarDetail = () => {
       <div className="text-xs text-muted-foreground mb-4">
         <Link to="/dashboard" className="hover:text-foreground">Dashboard</Link>
         {" / "}
-        <span>{car.make}</span>
+        <Link to={`/brand/${encodeURIComponent(car.make)}`} className="hover:text-foreground">{car.make}</Link>
         {" / "}
         <span className="text-foreground">{car.model}</span>
       </div>

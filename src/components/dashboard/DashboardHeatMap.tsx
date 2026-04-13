@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import SectionLabel from "@/components/shared/SectionLabel";
 import { heatMapData } from "@/data/mockData";
 
@@ -18,6 +19,7 @@ function getColor(change: number): string {
 
 const DashboardHeatMap = () => {
   const [timeKey, setTimeKey] = useState<TimeKey>("change1yr");
+  const navigate = useNavigate();
   const maxVol = Math.max(...heatMapData.map(d => d.volume));
   const [hoveredMake, setHoveredMake] = useState<string | null>(null);
 
@@ -48,7 +50,8 @@ const DashboardHeatMap = () => {
           return (
             <div
               key={d.make}
-              className="relative rounded-xl p-4 flex flex-col justify-end cursor-default transition-all hover:scale-[1.02]"
+              className="relative rounded-xl p-4 flex flex-col justify-end cursor-pointer transition-all hover:scale-[1.02]"
+              onClick={() => navigate(`/brand/${encodeURIComponent(d.make)}`)}
               style={{
                 backgroundColor: getColor(change),
                 gridColumn: d.volume > 250 ? "span 2" : "span 1",

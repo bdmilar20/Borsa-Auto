@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Dashboard from "./pages/Dashboard";
 import CarDetail from "./pages/CarDetail";
+import BrandPage from "./pages/BrandPage";
 import Garage from "./pages/Garage";
 import LiveAuctions from "./pages/LiveAuctions";
 import NotFound from "./pages/NotFound";
@@ -20,6 +21,7 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/brand/:make" element={<BrandPage />} />
           <Route path="/car/:id" element={<CarDetail />} />
           <Route path="/garage" element={<Garage />} />
           <Route path="/auctions" element={<LiveAuctions />} />

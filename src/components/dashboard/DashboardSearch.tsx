@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, ArrowRight } from "lucide-react";
 import { cars } from "@/data/mockData";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 
@@ -13,6 +13,9 @@ const popularMapping: Record<string, string> = {
   "JDM icons": "toyota",
   "Italian classics": "ferrari",
 };
+
+// Get unique makes from cars
+const allMakes = [...new Set(cars.map(c => c.make))];
 
 function highlightMatch(text: string, query: string) {
   if (!query) return <>{text}</>;
@@ -35,6 +38,13 @@ const DashboardSearch = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Find matching brands
+  const matchedBrands = useMemo(() => {
+    if (!query.trim()) return [];
+    const q = query.toLowerCase();
+    return allMakes.filter(m => m.toLowerCase().includes(q));
+  }, [query]);
+
   const results = useMemo(() => {
     if (!query.trim()) return [];
     const q = query.toLowerCase();
@@ -43,7 +53,6 @@ const DashboardSearch = () => {
       if (fullName.includes(q)) return true;
       if (c.make.toLowerCase().includes(q)) return true;
       if (c.model.toLowerCase().includes(q)) return true;
-      // Year search
       const yearNum = parseInt(q);
       if (!isNaN(yearNum) && yearNum >= c.yearStart && yearNum <= c.yearEnd) return true;
       return false;
@@ -51,11 +60,18 @@ const DashboardSearch = () => {
   }, [query]);
 
   const hasQuery = query.trim().length > 0;
+  const totalItems = matchedBrands.length + results.length;
 
   const handleSelect = useCallback((carId: string) => {
     setOpen(false);
     setQuery("");
     navigate(`/car/${carId}`);
+  }, [navigate]);
+
+  const handleBrandSelect = useCallback((make: string) => {
+    setOpen(false);
+    setQuery("");
+    navigate(`/brand/${encodeURIComponent(make)}`);
   }, [navigate]);
 
   const handlePillClick = (pill: string) => {
@@ -89,16 +105,24 @@ const DashboardSearch = () => {
       inputRef.current?.blur();
       return;
     }
-    if (!hasQuery || results.length === 0) return;
+    if (!hasQuery || totalItems === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setSelectedIdx((prev) => (prev < results.length - 1 ? prev + 1 : 0));
+      setSelectedIdx((prev) => (prev < totalItems - 1 ? prev + 1 : 0));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setSelectedIdx((prev) => (prev > 0 ? prev - 1 : results.length - 1));
-    } else if (e.key === "Enter" && selectedIdx >= 0) {
+      setSelectedIdx((prev) => (prev > 0 ? prev - 1 : totalItems - 1));
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      handleSelect(results[selectedIdx].id);
+      if (selectedIdx >= 0) {
+        if (selectedIdx < matchedBrands.length) {
+          handleBrandSelect(matchedBrands[selectedIdx]);
+        } else {
+          handleSelect(results[selectedIdx - matchedBrands.length].id);
+        }
+      } else if (matchedBrands.length === 1 && results.length === 0) {
+        handleBrandSelect(matchedBrands[0]);
+      }
     }
   };
 
@@ -120,7 +144,6 @@ const DashboardSearch = () => {
         <div className="absolute top-full left-0 right-0 mt-1.5 rounded-xl border border-border bg-surface z-50 overflow-hidden animate-in fade-in-0 slide-in-from-top-1 duration-150">
           {!hasQuery ? (
             <div className="p-3 space-y-4">
-              {/* Recent Searches */}
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-2 px-1">
                   Recent Searches
@@ -130,7 +153,7 @@ const DashboardSearch = () => {
                     <button
                       key={term}
                       onClick={() => handleRecentClick(term)}
-                      className="w-full text-left px-2 py-1.5 text-sm text-foreground hover:bg-[#161618] rounded-md transition-colors flex items-center gap-2"
+                      className="w-full text-left px-2 py-1.5 text-sm text-foreground hover:bg-surface-hover rounded-md transition-colors flex items-center gap-2"
                     >
                       <Search className="h-3 w-3 text-muted-foreground" />
                       {term}
@@ -138,8 +161,6 @@ const DashboardSearch = () => {
                   ))}
                 </div>
               </div>
-
-              {/* Popular */}
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-2 px-1">
                   Popular
@@ -157,14 +178,41 @@ const DashboardSearch = () => {
                 </div>
               </div>
             </div>
-          ) : results.length > 0 ? (
+          ) : totalItems > 0 ? (
             <div className="max-h-[360px] overflow-y-auto">
+              {/* Brand results */}
+              {matchedBrands.map((make, i) => (
+                <button
+                  key={`brand-${make}`}
+                  onClick={() => handleBrandSelect(make)}
+                  className={`w-full text-left px-4 py-3 flex items-center justify-between transition-colors border-b border-border ${
+                    i === selectedIdx ? "bg-surface-hover" : "hover:bg-surface-hover"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-amber/15 flex items-center justify-center text-amber text-sm font-semibold">
+                      {make[0]}
+                    </div>
+                    <div>
+                      <p className="text-sm text-foreground font-medium">
+                        {highlightMatch(make, query)}
+                        <span className="text-muted-foreground font-normal"> — Brand Overview</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {cars.filter(c => c.make === make).length} models tracked
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              ))}
+              {/* Car results */}
               {results.map((car, i) => (
                 <button
                   key={car.id}
                   onClick={() => handleSelect(car.id)}
                   className={`w-full text-left px-4 py-2.5 flex items-center justify-between transition-colors ${
-                    i === selectedIdx ? "bg-[#161618]" : "hover:bg-[#161618]"
+                    (i + matchedBrands.length) === selectedIdx ? "bg-surface-hover" : "hover:bg-surface-hover"
                   }`}
                 >
                   <div>
