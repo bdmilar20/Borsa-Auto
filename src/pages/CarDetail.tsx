@@ -194,7 +194,10 @@ const CarDetail = () => {
 
   return (
     <AppLayout rightPanel={rightPanel}>
-      {/* Breadcrumb */}
+      {/* Back link + Breadcrumb */}
+      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-amber transition-colors mb-4">
+        ← Back to Screener
+      </Link>
       <div className="text-xs text-muted-foreground mb-4">
         <Link to="/dashboard" className="hover:text-foreground">Dashboard</Link>
         {" / "}
