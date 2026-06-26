@@ -1,15 +1,31 @@
 import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import LiveBadge from "@/components/shared/LiveBadge";
-import { auctions, recentlySold, Auction, SoldResult } from "@/data/mockData";
-import { Heart, Car, Clock, ChevronDown } from "lucide-react";
+import { auctions, Auction } from "@/data/mockData";
+import { supabase } from "@/integrations/supabase/client";
+import { Heart, Car, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type TabFilter = "live" | "ending-soon" | "results";
+
+interface AuctionResult {
+  id: number;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  sold_price: number | null;
+  sold_date: string | null;
+  bid_count: number | null;
+  has_reserve: boolean | null;
+  photo_url: string | null;
+  url: string | null;
+  condition_notes: string | null;
+}
 
 const BidTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
@@ -44,12 +60,11 @@ const LiveAuctions = () => {
   const [tab, setTab] = useState<TabFilter>("live");
   const [watched, setWatched] = useState<Set<string>>(new Set());
   const [selectedAuction, setSelectedAuction] = useState<Auction | null>(null);
-  const [selectedSold, setSelectedSold] = useState<SoldResult | null>(null);
+  const [selectedSold, setSelectedSold] = useState<AuctionResult | null>(null);
 
   // Results tab filters
   const [resultsMake, setResultsMake] = useState("all");
   const [resultsDateRange, setResultsDateRange] = useState("90");
-  const [resultsEstimate, setResultsEstimate] = useState("all");
 
   const liveAuctions = auctions.filter(a => a.status === "live");
   const endingSoonAuctions = auctions.filter(a => a.status === "ending-soon")
@@ -60,25 +75,43 @@ const LiveAuctions = () => {
     (a.status === "live" || a.status === "ending-soon") && parseTimeLeftHours(a.timeLeft) < 24
   ).length;
 
-  // Results tab filtering
-  const filteredResults = useMemo(() => {
-    let results = [...recentlySold];
-    if (resultsMake !== "all") {
-      results = results.filter(r => r.carName.toLowerCase().includes(resultsMake.toLowerCase()));
-    }
-    if (resultsEstimate === "above") results = results.filter(r => r.result === "above");
-    else if (resultsEstimate === "below") results = results.filter(r => r.result === "below");
-    return results;
-  }, [resultsMake, resultsDateRange, resultsEstimate]);
+  const { data: auctionResults = [], isLoading: resultsLoading } = useQuery({
+    queryKey: ["auction-results", resultsMake, resultsDateRange],
+    queryFn: async () => {
+      let query = supabase
+        .from("auctions")
+        .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, photo_url, url, condition_notes")
+        .neq("source", "bringatrailer-non-vehicle")
+        .order("sold_date", { ascending: false })
+        .limit(20);
+
+      if (resultsMake !== "all") {
+        query = query.ilike("make", `%${resultsMake}%`);
+      }
+
+      if (resultsDateRange !== "all") {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - parseInt(resultsDateRange));
+        query = query.gte("sold_date", cutoff.toISOString().split("T")[0]);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data ?? []) as AuctionResult[];
+    },
+  });
+
+  const filteredResults = auctionResults;
 
   // Results summary stats
   const resultStats = useMemo(() => {
-    const total = recentlySold.length;
-    const aboveCount = recentlySold.filter(r => r.result === "above").length;
-    const avgSale = Math.round(recentlySold.reduce((s, r) => s + r.hammerPrice, 0) / total);
-    const abovePct = Math.round((aboveCount / total) * 100);
-    return { total, avgSale, abovePct };
-  }, []);
+    const total = auctionResults.length;
+    if (total === 0) return { total: 0, avgSale: 0, abovePct: 0 };
+    const avgSale = Math.round(
+      auctionResults.reduce((s, r) => s + (r.sold_price ?? 0), 0) / total
+    );
+    return { total, avgSale, abovePct: 0 };
+  }, [auctionResults]);
 
   const toggleWatch = (id: string) => {
     const next = new Set(watched);
@@ -93,12 +126,9 @@ const LiveAuctions = () => {
   ];
 
   const uniqueMakes = useMemo(() => {
-    const makes = new Set(recentlySold.map(r => {
-      const parts = r.carName.split(" ");
-      return parts[1]; // e.g. "Ford", "Porsche"
-    }));
+    const makes = new Set(auctionResults.map(r => r.make).filter(Boolean) as string[]);
     return Array.from(makes).sort();
-  }, []);
+  }, [auctionResults]);
 
   return (
     <AppLayout>
@@ -235,14 +265,13 @@ const LiveAuctions = () => {
           {/* Summary stats */}
           <div className="flex items-center gap-6 mb-5 px-1">
             <span className="text-xs text-muted-foreground">
-              Last 90 days: <span className="text-foreground font-medium">{resultStats.total} sold</span>
+              Showing: <span className="text-foreground font-medium">{resultStats.total} sold</span>
             </span>
-            <span className="text-xs text-muted-foreground">
-              Avg sale: <span className="text-foreground font-medium tabular-nums">${resultStats.avgSale.toLocaleString()}</span>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              <span className="text-up font-medium">{resultStats.abovePct}%</span> sold above estimate
-            </span>
+            {resultStats.avgSale > 0 && (
+              <span className="text-xs text-muted-foreground">
+                Avg sale: <span className="text-foreground font-medium tabular-nums">${resultStats.avgSale.toLocaleString()}</span>
+              </span>
+            )}
           </div>
 
           {/* Filters */}
@@ -268,60 +297,55 @@ const LiveAuctions = () => {
                 <SelectItem value="90">Last 90 days</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={resultsEstimate} onValueChange={setResultsEstimate}>
-              <SelectTrigger className="w-[160px] h-9 text-xs bg-surface border-border">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Results</SelectItem>
-                <SelectItem value="above">Above Estimate</SelectItem>
-                <SelectItem value="below">Below Estimate</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           {/* Results table */}
           <div className="rounded-xl border border-border overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Car</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Sale Date</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Hammer Price</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Estimate</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">vs Estimate</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Bids</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Condition</th>
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Reserve</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredResults.map(rs => (
-                  <tr
-                    key={rs.id}
-                    onClick={() => setSelectedSold(rs)}
-                    className="border-b border-border hover:bg-surface-hover transition-colors cursor-pointer"
-                  >
-                    <td className="px-4 py-3 text-foreground font-medium">{rs.carName}</td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{rs.saleDate}</td>
-                    <td className="px-4 py-3 text-foreground tabular-nums font-medium">${rs.hammerPrice.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">${rs.estimate.toLocaleString()}</td>
-                    <td className="px-4 py-3">
-                      {rs.result === "above" && <span className="text-up text-xs font-medium">↑ Above</span>}
-                      {rs.result === "below" && <span className="text-down text-xs font-medium">↓ Below</span>}
-                      {rs.result === "at" && <span className="text-muted-foreground text-xs font-medium">→ At estimate</span>}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums text-xs">{rs.bidCount}</td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{rs.condition}</td>
-                    <td className="px-4 py-3">
-                      {rs.noReserve && (
-                        <span className="rounded-full border border-up/30 bg-up/10 px-1.5 py-0.5 text-[10px] font-medium text-up">NR</span>
-                      )}
-                    </td>
+            {resultsLoading ? (
+              <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
+                Loading results…
+              </div>
+            ) : filteredResults.length === 0 ? (
+              <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
+                No results found
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Car</th>
+                    <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Sale Date</th>
+                    <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Hammer Price</th>
+                    <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Bids</th>
+                    <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Reserve</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredResults.map(rs => {
+                    const carName = [rs.year, rs.make, rs.model].filter(Boolean).join(" ") || "Unknown";
+                    return (
+                      <tr
+                        key={rs.id}
+                        onClick={() => setSelectedSold(rs)}
+                        className="border-b border-border hover:bg-surface-hover transition-colors cursor-pointer"
+                      >
+                        <td className="px-4 py-3 text-foreground font-medium">{carName}</td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs">{rs.sold_date ?? "—"}</td>
+                        <td className="px-4 py-3 text-foreground tabular-nums font-medium">
+                          {rs.sold_price != null ? `$${rs.sold_price.toLocaleString()}` : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground tabular-nums text-xs">{rs.bid_count ?? "—"}</td>
+                        <td className="px-4 py-3">
+                          {rs.has_reserve === false && (
+                            <span className="rounded-full border border-up/30 bg-up/10 px-1.5 py-0.5 text-[10px] font-medium text-up">NR</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}
@@ -393,53 +417,38 @@ const LiveAuctions = () => {
             <>
               <DialogHeader>
                 <DialogTitle className="text-xl font-semibold text-foreground">
-                  {selectedSold.carName}
+                  {[selectedSold.year, selectedSold.make, selectedSold.model].filter(Boolean).join(" ") || "Unknown"}
                 </DialogTitle>
               </DialogHeader>
               <div className="mt-4">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Hammer Price</p>
-                    <p className="text-3xl font-semibold text-foreground tabular-nums">${selectedSold.hammerPrice.toLocaleString()}</p>
+                    <p className="text-3xl font-semibold text-foreground tabular-nums">
+                      {selectedSold.sold_price != null ? `$${selectedSold.sold_price.toLocaleString()}` : "—"}
+                    </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Estimate: ${selectedSold.estimate.toLocaleString()}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{selectedSold.bidCount} bids · {selectedSold.condition}</p>
-                    <div className="mt-1">
-                      {selectedSold.result === "above" && <span className="text-up text-xs font-medium">↑ Sold above estimate</span>}
-                      {selectedSold.result === "below" && <span className="text-down text-xs font-medium">↓ Sold below estimate</span>}
-                      {selectedSold.result === "at" && <span className="text-muted-foreground text-xs font-medium">→ Sold at estimate</span>}
-                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedSold.bid_count != null ? `${selectedSold.bid_count} bids` : ""}
+                      {selectedSold.condition_notes ? ` · ${selectedSold.condition_notes}` : ""}
+                    </p>
+                    {selectedSold.sold_date && (
+                      <p className="text-xs text-muted-foreground mt-0.5">Sold {selectedSold.sold_date}</p>
+                    )}
+                    {selectedSold.url && (
+                      <a
+                        href={selectedSold.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="text-xs text-muted-foreground underline mt-1 inline-block hover:text-foreground"
+                      >
+                        View on BaT ↗
+                      </a>
+                    )}
                   </div>
                 </div>
-                {selectedSold.bidHistory && selectedSold.bidHistory.length > 0 && (
-                  <div>
-                    <SectionLabel className="mb-2">BID HISTORY</SectionLabel>
-                    <div className="h-[200px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={selectedSold.bidHistory}>
-                          <defs>
-                            <linearGradient id="bidGradSold" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="hsl(var(--up))" stopOpacity={0.12} />
-                              <stop offset="100%" stopColor="hsl(var(--up))" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-                          <YAxis hide />
-                          <Tooltip content={<BidTooltip />} />
-                          <Area
-                            type="stepAfter"
-                            dataKey="amount"
-                            stroke="hsl(var(--up))"
-                            strokeWidth={2}
-                            fill="url(#bidGradSold)"
-                            dot={{ r: 3, fill: 'hsl(var(--up))', stroke: 'none' }}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                )}
               </div>
             </>
           )}
