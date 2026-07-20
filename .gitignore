@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Claude Code
+.claude/settings.local.json
+.claude/.pending-check
+
+# Playwright
+test-results/
+playwright-report/
+
+# Local env (Supabase URL + anon key)
+.env
