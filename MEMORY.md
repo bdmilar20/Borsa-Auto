@@ -10,6 +10,60 @@ once the change is committed.
 
 ---
 
+## 2026-08-04 — Public landing site (separate build) + waitlist table
+
+Branch `landing/waitlist-page`, cut from `main`. Marketing site only — no app code touched
+beyond three shared config files.
+
+- **Separate Vite build, not a route.** `vite.config.landing.ts` sets `root: landing/` and
+  outputs to `dist-landing/`. `landing/index.html` + `landing/entry.tsx` are the entry; all
+  real source lives in `src/landing/`. Scripts: `npm run dev:landing` (port 8081),
+  `npm run build:landing`. The landing bundle imports **zero** app pages — the dashboard is
+  absent from it, not merely hidden, so there is no guessable URL into the app. Verified by
+  grepping the built JS and by hitting `/dashboard`, `/auctions`, `/garage` (all render the
+  landing 404).
+- **Two gotchas that will bite if this config is edited:**
+  1. `envDir: __dirname` is required. Vite defaults `envDir` to `root`, so without it the
+     repo-root `.env` is never read and `VITE_SUPABASE_*` come back undefined.
+  2. The entry file must live *inside* `landing/`. A `<script src="../src/...">` escaping the
+     root builds fine but 404s in dev — Vite doesn't rewrite it to `/@fs`. Hence the thin
+     `landing/entry.tsx` that re-exports from `src/landing/`.
+- **`public.waitlist` table** (migration `create_waitlist_table`): id, email, name, comments,
+  created_at, with format/length CHECKs and a case-insensitive unique index on email. RLS on,
+  **one INSERT policy for anon+authenticated and no SELECT/UPDATE/DELETE policy**. Verified
+  with the anon key: SELECT returns `[]`, DELETE returns 204 but removes nothing. Read
+  signups from the Supabase dashboard or with a service-role key.
+- **Waitlist submission deliberately does not use `@supabase/supabase-js`**
+  (`src/landing/lib/waitlist.ts`). One unauthenticated INSERT doesn't need the auth/realtime/
+  storage machinery — it cost ~90 kB gzipped. A plain `fetch` POST to PostgREST halved the
+  bundle (409 kB → 197 kB raw, 63 kB gzipped). Duplicate email = HTTP 409 with body
+  `code: "23505"` → "You're already on the list." The app still uses the shared client; this
+  is the one intentional divergence from the CLAUDE.md rule.
+- **Hero animation is a designated slot.** `src/landing/components/HeroBackdrop.tsx` takes no
+  props, is imported only by `Hero.tsx`, and is meant to be replaced wholesale (Braeden is
+  sourcing an animation from a tool like 21st.dev). Keyframes it uses live at the bottom of
+  `src/landing/landing.css`. Current placeholder: drifting grid + self-drawing price trace,
+  pure SVG/CSS, no new deps, honours `prefers-reduced-motion`.
+- **Deliberately no fabricated numbers anywhere on the page.** The hero stat strip and the
+  marque ticker carry labels and model names only — no invented prices, volumes, or user
+  counts. Keep it that way; if the ticker should show real sales, read them from Supabase.
+- **Placeholders that must be replaced before the link is shared:** the founder quote in
+  `Thesis.tsx` (bracketed `[REPLACE ME]`, conspicuous on purpose) and `CONTACT_EMAIL` in
+  `src/landing/config.ts` (`hello@borsaauto.com`, domain not yet owned).
+- Privacy/Terms drafts in `src/landing/pages/` are accurate for the site as built but have had
+  no legal review — needed before taking money or opening logins.
+- Shared files touched: `package.json` (2 scripts), `tailwind.config.ts` (+`./landing/**/*.html`
+  glob, and `require("tailwindcss-animate")` → ESM import to clear a pre-existing
+  `no-require-imports` error the verify hook surfaced once the file was edited — CSS output is
+  byte-identical, same content hash), `tsconfig.app.json` (+`landing` in include),
+  `.gitignore` (+`dist-landing`),
+  `.claude/launch.json` (+landing server). No app source changed; `npx playwright test` still
+  green (4/4).
+- **Vercel is not wired up yet.** Plan is a second Vercel project on the same repo with build
+  command `npm run build:landing`, output `dist-landing`, and `VITE_SUPABASE_URL` +
+  `VITE_SUPABASE_ANON_KEY` set on that project. The root `vercel.json` SPA rewrite works for
+  both because the landing build emits `index.html`.
+
 ## 2026-07-19 — Local .env, launch config, first commit of tooling to main
 
 - Created `.env` (gitignored) with `VITE_SUPABASE_URL` + anon key, fetched via the Supabase
