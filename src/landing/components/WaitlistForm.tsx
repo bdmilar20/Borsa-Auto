@@ -59,14 +59,14 @@ const WaitlistForm = () => {
     return (
       <div
         role="status"
-        className="rounded-xl border border-amber/30 bg-amber/[0.04] p-8 text-center md:p-10"
+        className="rounded-xl border border-border bg-background p-8 text-center md:p-10"
       >
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-amber/15">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-foreground/10">
           <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
             <path
               d="M5 10.5l3.2 3.2L15 7"
               fill="none"
-              stroke="hsl(var(--amber))"
+              stroke="hsl(var(--foreground))"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -181,7 +181,7 @@ const WaitlistForm = () => {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex w-full items-center justify-center rounded-md bg-amber px-6 py-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        className="inline-flex w-full items-center justify-center rounded-md bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         {submitting ? "Submitting…" : "Request early access"}
       </button>

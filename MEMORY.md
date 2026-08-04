@@ -10,6 +10,38 @@ once the change is committed.
 
 ---
 
+## 2026-08-04 — Landing site: monotone palette, cut Problem section, scroll reveals
+
+Design pass on `landing/waitlist-page` after Braeden reviewed the first version. His notes: it
+read as AI-generated, the amber had to go, and there was content on the page that isn't earned
+yet. Hero content is still not settled — don't treat it as final.
+
+- **Monotone palette, landing only.** `src/landing/landing.css` now overrides the design tokens
+  in a `@layer base :root` block *after* the `../index.css` import, so it wins on the landing
+  site and changes nothing in the app. All hues are zeroed (`0 0% x`) — the app's `240` blue
+  tint is gone. `--primary` is near-white, so CTAs are white-on-black.
+- **Green and red are the only colour on the site and mean exactly one thing:** appreciation and
+  depreciation. Do not reuse them for status, success, or emphasis. The waitlist success tick is
+  deliberately white for this reason, and the hero trace is grey rather than green.
+- **Removed as AI tells:** every `.eyebrow` label (the small uppercase letterspaced section
+  kickers) and the zero-padded `01 / 02 / 03` numbering. The `.eyebrow` utility is deleted, not
+  just unused. Thesis points now use plain unpadded numbers; product cards have no label at all.
+- **Deleted `Problem.tsx`** and its entry in `pages/Landing.tsx`. Page order is now Hero →
+  MarqueTicker → Product → Thesis → Access → Footer.
+- **Hero was trimmed** to headline + subhead + two CTAs. The "Coverage / Depth / Output" pillar
+  strip was filler and is gone.
+- **Scroll reveals** via `src/landing/lib/useReveal.ts` — IntersectionObserver, fires once then
+  disconnects, returns `{ref, visible}` to pair with `revealClass(visible)`. It is a hook rather
+  than a wrapper component on purpose: several call sites are grid/flex children where an extra
+  wrapping `<div>` breaks the layout. Under `prefers-reduced-motion` it sets visible immediately
+  — verified with Playwright that reduced motion yields opacity 1, not permanently hidden text.
+  The Product feature grid reveals **as one unit**, not card by card: the cards sit in a
+  `gap-px bg-border` grid and translating them individually opens the hairline seams mid-animation.
+- Dropped the sticky left column in `Thesis.tsx` — with only three short points the heading
+  parked itself next to the founder quote and looked like a bug.
+- Verified: reveal starts at opacity 0 and reaches 1 on scroll, form still submits and dedupes,
+  `/dashboard` still resolves to the landing 404, no console errors, app smoke tests 4/4.
+
 ## 2026-08-04 — Public landing site (separate build) + waitlist table
 
 Branch `landing/waitlist-page`, cut from `main`. Marketing site only — no app code touched

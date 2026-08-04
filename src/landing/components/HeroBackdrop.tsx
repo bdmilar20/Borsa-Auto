@@ -10,6 +10,8 @@
  *
  * Constraints worth preserving in any replacement:
  *   - absolutely positioned, `pointer-events-none`, `aria-hidden`
+ *   - monotone: greys and white only. Green and red are reserved site-wide for
+ *     appreciation and depreciation, and mean nothing decoratively
  *   - bottom edge fades into hsl(var(--background)) so the section below joins
  *     seamlessly
  *   - honours `prefers-reduced-motion` (landing.css disables the keyframes)
@@ -51,17 +53,17 @@ const HeroBackdrop = () => (
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 overflow-hidden select-none"
   >
-    {/* Amber bloom behind the headline. */}
+    {/* Cool light bloom behind the headline. */}
     <div
-      className="absolute left-1/2 top-[-18%] h-[70vh] w-[120vw] -translate-x-1/2 opacity-[0.55]"
+      className="absolute left-1/2 top-[-18%] h-[70vh] w-[120vw] -translate-x-1/2"
       style={{
         background:
-          "radial-gradient(50% 50% at 50% 50%, hsl(var(--amber) / 0.16) 0%, hsl(var(--amber) / 0.05) 42%, transparent 72%)",
+          "radial-gradient(50% 50% at 50% 50%, hsl(0 0% 100% / 0.06) 0%, hsl(0 0% 100% / 0.02) 45%, transparent 72%)",
       }}
     />
 
     {/* Drifting terminal grid. */}
-    <div className="absolute inset-0 opacity-[0.6]">
+    <div className="absolute inset-0 opacity-[0.55]">
       <svg className="h-full w-full" aria-hidden="true">
         <defs>
           <pattern id="hero-grid" width="60" height="60" patternUnits="userSpaceOnUse">
@@ -102,21 +104,21 @@ const HeroBackdrop = () => (
       >
         <defs>
           <linearGradient id="trace-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="hsl(var(--amber))" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="hsl(var(--amber))" stopOpacity="0" />
+            <stop offset="0%" stopColor="white" stopOpacity="0.07" />
+            <stop offset="100%" stopColor="white" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="trace-stroke" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="hsl(var(--amber))" stopOpacity="0.15" />
-            <stop offset="55%" stopColor="hsl(var(--amber))" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="hsl(var(--amber))" stopOpacity="1" />
+            <stop offset="0%" stopColor="white" stopOpacity="0.08" />
+            <stop offset="55%" stopColor="white" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="white" stopOpacity="0.72" />
           </linearGradient>
         </defs>
 
         <polyline
           points={ghostLine}
           fill="none"
-          stroke="hsl(var(--amber))"
-          strokeOpacity="0.14"
+          stroke="white"
+          strokeOpacity="0.08"
           strokeWidth="1.5"
           vectorEffect="non-scaling-stroke"
           style={{
@@ -153,14 +155,14 @@ const HeroBackdrop = () => (
       {/* Live marker pinned to the end of the trace. */}
       <div className="absolute right-0 top-[21.5%] h-2 w-2 -translate-x-1/2 -translate-y-1/2">
         <span
-          className="absolute inset-0 rounded-full bg-amber"
+          className="absolute inset-0 rounded-full bg-foreground"
           style={{
             transformOrigin: "center",
             animation: "marker-throb 2.4s ease-out 2.6s infinite",
           }}
         />
         <span
-          className="absolute inset-0 rounded-full bg-amber"
+          className="absolute inset-0 rounded-full bg-foreground"
           style={{ animation: "rise-in 0.5s ease-out 2.6s backwards" }}
         />
       </div>

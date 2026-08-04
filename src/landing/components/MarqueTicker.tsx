@@ -34,7 +34,7 @@ const MarqueTicker = () => (
               key={marque}
               className="flex items-center gap-3 whitespace-nowrap font-mono-num text-[11px] uppercase tracking-[0.12em] text-muted-foreground"
             >
-              <span className="h-1 w-1 rounded-full bg-amber/50" />
+              <span className="h-1 w-1 rounded-full bg-foreground/25" />
               {marque}
             </span>
           ))}

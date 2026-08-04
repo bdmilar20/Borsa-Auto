@@ -2,8 +2,11 @@ import { Link } from "react-router-dom";
 import Wordmark from "./Wordmark";
 import { CONTACT_EMAIL, FOUNDED_YEAR, LEGAL_ENTITY } from "../config";
 
+const columnHeading = "text-sm font-medium text-foreground";
+const linkClass = "text-muted-foreground transition-colors hover:text-foreground";
+
 const SiteFooter = () => (
-  <footer className="rule-top">
+  <footer className="border-t border-border">
     <div className="mx-auto max-w-6xl px-6 py-16">
       <div className="flex flex-col gap-12 md:flex-row md:justify-between">
         <div className="max-w-xs">
@@ -15,20 +18,20 @@ const SiteFooter = () => (
 
         <div className="grid grid-cols-2 gap-12 sm:grid-cols-3">
           <div>
-            <p className="eyebrow">Product</p>
+            <p className={columnHeading}>Product</p>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
-                <a href="/#product" className="text-muted-foreground transition-colors hover:text-foreground">
+                <a href="/#product" className={linkClass}>
                   What it does
                 </a>
               </li>
               <li>
-                <a href="/#thesis" className="text-muted-foreground transition-colors hover:text-foreground">
-                  The thesis
+                <a href="/#thesis" className={linkClass}>
+                  Why now
                 </a>
               </li>
               <li>
-                <a href="/#access" className="text-muted-foreground transition-colors hover:text-foreground">
+                <a href="/#access" className={linkClass}>
                   Request access
                 </a>
               </li>
@@ -36,15 +39,15 @@ const SiteFooter = () => (
           </div>
 
           <div>
-            <p className="eyebrow">Legal</p>
+            <p className={columnHeading}>Legal</p>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
-                <Link to="/privacy" className="text-muted-foreground transition-colors hover:text-foreground">
+                <Link to="/privacy" className={linkClass}>
                   Privacy
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="text-muted-foreground transition-colors hover:text-foreground">
+                <Link to="/terms" className={linkClass}>
                   Terms
                 </Link>
               </li>
@@ -52,13 +55,10 @@ const SiteFooter = () => (
           </div>
 
           <div>
-            <p className="eyebrow">Contact</p>
+            <p className={columnHeading}>Contact</p>
             <ul className="mt-4 space-y-3 text-sm">
               <li>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
-                >
+                <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
                   {CONTACT_EMAIL}
                 </a>
               </li>

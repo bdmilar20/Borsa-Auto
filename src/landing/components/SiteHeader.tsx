@@ -44,7 +44,7 @@ const SiteHeader = () => {
 
         <a
           href="/#access"
-          className="rounded-md bg-amber px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
         >
           Request Access
         </a>

@@ -1,7 +1,6 @@
 import SiteHeader from "../components/SiteHeader";
 import Hero from "../components/Hero";
 import MarqueTicker from "../components/MarqueTicker";
-import Problem from "../components/Problem";
 import Product from "../components/Product";
 import Thesis from "../components/Thesis";
 import Access from "../components/Access";
@@ -13,7 +12,6 @@ const Landing = () => (
     <main>
       <Hero />
       <MarqueTicker />
-      <Problem />
       <Product />
       <Thesis />
       <Access />
