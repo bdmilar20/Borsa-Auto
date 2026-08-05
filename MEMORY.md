@@ -31,9 +31,13 @@ so this pass changes the **app**, not just the marketing site.
   weight — that's correct, size carries the emphasis, don't add `font-semibold` (it would
   synthesise a fake bold).
 - **Hero is now a real screenshot of the dashboard**, `public/product-preview.png` (1440x900
-  @1.5x, ~294 kB), tilted with `rotateX(19deg)` under a `perspective` wrapper and faded out with
-  a `mask-image` (both `maskImage` and `WebkitMaskImage` set inline — Tailwind won't prefix it).
-  **Regenerate this image whenever the app's look changes**; a stale one is immediately obvious.
+  @1.5x, ~294 kB), treated as a *glimpse*, not a product shot: `rotateX(20deg)` under a
+  `perspective: 1200px` wrapper, `skew-x-[.36rad]` so the left edge runs on a diagonal, bled off
+  the right (`-mr-24 lg:-mr-56`), faded on two axes, and pushed back with `blur-[3px]
+  opacity-[0.62]`. Both `maskImage` and `WebkitMaskImage` are set inline because Tailwind won't
+  prefix `[mask-image:…]`. The parent section's `overflow-hidden` contains the bleed — verified
+  zero horizontal overflow at 1440 and 390 wide. **Regenerate this image whenever the app's look
+  changes**; a stale one is immediately obvious.
   `HeroBackdrop.tsx` was reduced to grid + bloom — it used to draw its own price chart, which
   competed with the real chart in the screenshot.
 - **Pre-existing lint debt got dragged in** by the rename: the Stop hook lints files edited that
@@ -42,11 +46,13 @@ so this pass changes the **app**, not just the marketing site.
   tooltips, typed the chart-data accumulators as `Record<string, string | number>`, and turned
   two ternary-as-statement expressions into `if`/`else`. Expect the same friction on any future
   broad rename touching `src/pages/*`.
+- The wordmark is text only now — the small pulsing dot beside it was removed.
 - **UNRESOLVED, blocks sharing the link:** the hero screenshot shows third-party names with mock
   numbers — "Hagerty Market Rating: 58.28", a "HAGERTY INDEXES" section, "Index data via Hagerty
   Price Guide", and news bylines (Hagerty, Road & Track, Autoblog, Bring a Trailer). Published
-  publicly that implies data relationships/licensing that don't exist. Resolve before the site
-  goes live, then reshoot.
+  publicly that implies data relationships/licensing that don't exist. The blur makes it
+  illegible *in the hero*, but `public/product-preview.png` is still served sharp at its own
+  URL, so the blur is not a fix. Resolve in the app, then reshoot.
 
 ## 2026-08-04 — Landing site: monotone palette, cut Problem section, scroll reveals
 

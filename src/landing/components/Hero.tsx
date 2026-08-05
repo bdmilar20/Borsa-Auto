@@ -6,30 +6,41 @@ import HeroBackdrop from "./HeroBackdrop";
 const PREVIEW_WIDTH = 2160;
 const PREVIEW_HEIGHT = 1350;
 
+const FADE_DOWN = "linear-gradient(to bottom, black 0%, black 34%, transparent 96%)";
+const FADE_RIGHT = "linear-gradient(to right, black 0%, black 48%, transparent 100%)";
+
+/* Deliberately a glimpse, not a product shot: raked back in perspective, skewed
+   so the left edge runs on a diagonal, bled off the right of the viewport, and
+   faded out on two axes. The slight blur and reduced opacity push it behind the
+   copy — it should register as "there is a real product here", not invite
+   reading. The parent section is `overflow-hidden`, which contains the bleed. */
 const ProductPreview = () => (
   <div
-    className="relative mt-20 animate-rise-in md:mt-24"
-    style={{ animationDelay: "0.45s", animationDuration: "1.1s" }}
+    className="relative -mt-4 animate-rise-in md:-mt-8"
+    style={{
+      animationDelay: "0.45s",
+      animationDuration: "1.2s",
+      maskImage: FADE_DOWN,
+      WebkitMaskImage: FADE_DOWN,
+    }}
   >
-    <div className="mx-auto max-w-6xl px-6">
-      <div style={{ perspective: "2400px" }}>
-        <div className="origin-top" style={{ transform: "rotateX(19deg)" }}>
-          {/* The mask fades the screenshot into the page instead of ending on a
-              hard edge, and takes the border and shadow with it. */}
-          <div
-            style={{
-              maskImage: "linear-gradient(to bottom, black 0%, black 38%, transparent 92%)",
-              WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 38%, transparent 92%)",
-            }}
-          >
-            <img
-              src="/product-preview.png"
-              width={PREVIEW_WIDTH}
-              height={PREVIEW_HEIGHT}
-              alt="The Borsa Auto dashboard: market movers, indexes, and a screener of collector car models with price movement."
-              className="w-full rounded-xl border border-border shadow-[0_50px_140px_-30px_rgba(0,0,0,0.95)]"
-            />
-          </div>
+    <div
+      className="-mr-24 pl-8 sm:pl-16 lg:-mr-56 lg:pl-56"
+      style={{
+        perspective: "1200px",
+        maskImage: FADE_RIGHT,
+        WebkitMaskImage: FADE_RIGHT,
+      }}
+    >
+      <div style={{ transform: "rotateX(20deg)" }}>
+        <div className="relative skew-x-[.36rad] opacity-[0.62] blur-[3px] lg:h-[44rem]">
+          <img
+            src="/product-preview.png"
+            width={PREVIEW_WIDTH}
+            height={PREVIEW_HEIGHT}
+            alt="A glimpse of the Borsa Auto dashboard: market movers, indexes, and a screener of collector car models with price movement."
+            className="w-full rounded-xl border border-border"
+          />
         </div>
       </div>
     </div>
