@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import SectionLabel from "@/components/shared/SectionLabel";
 import Sparkline from "@/components/shared/Sparkline";
+import DeltaBadge from "@/components/shared/DeltaBadge";
+import { RangeKey, changeOver, monthsIn, rangeLabel, windowOf } from "@/lib/marketMetrics";
 
 /* Placeholder index data — nothing here is wired to a feed.
 
@@ -11,42 +13,52 @@ import Sparkline from "@/components/shared/Sparkline";
    data licence that does not exist. Do not reintroduce a third party's index
    name, rating, or byline here without an actual agreement behind it.
 
-   Every sparkline must show real movement — a dead-flat line reads as a broken
-   chart, not a flat market. */
-const featuredIndexes = [
+   Each index is defined by six anchor levels spanning five years, expanded to
+   monthly points below. Anchors rather than literal values because the cards
+   have to answer to the dashboard's time range: a fixed twelve-point series
+   cannot say what happened over three months. */
+const indexSeeds = [
   {
     name: "Borsa Market Index",
-    value: "58.28",
-    delta: -3.4,
-    summary: "Broad market health score at a 15-year low. Down in 37 of the past 43 months.",
-    sparkData: [82, 79, 81, 76, 73, 75, 69, 71, 65, 62, 60, 58],
-    trend: "declining" as const,
+    anchors: [100, 118, 96, 82, 68, 58.28],
+    summary: "Broad market health across every tracked segment. Sitting at its lowest level since we began measuring.",
   },
   {
     name: "Modern Classics Index",
-    value: "+2%",
-    delta: 2.0,
-    summary: "1980s–90s collectibles rising. Hot hatches leading the segment this quarter.",
-    sparkData: [40, 43, 41, 45, 42, 47, 44, 48, 45, 50, 47, 51],
-    trend: "rising" as const,
+    anchors: [100, 127, 111, 103, 108, 114.6],
+    summary: "1980s–90s collectibles. Hot hatches and homologation specials are leading the segment.",
   },
   {
     name: "German Cars Index",
-    value: "+4%",
-    delta: 4.0,
-    summary: "BMW, Mercedes, and Porsche classics up modestly after two soft quarters.",
-    sparkData: [57, 62, 58, 64, 59, 55, 61, 57, 64, 60, 66, 63],
-    trend: "rising" as const,
+    anchors: [100, 121, 107, 99, 102, 106.8],
+    summary: "BMW, Mercedes and Porsche classics — the deepest and most liquid segment we track.",
   },
   {
     name: "American Muscle",
-    value: "-10%",
-    delta: -10.0,
-    summary: "First gain in Q1 after a year-long slide — an early recovery signal.",
-    sparkData: [90, 86, 88, 82, 84, 77, 79, 73, 75, 71, 70, 74],
-    trend: "recovering" as const,
+    anchors: [100, 113, 97, 85, 77, 82.4],
+    summary: "Detroit muscle and pony cars. The slide has flattened over the past two quarters.",
   },
 ];
+
+/** Linear interpolation between anchors with light noise, so the line reads as a market rather than a ramp. */
+function expandToMonthly(anchors: number[], months = 60): number[] {
+  const out: number[] = [];
+  const spanPerLeg = (months - 1) / (anchors.length - 1);
+  for (let m = 0; m < months; m++) {
+    const position = m / spanPerLeg;
+    const leg = Math.min(anchors.length - 2, Math.floor(position));
+    const t = position - leg;
+    const value = anchors[leg] + (anchors[leg + 1] - anchors[leg]) * t;
+    const jitter = m === months - 1 ? 0 : (Math.random() - 0.5) * value * 0.014;
+    out.push(Number((value + jitter).toFixed(2)));
+  }
+  return out;
+}
+
+const indexes = indexSeeds.map((seed) => ({
+  ...seed,
+  series: expandToMonthly(seed.anchors),
+}));
 
 const moreIndexes = [
   { name: "Ferrari Index", segment: "Enzo-era cars", yoy: -9.0, summary: "Continued softening in mid-tier 308/328 models; top-tier holding steady." },
@@ -58,38 +70,61 @@ const moreIndexes = [
   { name: "Borsa 100", segment: "Top 100 cars", yoy: -6.0, summary: "The 100 most-traded collector cars — inflation-adjusted value at an all-time low." },
 ];
 
-function getTrendColor(trend: string): string {
-  if (trend === "rising") return "text-up";
-  if (trend === "flat") return "text-muted-foreground";
-  return "text-down";
+/**
+ * "Recovering" is a real state and worth naming: up over the selected window
+ * while still down over three years. Derived rather than hardcoded, so it can
+ * stop being true.
+ */
+function trendLabel(change: number, threeYear: number): string {
+  if (change > 1 && threeYear < 0) return "Recovering";
+  if (change > 1) return "Rising";
+  if (change < -1) return "Declining";
+  return "Flat";
 }
 
-function getTrendLabel(trend: string): string {
-  if (trend === "rising") return "↑ Rising";
-  if (trend === "flat") return "→ Flat";
-  if (trend === "recovering") return "↗ Recovering";
-  return "↓ Declining";
-}
-
-const MarketIndexes = () => {
+const MarketIndexes = ({ range }: { range: RangeKey }) => {
   const [expanded, setExpanded] = useState(false);
+  const months = monthsIn(range);
+
+  const cards = useMemo(
+    () =>
+      indexes.map((idx) => {
+        const change = changeOver(idx.series, months);
+        return {
+          ...idx,
+          change,
+          level: idx.series[idx.series.length - 1],
+          window: windowOf(idx.series, months),
+          label: trendLabel(change, changeOver(idx.series, 36)),
+        };
+      }),
+    [months],
+  );
 
   return (
-    <div className="mt-8">
-      <SectionLabel className="mb-3">MARKET INDEXES</SectionLabel>
+    <section aria-labelledby="indexes-heading" className="mt-10">
+      <div className="mb-3 flex items-baseline justify-between">
+        <SectionLabel id="indexes-heading">MARKET INDEXES</SectionLabel>
+        <p className="text-[11px] text-muted-foreground">Change over {rangeLabel(range)}</p>
+      </div>
+
       <div className="grid grid-cols-4 gap-3">
-        {featuredIndexes.map((idx) => (
+        {cards.map((idx) => (
           <div
             key={idx.name}
-            className="flex flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-border-hover"
+            className="flex flex-col rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover"
           >
-            <p className="text-[13px] text-muted-foreground mb-1">{idx.name}</p>
+            <p className="mb-1 text-[13px] text-muted-foreground">{idx.name}</p>
             <div className="flex items-baseline gap-2.5">
-              <p className="text-2xl font-semibold text-foreground tabular-nums">{idx.value}</p>
-              <p className={`text-xs font-medium ${getTrendColor(idx.trend)}`}>
-                {getTrendLabel(idx.trend)}
+              {/* One index level, one delta — this card used to headline "58.28"
+                  on one tile and "+2%" on the next, mixing a level with a change. */}
+              <p className="text-2xl font-semibold tabular-nums text-foreground">
+                {idx.level.toFixed(2)}
               </p>
+              <DeltaBadge value={idx.change} className="text-xs" />
             </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{idx.label}</p>
+
             {/* `flex-1` pushes the chart to the bottom of every card so the row
                 stays aligned, and the summary is no longer line-clamped — the
                 truncation ellipsis read as unfinished rather than concise. */}
@@ -97,56 +132,57 @@ const MarketIndexes = () => {
               {idx.summary}
             </p>
             <div className="mt-4">
-              <Sparkline
-                data={idx.sparkData}
-                positive={idx.delta >= 0}
-                width="100%"
-                height={44}
-              />
+              <Sparkline data={idx.window} positive={idx.change >= 0} width="100%" height={44} />
             </div>
           </div>
         ))}
       </div>
 
-      {/* Expandable section */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-1 mt-4 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        aria-expanded={expanded}
+        className="mt-4 flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
       >
         {expanded ? "Hide indexes" : "Show all indexes"}{" "}
-        <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`} />
       </button>
 
       {expanded && (
-        <div className="mt-3 rounded-xl border border-border overflow-hidden">
+        <div className="mt-3 overflow-hidden rounded-xl border border-border">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Index</th>
-                <th className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Segment</th>
-                <th className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">YoY</th>
-                <th className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Summary</th>
-                <th className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Trend</th>
+                {[
+                  ["Index", "left"],
+                  ["Segment", "left"],
+                  ["YoY", "right"],
+                  ["Summary", "left"],
+                ].map(([label, align]) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className={`h-9 px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground ${
+                      align === "right" ? "text-right" : "text-left"
+                    }`}
+                  >
+                    {label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {moreIndexes.map((idx) => (
-                <tr key={idx.name} className="border-b border-border hover:bg-surface-hover transition-colors">
+                <tr key={idx.name} className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover">
                   <td className="px-4 py-3 text-foreground">{idx.name}</td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{idx.segment}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`tabular-nums ${idx.yoy >= 0 ? 'text-up' : 'text-down'}`}>
-                      {idx.yoy >= 0 ? '↑' : '↓'} {idx.yoy >= 0 ? '+' : ''}{idx.yoy.toFixed(1)}%
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+                      {idx.segment}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs max-w-[300px]">{idx.summary}</td>
-                  <td className="px-4 py-3">
-                    <span className={idx.yoy >= 0 ? 'text-up' : 'text-down'}>
-                      {idx.yoy >= 0 ? '↑' : '↓'}
-                    </span>
+                  <td className="px-4 py-3 text-right">
+                    <DeltaBadge value={idx.yoy} className="text-[13px]" />
                   </td>
+                  <td className="max-w-[320px] px-4 py-3 text-xs text-muted-foreground">{idx.summary}</td>
                 </tr>
               ))}
             </tbody>
@@ -154,10 +190,11 @@ const MarketIndexes = () => {
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground/60 mt-3">
-        Indexes are derived from tracked public auction results and updated quarterly.
+      <p className="mt-3 text-[11px] text-muted-foreground/60">
+        Indexes are derived from tracked public auction results. The secondary table
+        is reported year-on-year and does not follow the range selector.
       </p>
-    </div>
+    </section>
   );
 };
 

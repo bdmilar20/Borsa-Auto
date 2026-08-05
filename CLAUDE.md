@@ -50,6 +50,13 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
   Don't edit it.
 - Mock data lives in `src/data/mockData.ts`. Price histories are **randomized at module
   load** — never snapshot-test or assert exact numbers against them.
+- Every percentage change in the app is derived from a price history via
+  `src/lib/marketMetrics.ts` (`changeOver` / `windowOf`). **Never hand-write a change value** —
+  it will contradict the chart drawn beside it. Panels take a `RangeKey` prop rather than
+  choosing their own window.
+- Charts plotting more than one series get identity from `src/lib/seriesPalette.ts` (luminance
+  and dash pattern). Green and red are reserved for up/down and must never encode series
+  identity, status, sentiment, or anything else.
 - Use the design tokens in `src/index.css` (`bg-surface`, `text-highlight`, `text-up`,
   `text-down`, `border-border`) and the `.section-label` / `.hero-number` utilities. Dark theme;
   bold price numbers are the hero element.

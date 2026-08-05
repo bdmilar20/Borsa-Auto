@@ -31,8 +31,10 @@ interface AuctionResult {
 const BidTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: '#1A1A1E' }}>
-      <p className="text-foreground tabular-nums">${payload[0].value?.toLocaleString()}</p>
+    // Surface from `--popover` rather than a hardcoded #1A1A1E, which was a
+    // blue-tinted grey retired with the old palette.
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-lg shadow-black/40">
+      <p className="tabular-nums text-foreground">${payload[0].value?.toLocaleString()}</p>
       <p className="text-muted-foreground">{label}</p>
     </div>
   );

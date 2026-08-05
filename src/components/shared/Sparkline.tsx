@@ -2,6 +2,11 @@ import { useId } from "react";
 import { AreaChart, Area, YAxis, ResponsiveContainer } from "recharts";
 
 interface SparklineProps {
+  /**
+   * The exact points to draw. Windowing is the caller's job — this used to
+   * slice its own trailing 12 months, which silently ignored whatever range the
+   * page had selected.
+   */
   data: number[];
   positive: boolean;
   width?: number | string;
@@ -13,41 +18,20 @@ interface SparklineProps {
    * move draw the identical full-height swoop.
    */
   domain?: [number, number];
-  /**
-   * Plot percent change from the first point instead of raw values. Required
-   * for a shared domain to mean anything across series with different price
-   * levels.
-   */
-  normalize?: boolean;
 }
 
-export const toPercentChange = (data: number[]): number[] => {
-  const base = data[0];
-  if (!base) return data.map(() => 0);
-  return data.map((v) => ((v - base) / base) * 100);
-};
-
-const Sparkline = ({
-  data,
-  positive,
-  width = 60,
-  height = 32,
-  domain,
-  normalize = false,
-}: SparklineProps) => {
+const Sparkline = ({ data, positive, width = 60, height = 32, domain }: SparklineProps) => {
   // Gradient ids must be unique per instance — a page renders a dozen of these,
   // and duplicate SVG ids resolve to whichever the document defines first.
   const gradientId = `spark-${useId().replace(/:/g, "")}`;
-
-  const series = normalize ? toPercentChange(data) : data;
-  const chartData = series.slice(-12).map((v, i) => ({ v, i }));
+  const chartData = data.map((v, i) => ({ v, i }));
 
   return (
     // Colour comes from the design tokens via currentColor rather than being
     // hardcoded — these were still carrying the pre-monotone amber-era hues.
     <div style={{ width, height }} className={positive ? "text-up" : "text-down"}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData}>
+        <AreaChart data={chartData} margin={{ top: 1, right: 0, bottom: 1, left: 0 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />

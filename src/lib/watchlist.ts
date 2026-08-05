@@ -1,0 +1,58 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * The set of car ids the user is tracking.
+ *
+ * This is a module-level store rather than a hook holding its own state, because
+ * the star control in the screener, the rail in the sidebar and the button on
+ * the car page all have to reflect the same list — a per-component `useState`
+ * would give each of them a private copy that silently drifts. `useSyncExternal-
+ * Store` keeps them in step without threading a provider through the tree.
+ */
+
+const KEY = "borsa.watchlist.v1";
+
+function read(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+let ids: string[] = read();
+const listeners = new Set<() => void>();
+
+function commit(next: string[]) {
+  // The snapshot identity has to change exactly when the contents do —
+  // useSyncExternalStore compares by reference to decide whether to re-render.
+  ids = next;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // Storage unavailable; the list still works for this session.
+  }
+  listeners.forEach((notify) => notify());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function toggleWatch(id: string) {
+  commit(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+}
+
+export function isWatched(id: string) {
+  return ids.includes(id);
+}
+
+/** Subscribe to the watchlist. Re-renders only when the list actually changes. */
+export function useWatchlist(): string[] {
+  return useSyncExternalStore(subscribe, () => ids, () => ids);
+}

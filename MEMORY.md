@@ -10,6 +10,64 @@ once the change is committed.
 
 ---
 
+## 2026-08-05 — Interactivity pass: one time range, watchlists, filters, compare
+
+Braeden asked for a UX/interactivity overhaul benchmarked against Robinhood and the terminal
+tools. Six items, all landed. The unifying change is that **nothing on the dashboard picks its
+own time window any more.**
+
+- **`src/lib/marketMetrics.ts` (new) is the single source of truth for windows.** `RangeKey`
+  (3M/6M/1Y/3Y/5Y), `windowOf`, `changeOver`, `toPercentChange`, `sharedDomain`, and the
+  `formatUsd`/`formatPct` formatters. **`windowOf` returns `months + 1` points on purpose** —
+  measuring three months of change needs four monthly points. Do not "simplify" that.
+- **`Car.change3mo/6mo/1yr` are now derived from `priceHistory`**, not literals. `mockData.ts`
+  defines `carSeeds: CarSeed[]` (the `Car` type minus the change fields) and maps them through
+  `changeOver`. This is the fix the old warning comment in `generateStoryHistory` asked for; that
+  comment is updated, not removed. **Never hand-write a change value again** — it will disagree
+  with the chart drawn next to it.
+- **`heatMapData` was deleted from `mockData.ts`.** It was a second hand-written table of
+  per-make changes that disagreed with `cars` and spelled Mercedes-Benz as "Mercedes". The heat
+  map aggregates `cars` by make (volume-weighted) and so answers to the range selector.
+- **Two real bugs found while looking:** `MarketMovers` was `cars.slice(0, 4)` — the first four
+  array entries, not a ranking, so it omitted the actual leaders. It now ranks by absolute change
+  over the window. And `DashboardHeatMap`'s `getColor` had four buckets, collapsing everything
+  above +15% into one shade; it is a continuous scale re-normalised to the largest move on
+  screen, with a legend, laid out as a gap-free slice-and-dice treemap.
+- **Watchlist is real and persists.** `src/lib/watchlist.ts` is a module-level store on
+  `useSyncExternalStore` backed by localStorage — deliberately *not* a hook with its own state,
+  because the screener star, the sidebar rail and the car page button must show the same list.
+  `usePersistentState` covers the range selector and screener filters (not the text filter — a
+  restored query reads as an empty table).
+- **Screener** gained make/price/direction/text filters, a compare checkbox column, sticky header
+  (`top-14`, under the fixed nav — note the table container must NOT have `overflow-hidden` or
+  sticky breaks), right-aligned numerics, keyboard-navigable rows, and one `Change {range}`
+  column replacing the three fixed ones. The `insightBadges` map hardcoded to three car ids is
+  gone; "Trending" is now the top three movers in the current view.
+- **Compare** (`CompareTray.tsx`): select up to 4 rows → a fixed tray → a dialog with all series
+  rebased to percent change on a shared axis. Rebasing is mandatory here; a $185k E-Type and a
+  $19.8k Spider are not comparable in dollars.
+- **Scrub-to-read** on CarDetail and Garage: the header rewrites to the hovered month.
+  **`src/lib/chartHover.ts` exists because Recharts 3 reports `activeTooltipIndex` as a *string*
+  (`TooltipIndex = string | null`), where v2 gave a number.** A `typeof x === "number"` guard
+  compiles, type-checks, and silently swallows every hover — this cost a debugging round.
+- **Colour rule violations cleaned up.** The "remove the orange" pass had missed the charts:
+  `hsl(38, 92%, 50%)` (the old amber) was still live in `Garage.tsx` and `BrandPage.tsx`, both of
+  which also used green and red for *series identity* — a red line meaning "the Honda" on one
+  screen and "a loss" on the next. New `src/lib/seriesPalette.ts` carries identity in luminance
+  and dash pattern. Also fixed: green/amber status dots in `EndingSoonPanel`, green on a volume
+  stat in `MarketSnapshot`, green "Bullish" sentiment on `CarDetail`, and the remaining
+  `#1A1A1E`/`#0C0C0E`/`hsl(240, 5%, 47%)` literals. `ChartTooltip.tsx` replaces four copies.
+- **`generatePriceHistory` now damps its noise to zero at the end.** It forced the last value to
+  `endPrice` over a random walk, which left a visible cliff; summed across three garage cars the
+  portfolio line appeared to fall off the chart. `generateStoryHistory` phase 4 damped likewise.
+- Garage's stacked three-area chart is one portfolio line; its car cards lost the 160px empty
+  photo placeholder in favour of a value sparkline and a paid/unrealised breakdown. BrandPage
+  gained a `$`/`%` scale toggle — in dollars a $118k 911 and a $39k 944 can't be read together.
+- Verified: `tsc` clean, lint clean on every touched file (remaining errors are all pre-existing
+  `src/components/ui/*` shadcn debt), both builds, 4/4 Playwright, 1/1 vitest, plus a scripted
+  interaction pass covering range propagation, reload persistence, star→rail, filters, the
+  compare dialog, and scrub on both charts.
+
 ## 2026-08-04 — Dashboard UI pass: range bars, comparable trend charts, serif
 
 Braeden called the 48x28px sparklines pointless. He was right, and investigating turned up two

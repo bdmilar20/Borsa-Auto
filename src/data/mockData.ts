@@ -1,11 +1,22 @@
-// Generate realistic price history with volatility
+import { changeOver } from "@/lib/marketMetrics";
+
+/**
+ * A random walk from `startPrice` to `endPrice`.
+ *
+ * The noise is damped to zero as the series approaches its final month. The last
+ * value has to land exactly on `endPrice` — it is the car's headline price, and
+ * the 52-week range bar measures against it — but overwriting the walk's last
+ * step with that number left a visible cliff wherever the walk had drifted
+ * above it. Three of these summed into the garage's portfolio line and the
+ * total appeared to fall off the end of the chart.
+ */
 function generatePriceHistory(startPrice: number, endPrice: number, months: number, volatility: number = 0.03): number[] {
   const prices: number[] = [];
   const trend = (endPrice - startPrice) / months;
   let price = startPrice;
   for (let i = 0; i < months; i++) {
-    price += trend + (Math.random() - 0.5) * startPrice * volatility;
-    price = Math.max(price * 0.9, price);
+    const damping = months > 1 ? 1 - i / (months - 1) : 0;
+    price += trend + (Math.random() - 0.5) * startPrice * volatility * damping;
     prices.push(Math.round(price / 100) * 100);
   }
   prices[prices.length - 1] = endPrice;
@@ -37,16 +48,18 @@ function generateStoryHistory(basePrice: number, endPrice: number): number[] {
   }
   // Phase 4: stabilize 2024-now (months 42-60)
   //
-  // NOTE: because this walks monotonically to `endPrice`, and `endPrice` is the
-  // car's `avgPrice`, every series ends on its own 12-month extreme. That is
-  // internally consistent with the change badges but it makes the 52-week range
-  // bar pin to one end for every card. Do not "fix" that by adding an overshoot
-  // here: the change3mo/6mo/1yr fields are hardcoded per car rather than
-  // derived from this array, so an overshoot makes the range bar contradict the
-  // badge next to it. The real fix is to derive those fields from the history.
+  // NOTE: this walks monotonically to `endPrice`, which is the car's `avgPrice`,
+  // so every series ends on its own 12-month extreme and the 52-week range bars
+  // pin to one end. That is now at least *consistent* — every change figure on
+  // the site is derived from this array (see `cars` below), so the bar and the
+  // badge beside it can no longer contradict each other. Adding an overshoot
+  // here to spread the markers out would be safe today, but it would also be a
+  // lie about a market where nothing has corrected.
   const stabStep = (endPrice - p) / 18;
   for (let i = 0; i < 18; i++) {
-    p += stabStep + (Math.random() - 0.5) * basePrice * 0.008;
+    // Damped like `generatePriceHistory`, so forcing the final value below does
+    // not leave a step change on the last month of every chart.
+    p += stabStep + (Math.random() - 0.5) * basePrice * 0.008 * (1 - i / 17);
     prices.push(Math.round(p / 100) * 100);
   }
   prices[prices.length - 1] = endPrice;
@@ -73,6 +86,7 @@ export interface Car {
   yearStart: number;
   yearEnd: number;
   avgPrice: number;
+  /** Derived from `priceHistory` — see `cars` below. Never write these by hand. */
   change3mo: number;
   change6mo: number;
   change1yr: number;
@@ -83,10 +97,12 @@ export interface Car {
   sentiment?: { label: string; explanation: string };
 }
 
-export const cars: Car[] = [
+type CarSeed = Omit<Car, "change3mo" | "change6mo" | "change1yr">;
+
+const carSeeds: CarSeed[] = [
   {
     id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983,
-    avgPrice: 118400, change3mo: 4.2, change6mo: 8.1, change1yr: 14.3, auctionVolume: 87,
+    avgPrice: 118400, auctionVolume: 87,
     priceHistory: generateStoryHistory(72000, 118400),
     description: "The 911 SC is widely regarded as the most reliable air-cooled 911 ever produced. Strong demand from collectors entering the air-cooled market at a relative value compared to Carrera 3.2 models.",
     similarCars: ["porsche-944-turbo", "bmw-e30-m3", "alfa-romeo-spider"],
@@ -94,7 +110,7 @@ export const cars: Car[] = [
   },
   {
     id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997,
-    avgPrice: 47200, change3mo: 12.1, change6mo: 22.3, change1yr: 38.7, auctionVolume: 134,
+    avgPrice: 47200, auctionVolume: 134,
     priceHistory: generateStoryHistory(22000, 47200),
     description: "The FZJ80 Land Cruiser is the hottest overlander in the market. Instagram-fueled demand plus genuine off-road capability drives relentless appreciation.",
     similarCars: ["ford-bronco-early", "land-rover-defender-90", "mercedes-w123"],
@@ -102,7 +118,7 @@ export const cars: Car[] = [
   },
   {
     id: "ferrari-308-gts", make: "Ferrari", model: "308 GTS", yearStart: 1975, yearEnd: 1985,
-    avgPrice: 84200, change3mo: 5.8, change6mo: 11.1, change1yr: 18.2, auctionVolume: 42,
+    avgPrice: 84200, auctionVolume: 42,
     priceHistory: generateStoryHistory(48000, 84200),
     description: "The Magnum P.I. car. Entry-level Ferrari that's actually usable. Carbureted models command premiums over fuel-injected versions.",
     similarCars: ["jaguar-e-type", "lancia-delta-integrale", "alfa-romeo-spider"],
@@ -110,7 +126,7 @@ export const cars: Car[] = [
   },
   {
     id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003,
-    avgPrice: 28900, change3mo: -1.2, change6mo: -2.4, change1yr: -4.1, auctionVolume: 156,
+    avgPrice: 28900, auctionVolume: 156,
     priceHistory: generateStoryHistory(32000, 28900),
     description: "Peak Honda engineering — 9,000 RPM screamer. Market has cooled from 2021 highs but floor appears to be forming around $25K for clean examples.",
     similarCars: ["fiat-124-spider", "porsche-944-turbo", "alfa-romeo-spider"],
@@ -118,7 +134,7 @@ export const cars: Car[] = [
   },
   {
     id: "bmw-e30-m3", make: "BMW", model: "E30 M3", yearStart: 1986, yearEnd: 1991,
-    avgPrice: 82500, change3mo: 2.1, change6mo: 5.4, change1yr: 9.8, auctionVolume: 38,
+    avgPrice: 82500, auctionVolume: 38,
     priceHistory: generateStoryHistory(52000, 82500),
     description: "The homologation hero. DTM pedigree and limited production keep this firmly in blue-chip territory. Low-mile examples consistently set new records.",
     similarCars: ["porsche-911-sc", "lancia-delta-integrale", "audi-ur-quattro"],
@@ -126,7 +142,7 @@ export const cars: Car[] = [
   },
   {
     id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989,
-    avgPrice: 34800, change3mo: 3.4, change6mo: 7.2, change1yr: 12.1, auctionVolume: 67,
+    avgPrice: 34800, auctionVolume: 67,
     priceHistory: generateStoryHistory(20000, 34800),
     description: "Italian open-top motoring at its most accessible. Graduate movie association helps. Well-maintained examples with Bosch injection preferred.",
     similarCars: ["fiat-124-spider", "ferrari-308-gts", "lancia-delta-integrale"],
@@ -134,7 +150,7 @@ export const cars: Car[] = [
   },
   {
     id: "ford-bronco-early", make: "Ford", model: "Bronco (1st Gen)", yearStart: 1966, yearEnd: 1977,
-    avgPrice: 142000, change3mo: 1.8, change6mo: 3.2, change1yr: 8.4, auctionVolume: 92,
+    avgPrice: 142000, auctionVolume: 92,
     priceHistory: generateStoryHistory(95000, 142000),
     description: "The original lifestyle 4x4. Market matured after explosive 2019-2021 growth. Uncut examples with V8s command strongest premiums.",
     similarCars: ["toyota-land-cruiser-80", "land-rover-defender-90", "dodge-challenger-rt"],
@@ -142,7 +158,7 @@ export const cars: Car[] = [
   },
   {
     id: "mercedes-w123", make: "Mercedes-Benz", model: "W123 300D", yearStart: 1976, yearEnd: 1985,
-    avgPrice: 22400, change3mo: 6.2, change6mo: 14.8, change1yr: 22.1, auctionVolume: 78,
+    avgPrice: 22400, auctionVolume: 78,
     priceHistory: generateStoryHistory(12000, 22400),
     description: "The indestructible diesel. Million-mile capability and understated design attracting a new generation of sustainability-minded collectors.",
     similarCars: ["fiat-124-spider", "alfa-romeo-spider", "porsche-944-turbo"],
@@ -150,7 +166,7 @@ export const cars: Car[] = [
   },
   {
     id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991,
-    avgPrice: 38900, change3mo: 1.1, change6mo: 2.8, change1yr: 6.2, auctionVolume: 54,
+    avgPrice: 38900, auctionVolume: 54,
     priceHistory: generateStoryHistory(28000, 38900),
     description: "The transaxle Porsche that's finally getting respect. Turbo S models are the crown jewel — under 1,700 built. Regular Turbos remain accessible.",
     similarCars: ["porsche-911-sc", "bmw-e30-m3", "audi-ur-quattro"],
@@ -158,7 +174,7 @@ export const cars: Car[] = [
   },
   {
     id: "land-rover-defender-90", make: "Land Rover", model: "Defender 90", yearStart: 1993, yearEnd: 1997,
-    avgPrice: 68400, change3mo: -0.8, change6mo: -1.2, change1yr: 2.4, auctionVolume: 45,
+    avgPrice: 68400, auctionVolume: 45,
     priceHistory: generateStoryHistory(62000, 68400),
     description: "North American spec NAS Defenders are rare (fewer than 500 per year). Restoration market is mature but originality commands increasing premiums.",
     similarCars: ["ford-bronco-early", "toyota-land-cruiser-80", "mercedes-w123"],
@@ -166,7 +182,7 @@ export const cars: Car[] = [
   },
   {
     id: "jaguar-e-type", make: "Jaguar", model: "E-Type Series I", yearStart: 1961, yearEnd: 1968,
-    avgPrice: 185000, change3mo: 0.4, change6mo: 1.1, change1yr: -0.8, auctionVolume: 24,
+    avgPrice: 185000, auctionVolume: 24,
     priceHistory: generateStoryHistory(192000, 185000),
     description: "Enzo Ferrari called it 'the most beautiful car ever made.' Series I cars are the purest expression. Market peaked in 2014-15 and has been consolidating.",
     similarCars: ["ferrari-308-gts", "dodge-challenger-rt", "audi-ur-quattro"],
@@ -174,7 +190,7 @@ export const cars: Car[] = [
   },
   {
     id: "dodge-challenger-rt", make: "Dodge", model: "Challenger R/T", yearStart: 1970, yearEnd: 1974,
-    avgPrice: 98700, change3mo: 2.8, change6mo: 5.9, change1yr: 11.2, auctionVolume: 33,
+    avgPrice: 98700, auctionVolume: 33,
     priceHistory: generateStoryHistory(68000, 98700),
     description: "Peak muscle. E-body Mopars with big-block engines are perennial auction stars. 440 Six Pack and Hemi cars in a league of their own.",
     similarCars: ["ford-bronco-early", "jaguar-e-type", "bmw-e30-m3"],
@@ -182,7 +198,7 @@ export const cars: Car[] = [
   },
   {
     id: "lancia-delta-integrale", make: "Lancia", model: "Delta Integrale", yearStart: 1987, yearEnd: 1993,
-    avgPrice: 78200, change3mo: 4.5, change6mo: 9.8, change1yr: 16.4, auctionVolume: 18,
+    avgPrice: 78200, auctionVolume: 18,
     priceHistory: generateStoryHistory(42000, 78200),
     description: "Rally royalty. 6 consecutive WRC manufacturers' championships. Evo versions are the holy grail. Rust is the #1 enemy — inspection is critical.",
     similarCars: ["audi-ur-quattro", "bmw-e30-m3", "alfa-romeo-spider"],
@@ -190,7 +206,7 @@ export const cars: Car[] = [
   },
   {
     id: "fiat-124-spider", make: "Fiat", model: "124 Spider", yearStart: 1966, yearEnd: 1985,
-    avgPrice: 19800, change3mo: 2.2, change6mo: 4.8, change1yr: 8.9, auctionVolume: 89,
+    avgPrice: 19800, auctionVolume: 89,
     priceHistory: generateStoryHistory(12000, 19800),
     description: "Pininfarina-designed, twin-cam powered, and still under $20K. The last truly affordable Italian convertible. Parts availability is excellent.",
     similarCars: ["alfa-romeo-spider", "mercedes-w123", "honda-s2000-ap1"],
@@ -198,13 +214,29 @@ export const cars: Car[] = [
   },
   {
     id: "audi-ur-quattro", make: "Audi", model: "Ur-Quattro", yearStart: 1980, yearEnd: 1991,
-    avgPrice: 62400, change3mo: 3.1, change6mo: 6.7, change1yr: 13.8, auctionVolume: 22,
+    avgPrice: 62400, auctionVolume: 22,
     priceHistory: generateStoryHistory(38000, 62400),
-    description: "The car that invented AWD performance. RADindex darling. Low US production numbers (fewer than 800 imported) ensure scarcity.",
+    description: "The car that invented AWD performance, and a standout in the 1980s segment. Low US production numbers (fewer than 800 imported) ensure scarcity.",
     similarCars: ["lancia-delta-integrale", "bmw-e30-m3", "porsche-944-turbo"],
-    sentiment: { label: "Bullish", explanation: "RADindex performance leader. 1980s nostalgia wave benefiting Group B-adjacent cars heavily." },
+    sentiment: { label: "Bullish", explanation: "Strongest performer in the 1980s performance segment; the Group B nostalgia wave is lifting it hardest." },
   },
 ];
+
+/**
+ * The seeds with their change figures computed from `priceHistory`.
+ *
+ * These used to be hand-written literals that had no relationship to the price
+ * series drawn beside them, so a card could read "+8.1%" while its 52-week bar
+ * put the same car near its low. Deriving them is what lets the whole app share
+ * one time-range control: any window can be measured, and every panel measuring
+ * the same window gets the same answer.
+ */
+export const cars: Car[] = carSeeds.map((seed) => ({
+  ...seed,
+  change3mo: changeOver(seed.priceHistory, 3),
+  change6mo: changeOver(seed.priceHistory, 6),
+  change1yr: changeOver(seed.priceHistory, 12),
+}));
 
 export interface Auction {
   id: string;
@@ -313,30 +345,11 @@ export const garageCars: GarageCar[] = [
   { id: "g3", year: 1999, make: "Honda", model: "S2000 (AP1)", currentValue: 28800, purchasePrice: 29400, acquiredDate: "Jan 2023", changePercent: -2.1, valueHistory: generatePriceHistory(29400, 28800, 24, 0.025) },
 ];
 
-export interface HeatMapMake {
-  make: string;
-  volume: number;
-  change6mo: number;
-  change1yr: number;
-  change3yr: number;
-}
-
-export const heatMapData: HeatMapMake[] = [
-  { make: "Porsche", volume: 342, change6mo: 8.4, change1yr: 14.2, change3yr: 42.1 },
-  { make: "Ferrari", volume: 128, change6mo: 11.2, change1yr: 18.8, change3yr: 35.4 },
-  { make: "Toyota", volume: 298, change6mo: 22.1, change1yr: 38.4, change3yr: 85.2 },
-  { make: "BMW", volume: 234, change6mo: 5.8, change1yr: 9.4, change3yr: 28.1 },
-  { make: "Alfa Romeo", volume: 87, change6mo: 7.2, change1yr: 12.1, change3yr: 31.8 },
-  { make: "Honda", volume: 176, change6mo: -2.4, change1yr: -4.1, change3yr: 18.2 },
-  { make: "Ford", volume: 256, change6mo: 3.2, change1yr: 8.4, change3yr: 34.6 },
-  { make: "Mercedes", volume: 198, change6mo: 14.8, change1yr: 22.1, change3yr: 48.3 },
-  { make: "Land Rover", volume: 112, change6mo: -1.2, change1yr: 2.4, change3yr: 22.8 },
-  { make: "Jaguar", volume: 64, change6mo: 1.1, change1yr: -0.8, change3yr: 8.4 },
-  { make: "Dodge", volume: 88, change6mo: 5.9, change1yr: 11.2, change3yr: 26.7 },
-  { make: "Audi", volume: 76, change6mo: 6.7, change1yr: 13.8, change3yr: 38.2 },
-  { make: "Lancia", volume: 42, change6mo: 9.8, change1yr: 16.4, change3yr: 52.1 },
-  { make: "Fiat", volume: 94, change6mo: 4.8, change1yr: 8.9, change3yr: 24.6 },
-];
+/* `heatMapData` was removed here. It was a parallel hand-written table of
+   per-make changes that duplicated — and disagreed with — the same makes in
+   `cars` (it even spelled Mercedes-Benz differently). The heat map now
+   aggregates `cars` directly, so it responds to the time range like every other
+   panel and cannot drift out of step with the screener. */
 
 export const auctionResults = [
   { date: "Mar 2026", mileage: "62,400", color: "Guards Red", condition: "Excellent", price: 128500, notes: "Matching numbers, full docs", noReserve: true },
@@ -382,23 +395,38 @@ export interface Watchlist {
   cars: WatchlistCar[];
 }
 
+/**
+ * Resolve a watchlist entry from the tracked-model table.
+ *
+ * These entries used to restate a car's price, years and change with their own
+ * literals and their own generated history, so the same 911 SC read one way in
+ * the screener and another in a watchlist. There is one source now.
+ */
+const watched = (id: string): WatchlistCar => {
+  const car = cars.find((c) => c.id === id);
+  if (!car) throw new Error(`Watchlist references unknown car id: ${id}`);
+  return {
+    id: car.id,
+    make: car.make,
+    model: car.model,
+    yearStart: car.yearStart,
+    yearEnd: car.yearEnd,
+    avgPrice: car.avgPrice,
+    changePercent: car.change1yr,
+    priceHistory: car.priceHistory,
+  };
+};
+
 export const defaultWatchlists: Watchlist[] = [
   {
     id: "wl1",
     name: "Air-Cooled Watchlist",
-    cars: [
-      { id: "porsche-911-sc", make: "Porsche", model: "911 SC", yearStart: 1978, yearEnd: 1983, avgPrice: 118400, changePercent: 8.1, priceHistory: generatePriceHistory(95000, 118400, 12, 0.02) },
-      { id: "porsche-944-turbo", make: "Porsche", model: "944 Turbo", yearStart: 1985, yearEnd: 1991, avgPrice: 38900, changePercent: 2.8, priceHistory: generatePriceHistory(35000, 38900, 12, 0.02) },
-      { id: "alfa-romeo-spider", make: "Alfa Romeo", model: "Spider (Series 3)", yearStart: 1982, yearEnd: 1989, avgPrice: 34800, changePercent: 7.2, priceHistory: generatePriceHistory(28000, 34800, 12, 0.03) },
-    ],
+    cars: ["porsche-911-sc", "porsche-944-turbo", "alfa-romeo-spider"].map(watched),
   },
   {
     id: "wl2",
     name: "JDM Targets",
-    cars: [
-      { id: "honda-s2000-ap1", make: "Honda", model: "S2000 (AP1)", yearStart: 1999, yearEnd: 2003, avgPrice: 28900, changePercent: -2.4, priceHistory: generatePriceHistory(31000, 28900, 12, 0.025) },
-      { id: "toyota-land-cruiser-80", make: "Toyota", model: "Land Cruiser 80", yearStart: 1990, yearEnd: 1997, avgPrice: 47200, changePercent: 22.3, priceHistory: generatePriceHistory(38000, 47200, 12, 0.03) },
-    ],
+    cars: ["honda-s2000-ap1", "toyota-land-cruiser-80"].map(watched),
   },
 ];
 
@@ -510,7 +538,7 @@ export const brandMeta: BrandMeta[] = [
   },
   {
     make: "Audi", country: "German", founded: 1909, segment: "Rally & Performance",
-    insight: "The Ur-Quattro is a RADindex darling — 1980s nostalgia and Group B adjacency are powerful demand drivers. Fewer than 800 were imported to the US, ensuring genuine scarcity. The broader Audi collector market is thin but dedicated, with Sport Quattro models in another stratosphere entirely.",
+    insight: "The Ur-Quattro is a segment standout — 1980s nostalgia and Group B adjacency are powerful demand drivers. Fewer than 800 were imported to the US, ensuring genuine scarcity. The broader Audi collector market is thin but dedicated, with Sport Quattro models in another stratosphere entirely.",
     notableSales: [
       { car: "1983 Ur-Quattro (US spec)", price: 68200, date: "Mar 2026", vsEstimate: "+12% above" },
       { car: "1985 Ur-Quattro", price: 58400, date: "Feb 2026", vsEstimate: "+6% above" },

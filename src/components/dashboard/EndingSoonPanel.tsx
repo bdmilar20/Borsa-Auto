@@ -19,12 +19,15 @@ const newsItems = [
   { headline: "Broad market rating hits a 15-year low — what it means for buyers", source: "Borsa Auto", time: "2d ago" },
 ];
 
+/* Dates are placeholders and need real values before launch. The auction houses
+   are real and deliberately named — an events calendar that lists them is
+   reporting, not an implied endorsement. */
 const upcomingAuctions = [
-  { house: "Bonhams", event: "Greenwich Concours", date: "Jun 1, 2026", location: "Greenwich, CT", dot: "text-highlight" },
-  { house: "Mecum", event: "Chicago", date: "Jun 5, 2026", location: "Chicago, IL", dot: "text-up" },
-  { house: "RM Sotheby's", event: "Villa Erba", date: "Jun 21, 2026", location: "Lake Como, Italy", dot: "text-up" },
-  { house: "Gooding & Company", event: "Pebble Beach Auctions", date: "Aug 15, 2026", location: "Pebble Beach, CA", dot: "text-up" },
-  { house: "RM Sotheby's", event: "New York", date: "Dec 5, 2026", location: "New York, NY", dot: "text-up" },
+  { house: "Bonhams", event: "Greenwich Concours", date: "Jun 1, 2026", location: "Greenwich, CT" },
+  { house: "Mecum", event: "Chicago", date: "Jun 5, 2026", location: "Chicago, IL" },
+  { house: "RM Sotheby's", event: "Villa Erba", date: "Jun 21, 2026", location: "Lake Como, Italy" },
+  { house: "Gooding & Company", event: "Pebble Beach Auctions", date: "Aug 15, 2026", location: "Pebble Beach, CA" },
+  { house: "RM Sotheby's", event: "New York", date: "Dec 5, 2026", location: "New York, NY" },
 ];
 
 const EndingSoonPanel = () => (
@@ -81,7 +84,15 @@ const EndingSoonPanel = () => (
       <div className="space-y-2.5">
         {upcomingAuctions.map((a, i) => (
           <div key={i} className="flex items-start gap-2.5">
-            <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${a.dot} bg-current`} />
+            {/* These dots used to be green and amber, which made "an auction is
+                scheduled" look like "this went up". Green and red carry one
+                meaning in this app; proximity is encoded as brightness instead,
+                so the next event on the calendar is the brightest. */}
+            <span
+              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                i === 0 ? "bg-foreground" : "bg-muted-foreground/40"
+              }`}
+            />
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-medium text-foreground leading-tight">{a.house}</p>
               <p className="text-[12px] text-muted-foreground">{a.event}</p>

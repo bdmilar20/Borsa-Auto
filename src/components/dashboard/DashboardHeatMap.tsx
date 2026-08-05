@@ -1,81 +1,166 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { heatMapData } from "@/data/mockData";
+import { cars } from "@/data/mockData";
+import { RangeKey, changeOver, formatPct, monthsIn, rangeLabel } from "@/lib/marketMetrics";
 
-type TimeKey = "change6mo" | "change1yr" | "change3yr";
-const timeFilters: { label: string; key: TimeKey }[] = [
-  { label: "6 MONTHS", key: "change6mo" },
-  { label: "1 YEAR", key: "change1yr" },
-  { label: "3 YEARS", key: "change3yr" },
-];
+const TILES_PER_ROW = 4;
+const GRID_HEIGHT = 460;
+const MIN_ROW_HEIGHT = 88;
+const MIN_TILE_WIDTH = 92;
 
-function getColor(change: number): string {
-  if (change > 15) return "hsl(142, 71%, 30%)";
-  if (change > 5) return "hsl(142, 50%, 25%)";
-  if (change > -5) return "hsl(240, 4%, 25%)";
-  return "hsl(0, 70%, 35%)";
+interface MakeCell {
+  make: string;
+  volume: number;
+  change: number;
+  models: number;
 }
 
-const DashboardHeatMap = () => {
-  const [timeKey, setTimeKey] = useState<TimeKey>("change1yr");
+/**
+ * Split into rows of roughly equal length rather than filling rows of four and
+ * leaving a stub. Fourteen makes become 4/4/3/3, not 4/4/4/2 — a two-tile final
+ * row would render two enormous boxes for the market's smallest marques.
+ */
+function chunkEvenly<T>(items: T[], perRow: number): T[][] {
+  if (items.length === 0) return [];
+  const rowCount = Math.ceil(items.length / perRow);
+  const base = Math.floor(items.length / rowCount);
+  const extra = items.length % rowCount;
+  const rows: T[][] = [];
+  let cursor = 0;
+  for (let r = 0; r < rowCount; r++) {
+    const size = base + (r < extra ? 1 : 0);
+    rows.push(items.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return rows;
+}
+
+/**
+ * Market heat by marque.
+ *
+ * Two things changed here. The data is aggregated from `cars` instead of a
+ * parallel hand-written table that disagreed with the screener, so the map now
+ * answers to the page's time range. And colour is continuous rather than
+ * four buckets — the old scale put everything above +15% in one shade, which
+ * rendered a +38% marque and a +14% marque identically and turned the whole
+ * panel into a flat wall of green.
+ */
+const DashboardHeatMap = ({ range }: { range: RangeKey }) => {
   const navigate = useNavigate();
-  const maxVol = Math.max(...heatMapData.map(d => d.volume));
-  const [hoveredMake, setHoveredMake] = useState<string | null>(null);
+  const months = monthsIn(range);
+
+  const cells = useMemo<MakeCell[]>(() => {
+    const byMake = new Map<string, { volume: number; weighted: number; models: number }>();
+    cars.forEach((car) => {
+      const entry = byMake.get(car.make) ?? { volume: 0, weighted: 0, models: 0 };
+      const change = changeOver(car.priceHistory, months);
+      entry.volume += car.auctionVolume;
+      // Volume-weighted: a marque's headline number should follow the models
+      // that actually trade, not average a 156-sale model with an 18-sale one.
+      entry.weighted += change * car.auctionVolume;
+      entry.models += 1;
+      byMake.set(car.make, entry);
+    });
+    return [...byMake.entries()]
+      .map(([make, e]) => ({
+        make,
+        volume: e.volume,
+        change: e.volume > 0 ? e.weighted / e.volume : 0,
+        models: e.models,
+      }))
+      .sort((a, b) => b.volume - a.volume);
+  }, [months]);
+
+  const maxAbs = Math.max(...cells.map((c) => Math.abs(c.change)), 1);
+  const rows = chunkEvenly(cells, TILES_PER_ROW);
+  const totalVolume = cells.reduce((sum, c) => sum + c.volume, 0) || 1;
+
+  // Intensity tracks magnitude against the strongest move on screen, so the
+  // scale re-normalises with the time range instead of clipping.
+  const tint = (change: number) => {
+    const t = Math.min(1, Math.abs(change) / maxAbs);
+    return `hsl(var(--${change >= 0 ? "up" : "down"}) / ${(0.07 + t * 0.6).toFixed(3)})`;
+  };
 
   return (
-    <div className="mt-10">
-      <div className="flex items-center justify-between mb-4">
-        <SectionLabel>MARKET HEAT MAP</SectionLabel>
-        <div className="flex gap-1">
-          {timeFilters.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setTimeKey(f.key)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                timeKey === f.key
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+    <section aria-labelledby="heatmap-heading" className="mt-10">
+      <div className="mb-4 flex items-end justify-between gap-6">
+        <SectionLabel id="heatmap-heading">MARKET HEAT MAP</SectionLabel>
+
+        {/* Legend. A continuous scale is unreadable without one. */}
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] tabular-nums text-muted-foreground">
+            {formatPct(-maxAbs)}
+          </span>
+          <span
+            aria-hidden
+            className="h-1.5 w-28 rounded-full"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, hsl(var(--down) / 0.67), hsl(var(--down) / 0.07), hsl(var(--up) / 0.07), hsl(var(--up) / 0.67))",
+            }}
+          />
+          <span className="text-[10px] tabular-nums text-muted-foreground">
+            {formatPct(maxAbs)}
+          </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-2 auto-rows-fr" style={{ gridAutoRows: 'minmax(100px, auto)' }}>
-        {heatMapData.map(d => {
-          const change = d[timeKey];
+      <div className="flex flex-col gap-1.5" style={{ height: GRID_HEIGHT }}>
+        {rows.map((row, rowIndex) => {
+          const rowVolume = row.reduce((sum, c) => sum + c.volume, 0);
           return (
             <div
-              key={d.make}
-              className="relative rounded-xl p-4 flex flex-col justify-end cursor-pointer transition-all hover:scale-[1.02]"
-              onClick={() => navigate(`/brand/${encodeURIComponent(d.make)}`)}
+              key={rowIndex}
+              className="flex gap-1.5"
               style={{
-                backgroundColor: getColor(change),
-                gridColumn: d.volume > 250 ? "span 2" : "span 1",
-                gridRow: d.volume > 200 ? "span 2" : "span 1",
-                minHeight: Math.max(1, Math.round((d.volume / maxVol) * 3)) * 60 + 60,
+                // Row height carries the marque group's share of total volume;
+                // tile width carries each marque's share within the row. Together
+                // that is area ≈ volume, without the ragged holes a span-based
+                // grid leaves behind.
+                flexGrow: rowVolume,
+                flexBasis: 0,
+                minHeight: MIN_ROW_HEIGHT,
               }}
-              onMouseEnter={() => setHoveredMake(d.make)}
-              onMouseLeave={() => setHoveredMake(null)}
             >
-              <p className="text-foreground font-semibold text-sm">{d.make}</p>
-              <p className="text-foreground/70 text-xs tabular-nums">
-                {change >= 0 ? "+" : ""}{change.toFixed(1)}%
-              </p>
-              {hoveredMake === d.make && (
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 rounded-lg px-3 py-2 text-xs z-10" style={{ backgroundColor: '#1A1A1E' }}>
-                  <p className="text-foreground font-medium">{d.make}</p>
-                  <p className="text-muted-foreground">{change >= 0 ? "+" : ""}{change.toFixed(1)}% · {d.volume} auctions tracked</p>
-                </div>
-              )}
+              {row.map((cell) => (
+                <button
+                  key={cell.make}
+                  type="button"
+                  onClick={() => navigate(`/brand/${encodeURIComponent(cell.make)}`)}
+                  aria-label={`${cell.make}, ${formatPct(cell.change)} over ${rangeLabel(range)}, ${cell.volume} auctions tracked`}
+                  className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-150 hover:z-10 hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  style={{
+                    backgroundColor: tint(cell.change),
+                    flexGrow: cell.volume,
+                    flexBasis: 0,
+                    minWidth: MIN_TILE_WIDTH,
+                  }}
+                >
+                  {/* A hairline that only appears on hover — a border on every
+                      tile would fight the colour scale it sits inside. */}
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-foreground/0 transition-colors duration-150 group-hover:ring-foreground/25"
+                  />
+                  <p className="truncate text-sm font-medium text-foreground">{cell.make}</p>
+                  <p className="tabular-nums text-xs text-foreground/75">{formatPct(cell.change)}</p>
+                  <p className="truncate text-[11px] tabular-nums text-foreground/45">
+                    {cell.volume} sales · {Math.round((cell.volume / totalVolume) * 100)}%
+                  </p>
+                </button>
+              ))}
             </div>
           );
         })}
       </div>
-    </div>
+
+      <p className="mt-3 text-[11px] text-muted-foreground/60">
+        Area is each marque's share of tracked auction volume. Colour is the
+        volume-weighted price change over {rangeLabel(range)}.
+      </p>
+    </section>
   );
 };
 

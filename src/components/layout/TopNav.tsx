@@ -16,7 +16,10 @@ const TopNav = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 h-14 border-b border-border flex items-center px-6" style={{ backgroundColor: '#0C0C0E' }}>
+      {/* Was a hardcoded #0C0C0E — a blue-tinted near-black from the old
+          palette. A translucent background over the token colour keeps the bar
+          legible while making it obvious that content is passing beneath it. */}
+      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-6 backdrop-blur-xl">
         {/* Left: Logo */}
         <Link to="/dashboard" className="flex items-center gap-2 mr-8">
           <Gauge className="h-5 w-5 text-highlight" />

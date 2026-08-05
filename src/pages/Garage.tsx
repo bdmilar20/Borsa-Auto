@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { AreaChart, Area, LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
+import RangeChips from "@/components/shared/RangeChips";
 import { garageCars, monthLabels24, defaultWatchlists, Watchlist, cars } from "@/data/mockData";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Car, MoreHorizontal } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { seriesStyle } from "@/lib/seriesPalette";
+import { hoveredIndex } from "@/lib/chartHover";
+import { RangeKey, formatUsd, monthsIn, rangeLabel, windowOf } from "@/lib/marketMetrics";
 
-const chartColors = ["hsl(38, 92%, 50%)", "hsl(142, 71%, 45%)", "hsl(0, 84%, 60%)"];
+const PORTFOLIO_RANGES: RangeKey[] = ["3M", "6M", "1Y"];
 
 const Garage = () => {
   const navigate = useNavigate();
@@ -21,19 +25,45 @@ const Garage = () => {
   const [newWlName, setNewWlName] = useState("");
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameName, setRenameName] = useState("");
+  const [range, setRange] = useState<RangeKey>("1Y");
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const months = monthsIn(range);
 
   const totalValue = garageCars.reduce((s, c) => s + c.currentValue, 0);
   const totalPurchase = garageCars.reduce((s, c) => s + c.purchasePrice, 0);
   const totalChange = ((totalValue - totalPurchase) / totalPurchase) * 100;
   const totalDelta = totalValue - totalPurchase;
 
-  const portfolioData = monthLabels24.map((label, i) => {
-    const point: Record<string, string | number> = { label };
-    garageCars.forEach((c, ci) => {
-      point[`car${ci}`] = c.valueHistory[i] || 0;
-    });
-    return point;
-  });
+  /**
+   * One line: what the whole garage is worth, month by month.
+   *
+   * This used to be three stacked, semi-transparent areas in amber, green and
+   * red. Stacking made every individual car's line unreadable, the fills merged
+   * into a single brown block, and using green and red for *identity* meant the
+   * Honda's line was red whether it had gained or lost. A portfolio has one
+   * headline number, so it gets one line — and green/red here means what it
+   * means everywhere else in the app: up or down.
+   */
+  const portfolioSeries = useMemo(
+    () =>
+      monthLabels24.map((label, i) => ({
+        label,
+        total: garageCars.reduce((sum, c) => sum + (c.valueHistory[i] || 0), 0),
+      })),
+    [],
+  );
+
+  const portfolioWindow = useMemo(() => {
+    const start = Math.max(0, portfolioSeries.length - (months + 1));
+    return portfolioSeries.slice(start);
+  }, [portfolioSeries, months]);
+
+  const activeIndex = hoverIndex != null && portfolioWindow[hoverIndex] ? hoverIndex : null;
+  const shownValue = activeIndex != null ? portfolioWindow[activeIndex].total : totalValue;
+  const windowBase = portfolioWindow[0]?.total ?? totalValue;
+  const windowEnd = activeIndex != null ? portfolioWindow[activeIndex].total : totalValue;
+  const windowChange = windowBase ? ((windowEnd - windowBase) / windowBase) * 100 : 0;
+  const portfolioUp = windowChange >= 0;
 
   const createWatchlist = () => {
     if (!newWlName.trim()) return;
@@ -67,13 +97,29 @@ const Garage = () => {
   return (
     <AppLayout>
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
+      <div className="mb-6 flex items-start justify-between">
         <h1 className="font-display text-[32px] leading-tight text-foreground">My Garage</h1>
         {!isEmpty && (
           <div className="text-right">
             <SectionLabel className="mb-1">Total Portfolio Value</SectionLabel>
-            <p className="text-4xl font-semibold text-up tabular-nums">${totalValue.toLocaleString()}</p>
-            <p className="text-sm text-up mt-1">↑ +${totalDelta.toLocaleString()} +{totalChange.toFixed(1)}% since acquired</p>
+            {/* The total is a level, not a change, so it is not green. Green
+                belonged to the delta below it all along. */}
+            <p className="text-4xl font-semibold tabular-nums text-foreground">
+              {formatUsd(shownValue)}
+            </p>
+            <div className="mt-1 flex items-baseline justify-end gap-2 text-sm">
+              <DeltaBadge value={windowChange} />
+              <span className="text-muted-foreground">
+                {activeIndex != null
+                  ? portfolioWindow[activeIndex].label
+                  : `over ${rangeLabel(range)}`}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+              {totalDelta >= 0 ? "+" : "−"}
+              {formatUsd(Math.abs(totalDelta))} ({totalChange >= 0 ? "+" : "−"}
+              {Math.abs(totalChange).toFixed(1)}%) since acquired
+            </p>
           </div>
         )}
       </div>
@@ -126,48 +172,121 @@ const Garage = () => {
           ) : (
             <>
               {/* Portfolio chart */}
-              <div className="h-[240px] mb-8">
+              <div className="mb-3 h-[240px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={portfolioData}>
+                  <AreaChart
+                    data={portfolioWindow}
+                    margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+                    onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
+                    onMouseLeave={() => setHoverIndex(null)}
+                  >
+                    <defs>
+                      <linearGradient id="portfolioGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop
+                          offset="0%"
+                          stopColor={portfolioUp ? "hsl(var(--up))" : "hsl(var(--down))"}
+                          stopOpacity={0.14}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={portfolioUp ? "hsl(var(--up))" : "hsl(var(--down))"}
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
                     <XAxis dataKey="label" hide />
+                    <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 10, bottom: 10 }} />
+                    {/* The number above the chart is the readout — a floating box
+                        here would just say the same thing twice. */}
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1A1A1E', border: 'none', borderRadius: 8, fontSize: 12 }}
-                      labelStyle={{ color: '#FAFAFA' }}
-                      itemStyle={{ color: '#FAFAFA' }}
+                      content={() => null}
+                      cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
+                      isAnimationActive={false}
                     />
-                    {garageCars.map((_, i) => (
-                      <Area
-                        key={i}
-                        type="monotone"
-                        dataKey={`car${i}`}
-                        stackId="1"
-                        stroke={chartColors[i]}
-                        strokeWidth={1.5}
-                        fill={chartColors[i]}
-                        fillOpacity={0.1}
-                        dot={false}
-                      />
-                    ))}
+                    <Area
+                      type="monotone"
+                      dataKey="total"
+                      stroke={portfolioUp ? "hsl(var(--up))" : "hsl(var(--down))"}
+                      strokeWidth={2}
+                      fill="url(#portfolioGrad)"
+                      dot={false}
+                      activeDot={{
+                        r: 3.5,
+                        fill: portfolioUp ? "hsl(var(--up))" : "hsl(var(--down))",
+                        stroke: "hsl(var(--background))",
+                        strokeWidth: 2,
+                      }}
+                      isAnimationActive={false}
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
 
+              <div className="mb-8 flex items-center justify-between">
+                <RangeChips
+                  value={range}
+                  onChange={setRange}
+                  options={PORTFOLIO_RANGES}
+                  label="Portfolio time range"
+                />
+                <p className="text-[11px] text-muted-foreground">Hover the chart to read any month</p>
+              </div>
+
               {/* Car cards */}
-              <div className="grid grid-cols-3 gap-4 mb-4">
-                {garageCars.map((car) => (
-                  <div key={car.id} className="rounded-xl border border-border bg-card transition-colors hover:border-border-hover overflow-hidden">
-                    <div className="h-[160px] flex items-center justify-center" style={{ backgroundColor: '#1A1A1E' }}>
-                      <Car className="h-12 w-12 text-muted-foreground/30" />
-                    </div>
-                    <div className="p-5">
-                      <p className="text-[15px] font-medium text-foreground mb-1">{car.year} {car.make} {car.model}</p>
+              {/* Each card used to open with a 160px empty grey box holding a
+                  placeholder car icon — a third of the card spent saying "no
+                  photo". The space now carries the car's own value line and what
+                  it has actually made since purchase. */}
+              <div className="mb-4 grid grid-cols-3 gap-4">
+                {garageCars.map((car) => {
+                  const gain = car.currentValue - car.purchasePrice;
+                  return (
+                    <div
+                      key={car.id}
+                      className="overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover"
+                    >
+                      <p className="mb-3 text-[15px] font-medium text-foreground">
+                        {car.year} {car.make} {car.model}
+                      </p>
                       <SectionLabel className="mb-1">EST. VALUE</SectionLabel>
-                      <p className="text-2xl font-semibold text-foreground tabular-nums mb-1">${car.currentValue.toLocaleString()}</p>
-                      <DeltaBadge value={car.changePercent} className="text-[13px]" />
-                      <p className="text-xs text-muted-foreground mt-2">Acquired: {car.acquiredDate}</p>
+                      <div className="flex items-baseline gap-2.5">
+                        <p className="text-2xl font-semibold tabular-nums text-foreground">
+                          {formatUsd(car.currentValue)}
+                        </p>
+                        <DeltaBadge value={car.changePercent} className="text-[13px]" />
+                      </div>
+
+                      <div className="mt-4">
+                        <Sparkline
+                          data={car.valueHistory}
+                          positive={car.changePercent >= 0}
+                          width="100%"
+                          height={48}
+                        />
+                      </div>
+
+                      <dl className="mt-4 space-y-1.5 border-t border-border pt-3 text-xs">
+                        <div className="flex justify-between">
+                          <dt className="text-muted-foreground">Paid</dt>
+                          <dd className="tabular-nums text-muted-foreground">
+                            {formatUsd(car.purchasePrice)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between">
+                          <dt className="text-muted-foreground">Unrealised</dt>
+                          <dd className={`tabular-nums ${gain >= 0 ? "text-up" : "text-down"}`}>
+                            {gain >= 0 ? "+" : "−"}
+                            {formatUsd(Math.abs(gain))}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between">
+                          <dt className="text-muted-foreground">Acquired</dt>
+                          <dd className="text-muted-foreground">{car.acquiredDate}</dd>
+                        </div>
+                      </dl>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <button
@@ -273,31 +392,40 @@ const Garage = () => {
                     </div>
 
                     {/* Mini combined sparkline for watchlist */}
+                    {/* Rebased to percent change so a $118k 911 and a $34k Spider
+                        share an axis, and drawn in the neutral series ramp —
+                        these lines were amber/green/red, which made the third
+                        car in every list look like it was losing money. */}
                     {hasHistory && wl.cars.length > 0 && (
-                      <div className="h-[60px] mb-3">
+                      <div className="mb-3 h-[60px]">
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={
-                            Array.from({ length: 12 }, (_, i) => {
+                          <LineChart
+                            data={Array.from({ length: 12 }, (_, i) => {
                               const point: Record<string, number> = { i };
                               wl.cars.forEach((c, ci) => {
-                                point[`c${ci}`] = c.priceHistory?.[i] || 0;
+                                const history = windowOf(c.priceHistory ?? [], 11);
+                                const base = history[0];
+                                point[`c${ci}`] = base ? ((history[i] - base) / base) * 100 : 0;
                               });
                               return point;
-                            })
-                          }>
-                            {wl.cars.map((_, ci) => (
-                              <Area
-                                key={ci}
-                                type="monotone"
-                                dataKey={`c${ci}`}
-                                stroke={ci === 0 ? "hsl(38, 92%, 50%)" : ci === 1 ? "hsl(142, 71%, 45%)" : "hsl(0, 84%, 60%)"}
-                                strokeWidth={1.5}
-                                fill="none"
-                                dot={false}
-                                isAnimationActive={false}
-                              />
-                            ))}
-                          </AreaChart>
+                            })}
+                          >
+                            {wl.cars.map((_, ci) => {
+                              const style = seriesStyle(ci);
+                              return (
+                                <Line
+                                  key={ci}
+                                  type="monotone"
+                                  dataKey={`c${ci}`}
+                                  stroke={style.stroke}
+                                  strokeDasharray={style.strokeDasharray}
+                                  strokeWidth={1.5}
+                                  dot={false}
+                                  isAnimationActive={false}
+                                />
+                              );
+                            })}
+                          </LineChart>
                         </ResponsiveContainer>
                       </div>
                     )}

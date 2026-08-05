@@ -6,20 +6,43 @@ import ScreenerTable from "@/components/dashboard/ScreenerTable";
 import EndingSoonPanel from "@/components/dashboard/EndingSoonPanel";
 import DashboardHeatMap from "@/components/dashboard/DashboardHeatMap";
 import DashboardSearch from "@/components/dashboard/DashboardSearch";
+import WatchlistRail from "@/components/dashboard/WatchlistRail";
+import RangeChips from "@/components/shared/RangeChips";
+import { usePersistentState } from "@/lib/usePersistentState";
+import { RangeKey } from "@/lib/marketMetrics";
 
-const Dashboard = () => (
-  <AppLayout rightPanel={<EndingSoonPanel />}>
-    {/* Top bar */}
-    <div className="flex items-center gap-4 mb-8">
-      <DashboardSearch />
-    </div>
+/**
+ * The dashboard owns one piece of state: the time window.
+ *
+ * Every panel below reads it, so the movers, the indexes, the screener's change
+ * column and the heat map are all measuring the same thing. They used to each
+ * pick a private window — 6mo here, 3/6/12 there, a separate toggle on the heat
+ * map — and no two numbers on the page were comparable.
+ */
+const Dashboard = () => {
+  const [range, setRange] = usePersistentState<RangeKey>("borsa.dashboard.range", "1Y");
 
-    <MarketSnapshot />
-    <MarketMovers />
-    <MarketIndexes />
-    <ScreenerTable />
-    <DashboardHeatMap />
-  </AppLayout>
-);
+  return (
+    <AppLayout
+      rightPanel={
+        <>
+          <WatchlistRail range={range} />
+          <EndingSoonPanel />
+        </>
+      }
+    >
+      <div className="mb-8 flex items-center gap-4">
+        <DashboardSearch />
+        <RangeChips value={range} onChange={setRange} className="shrink-0" />
+      </div>
+
+      <MarketSnapshot />
+      <MarketMovers range={range} />
+      <MarketIndexes range={range} />
+      <ScreenerTable range={range} onRangeChange={setRange} />
+      <DashboardHeatMap range={range} />
+    </AppLayout>
+  );
+};
 
 export default Dashboard;
