@@ -6,6 +6,7 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
 import { cars, brandMeta, monthLabels60 } from "@/data/mockData";
+import { ChartTooltipProps } from "@/lib/chartTooltip";
 
 const LINE_COLORS = [
   "hsl(45, 93%, 47%)",
@@ -24,12 +25,12 @@ const timeRanges = [
   { label: "5Y", months: 60 },
 ];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg px-3 py-2 text-xs border border-border" style={{ backgroundColor: '#1A1A1E' }}>
       <p className="text-muted-foreground mb-1">{label}</p>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center gap-2">
           <div className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
           <span className="text-foreground">{p.name}</span>
@@ -58,7 +59,7 @@ const BrandPage = () => {
   const chartData = useMemo(() => {
     const labels = monthLabels60.slice(-range);
     return labels.map((label, i) => {
-      const point: any = { label };
+      const point: Record<string, string | number> = { label };
       brandCars.forEach(c => {
         point[c.model] = c.priceHistory.slice(-range)[i];
       });
@@ -77,7 +78,7 @@ const BrandPage = () => {
   if (brandCars.length === 0) {
     return (
       <AppLayout>
-        <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-amber transition-colors mb-4">
+        <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
           ← Dashboard
         </Link>
         <h1 className="text-2xl font-semibold text-foreground">Brand not found</h1>
@@ -123,7 +124,7 @@ const BrandPage = () => {
 
   return (
     <AppLayout rightPanel={insightPanel}>
-      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-amber transition-colors mb-4">
+      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
         ← Dashboard
       </Link>
 
@@ -139,7 +140,7 @@ const BrandPage = () => {
           <span className={`text-sm ${avg6mo >= 0 ? "text-up" : "text-down"}`}>
             {avg6mo >= 0 ? "↑" : "↓"} {avg6mo >= 0 ? "+" : ""}{avg6mo.toFixed(1)}% avg
           </span>
-          <span className="text-sm text-amber">🔥 {bestPerformer.model} {bestPerformer.change6mo >= 0 ? "+" : ""}{bestPerformer.change6mo.toFixed(1)}%</span>
+          <span className="text-sm text-highlight">{bestPerformer.model} {bestPerformer.change6mo >= 0 ? "+" : ""}{bestPerformer.change6mo.toFixed(1)}%</span>
         </div>
       </div>
 
@@ -196,7 +197,7 @@ const BrandPage = () => {
         </div>
         <div className="grid grid-cols-2 gap-3">
           {sortedCars.map(c => {
-            const borderColor = c.change6mo > 5 ? "border-l-up" : c.change6mo >= 0 ? "border-l-amber" : "border-l-down";
+            const borderColor = c.change6mo > 5 ? "border-l-up" : c.change6mo >= 0 ? "border-l-highlight" : "border-l-down";
             return (
               <div key={c.id} onClick={() => navigate(`/car/${c.id}`)} className={`rounded-xl border border-border bg-card p-5 cursor-pointer transition-colors hover:border-border-hover border-l-[3px] ${borderColor}`}>
                 <div className="flex items-start justify-between">

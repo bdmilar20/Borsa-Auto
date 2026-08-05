@@ -28,7 +28,7 @@ const Garage = () => {
   const totalDelta = totalValue - totalPurchase;
 
   const portfolioData = monthLabels24.map((label, i) => {
-    const point: any = { label };
+    const point: Record<string, string | number> = { label };
     garageCars.forEach((c, ci) => {
       point[`car${ci}`] = c.valueHistory[i] || 0;
     });
@@ -86,7 +86,7 @@ const Garage = () => {
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
               activeTab === tab
-                ? "border-amber text-foreground"
+                ? "border-highlight text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -118,7 +118,7 @@ const Garage = () => {
               </div>
               <button
                 onClick={() => setAddOpen(true)}
-                className="px-6 h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
+                className="px-6 h-11 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity"
               >
                 + Add Your First Car
               </button>
@@ -189,18 +189,18 @@ const Garage = () => {
                 {["Year", "Make", "Model"].map(f => (
                   <div key={f}>
                     <label className="section-label mb-1 block">{f}</label>
-                    <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber" />
+                    <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight" />
                   </div>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div>
                   <label className="section-label mb-1 block">Mileage</label>
-                  <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber" />
+                  <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight" />
                 </div>
                 <div>
                   <label className="section-label mb-1 block">Condition</label>
-                  <select className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber">
+                  <select className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight">
                     <option>Excellent</option><option>Good</option><option>Fair</option><option>Project</option>
                   </select>
                 </div>
@@ -208,14 +208,14 @@ const Garage = () => {
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div>
                   <label className="section-label mb-1 block">Purchase Price</label>
-                  <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber" />
+                  <input className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight" />
                 </div>
                 <div>
                   <label className="section-label mb-1 block">Date Acquired</label>
-                  <input type="date" className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-amber" />
+                  <input type="date" className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-highlight" />
                 </div>
               </div>
-              <button className="w-full h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
+              <button className="w-full h-11 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
                 Save to Garage
               </button>
             </DialogContent>
@@ -229,7 +229,7 @@ const Garage = () => {
             <SectionLabel>YOUR WATCHLISTS</SectionLabel>
             <button
               onClick={() => setNewWlOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-highlight text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
             >
               <Plus className="h-4 w-4" /> New Watchlist
             </button>
@@ -237,7 +237,7 @@ const Garage = () => {
 
           {watchlists.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-sm text-muted-foreground">No watchlists yet — browse the screener and hit ★ to add.</p>
+              <p className="text-sm text-muted-foreground">No watchlists yet — browse the screener and star a car to add.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -278,7 +278,7 @@ const Garage = () => {
                         <ResponsiveContainer width="100%" height="100%">
                           <AreaChart data={
                             Array.from({ length: 12 }, (_, i) => {
-                              const point: any = { i };
+                              const point: Record<string, number> = { i };
                               wl.cars.forEach((c, ci) => {
                                 point[`c${ci}`] = c.priceHistory?.[i] || 0;
                               });
@@ -307,7 +307,7 @@ const Garage = () => {
                     )}
 
                     {wl.cars.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No cars yet — browse the screener and hit ★ to add.</p>
+                      <p className="text-sm text-muted-foreground">No cars yet — browse the screener and star a car to add.</p>
                     ) : (
                       <div className="space-y-2">
                         {wl.cars.map(car => (
@@ -342,10 +342,10 @@ const Garage = () => {
                   value={newWlName}
                   onChange={e => setNewWlName(e.target.value)}
                   placeholder="e.g. European Classics"
-                  className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-amber"
+                  className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-highlight"
                 />
               </div>
-              <button onClick={createWatchlist} className="w-full h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
+              <button onClick={createWatchlist} className="w-full h-11 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
                 Create
               </button>
             </DialogContent>
@@ -361,10 +361,10 @@ const Garage = () => {
                 <input
                   value={renameName}
                   onChange={e => setRenameName(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-amber"
+                  className="w-full h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-highlight"
                 />
               </div>
-              <button onClick={renameWatchlist} className="w-full h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
+              <button onClick={renameWatchlist} className="w-full h-11 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm mt-4 hover:opacity-90 transition-opacity">
                 Save
               </button>
             </DialogContent>

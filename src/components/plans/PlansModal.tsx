@@ -30,7 +30,7 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
                 <Switch
                   checked={!!enabled[f.id]}
                   onCheckedChange={(v) => setEnabled({ ...enabled, [f.id]: v })}
-                  className="data-[state=checked]:bg-amber data-[state=unchecked]:bg-muted"
+                  className="data-[state=checked]:bg-highlight data-[state=unchecked]:bg-muted"
                 />
                 <span className="text-sm text-foreground">{f.name}</span>
               </div>
@@ -44,7 +44,7 @@ const PlansModal = ({ open, onOpenChange }: PlansModalProps) => {
             <span className="text-muted-foreground text-sm">Your plan:</span>
             <span className="text-xl font-semibold text-foreground tabular-nums">${total}/mo</span>
           </div>
-          <button className="w-full h-12 rounded-lg bg-amber text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity">
+          <button className="w-full h-12 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity">
             Start free trial →
           </button>
           <p className="text-center text-xs text-muted-foreground mt-3">No contracts. Cancel anytime.</p>

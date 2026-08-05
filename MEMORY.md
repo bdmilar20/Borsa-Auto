@@ -10,6 +10,44 @@ once the change is committed.
 
 ---
 
+## 2026-08-04 — App goes monotone too; editorial serif; hero product screenshot
+
+Braeden picked an RM Sotheby's-style editorial direction and a hero built around a tilted
+screenshot of the real app, then asked for the orange and emoji to come out of the dashboard —
+so this pass changes the **app**, not just the marketing site.
+
+- **`--amber` is gone, app-wide.** Renamed to `--highlight` (`0 0% 82%`, a light neutral) and
+  every hue zeroed in `src/index.css`; the old scheme had a 240 blue tint. 51 call sites across
+  11 app files were renamed mechanically (`text-amber` → `text-highlight` etc.). Tailwind key
+  renamed to match. The rename was deliberate: a token literally named `amber` rendering grey
+  would mislead the next session. CLAUDE.md's token list is updated.
+- The landing's palette override block in `landing.css` was **deleted** — app and site now share
+  one palette from `src/index.css`. Don't reintroduce a second source of truth.
+- **Emoji removed from the app** (🔥 in `ScreenerTable.tsx` and `BrandPage.tsx`, ★ in
+  `Garage.tsx`, reworded to "star a car to add"). CLAUDE.md now says no emoji in the UI.
+- **Type system is three roles, and the contrast between them is the brand:** Instrument Serif
+  (display headlines, editorial voice), Inter (UI/body), JetBrains Mono (figures). `.display-xl`
+  / `.display-lg` carry the serif via a new `.font-display` utility. Instrument Serif ships one
+  weight — that's correct, size carries the emphasis, don't add `font-semibold` (it would
+  synthesise a fake bold).
+- **Hero is now a real screenshot of the dashboard**, `public/product-preview.png` (1440x900
+  @1.5x, ~294 kB), tilted with `rotateX(19deg)` under a `perspective` wrapper and faded out with
+  a `mask-image` (both `maskImage` and `WebkitMaskImage` set inline — Tailwind won't prefix it).
+  **Regenerate this image whenever the app's look changes**; a stale one is immediately obvious.
+  `HeroBackdrop.tsx` was reduced to grid + bloom — it used to draw its own price chart, which
+  competed with the real chart in the screenshot.
+- **Pre-existing lint debt got dragged in** by the rename: the Stop hook lints files edited that
+  turn, so touching 11 app files exposed 9 old errors. Fixed rather than worked around — added
+  `src/lib/chartTooltip.ts` (`ChartTooltipProps`) to replace `any` on the three Recharts custom
+  tooltips, typed the chart-data accumulators as `Record<string, string | number>`, and turned
+  two ternary-as-statement expressions into `if`/`else`. Expect the same friction on any future
+  broad rename touching `src/pages/*`.
+- **UNRESOLVED, blocks sharing the link:** the hero screenshot shows third-party names with mock
+  numbers — "Hagerty Market Rating: 58.28", a "HAGERTY INDEXES" section, "Index data via Hagerty
+  Price Guide", and news bylines (Hagerty, Road & Track, Autoblog, Bring a Trailer). Published
+  publicly that implies data relationships/licensing that don't exist. Resolve before the site
+  goes live, then reshoot.
+
 ## 2026-08-04 — Landing site: monotone palette, cut Problem section, scroll reveals
 
 Design pass on `landing/waitlist-page` after Braeden reviewed the first version. His notes: it

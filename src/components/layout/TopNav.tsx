@@ -19,7 +19,7 @@ const TopNav = () => {
       <header className="fixed top-0 left-0 right-0 z-40 h-14 border-b border-border flex items-center px-6" style={{ backgroundColor: '#0C0C0E' }}>
         {/* Left: Logo */}
         <Link to="/dashboard" className="flex items-center gap-2 mr-8">
-          <Gauge className="h-5 w-5 text-amber" />
+          <Gauge className="h-5 w-5 text-highlight" />
           <span className="text-lg font-semibold text-foreground">Borsa Auto</span>
         </Link>
 
@@ -38,7 +38,7 @@ const TopNav = () => {
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {active && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[2px] rounded-full bg-amber" />}
+                {active && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[2px] rounded-full bg-highlight" />}
                 {item.label}
               </Link>
             );
@@ -53,7 +53,7 @@ const TopNav = () => {
           <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
             <User className="h-4 w-4 text-muted-foreground" />
           </div>
-          <button onClick={() => setPlansOpen(true)} className="text-xs font-medium text-amber hover:underline">
+          <button onClick={() => setPlansOpen(true)} className="text-xs font-medium text-highlight hover:underline">
             Free Plan
           </button>
         </div>

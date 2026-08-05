@@ -1,46 +1,15 @@
-/* Terminal numerals for the marketing site only — the app keeps Inter throughout. */
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap");
+/* Marketing-site typography. The palette itself now lives in ../index.css —
+   the app and this site share one monotone system, so there is nothing to
+   override here.
+
+   Three type roles, and the contrast between them is the brand:
+     Instrument Serif — display headlines, editorial (auction-catalogue) voice
+     Inter            — UI and body copy
+     JetBrains Mono   — figures and anything that should read as data */
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "../index.css";
 
-/* ---------------------------------------------------------------------------
-   Landing palette override.
-
-   The app is amber-accented; the marketing site is deliberately monotone —
-   pure neutral greys with no hue at all, so the only colour on the page is
-   green for appreciation and red for depreciation. These rules come after the
-   import above and sit in the same layer, so they win here and change nothing
-   in the app.
-   --------------------------------------------------------------------------- */
 @layer base {
-  :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
-
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 98%;
-
-    /* Primary is now near-white: CTAs are white-on-black, not amber. */
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 4%;
-
-    --secondary: 0 0% 14%;
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 56%;
-    --accent: 0 0% 14%;
-
-    --border: 0 0% 13%;
-    --input: 0 0% 13%;
-    --ring: 0 0% 55%;
-
-    --surface: 0 0% 7%;
-    --surface-hover: 0 0% 10%;
-    --border-hover: 0 0% 21%;
-
-    /* The only colour on the site. Reserved strictly for gain/loss. */
-    --up: 142 64% 42%;
-    --down: 0 72% 55%;
-  }
-
   html {
     scroll-behavior: smooth;
   }
@@ -61,13 +30,20 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Editorial display type: tight tracking, tight leading. */
+  .font-display {
+    font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    font-weight: 400;
+  }
+
+  /* Editorial display type. Instrument Serif ships a single weight, which is
+     correct here — size and contrast carry the emphasis, not bolding. Serifs
+     need looser tracking than the sans did; the old -0.035em closed it up. */
   .display-xl {
-    @apply text-[clamp(2.6rem,7vw,5.25rem)] font-semibold leading-[0.95] tracking-[-0.035em];
+    @apply font-display text-[clamp(2.9rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.015em];
   }
 
   .display-lg {
-    @apply text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-[1.05] tracking-[-0.03em];
+    @apply font-display text-[clamp(2.1rem,4.4vw,3.4rem)] leading-[1.05] tracking-[-0.01em];
   }
 
   .text-gradient-fade {
@@ -90,32 +66,6 @@
   }
   to {
     transform: translate3d(0, -60px, 0);
-  }
-}
-
-@keyframes trace-draw {
-  from {
-    stroke-dashoffset: var(--trace-length);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Transform-based rather than animating the `r` geometry property, which
-   Firefox does not support from CSS. */
-@keyframes marker-throb {
-  0% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  70% {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(3.4);
-    opacity: 0;
   }
 }
 

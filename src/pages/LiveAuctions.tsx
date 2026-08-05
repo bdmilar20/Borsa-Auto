@@ -10,6 +10,7 @@ import { Heart, Car, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ChartTooltipProps } from "@/lib/chartTooltip";
 
 type TabFilter = "live" | "ending-soon" | "results";
 
@@ -27,7 +28,7 @@ interface AuctionResult {
   condition_notes: string | null;
 }
 
-const BidTooltip = ({ active, payload, label }: any) => {
+const BidTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: '#1A1A1E' }}>
@@ -115,7 +116,8 @@ const LiveAuctions = () => {
 
   const toggleWatch = (id: string) => {
     const next = new Set(watched);
-    next.has(id) ? next.delete(id) : next.add(id);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
     setWatched(next);
   };
 
@@ -141,7 +143,7 @@ const LiveAuctions = () => {
             <span className="text-foreground font-medium">{liveCount} Live Now</span>
           </span>
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs">
-            <Clock className="h-3 w-3 text-amber" />
+            <Clock className="h-3 w-3 text-highlight" />
             <span className="text-foreground font-medium">{endingTodayCount} Ending Today</span>
           </span>
         </div>
@@ -186,7 +188,7 @@ const LiveAuctions = () => {
                       onClick={(e) => { e.stopPropagation(); toggleWatch(a.id); }}
                       className="absolute top-3 left-3"
                     >
-                      <Heart className={`h-5 w-5 ${watched.has(a.id) ? 'fill-amber text-amber' : 'text-muted-foreground/50'}`} />
+                      <Heart className={`h-5 w-5 ${watched.has(a.id) ? 'fill-highlight text-highlight' : 'text-muted-foreground/50'}`} />
                     </button>
                     <div className="absolute top-3 right-3">
                       <LiveBadge fast={hoursLeft < 12} />
@@ -203,7 +205,7 @@ const LiveAuctions = () => {
                     <p className="text-[22px] font-semibold text-foreground tabular-nums mb-1">
                       ${a.currentBid.toLocaleString()}
                     </p>
-                    <p className="text-[13px] text-amber mb-1">{a.timeLeft}</p>
+                    <p className="text-[13px] text-highlight mb-1">{a.timeLeft}</p>
                     <p className="text-xs text-muted-foreground mb-3">{a.bidCount} bids</p>
                     <Progress value={progress} className="h-1 bg-border" />
                   </div>
@@ -248,7 +250,7 @@ const LiveAuctions = () => {
                     <p className="text-[20px] font-semibold text-foreground tabular-nums">
                       ${a.currentBid.toLocaleString()}
                     </p>
-                    <p className={`text-[16px] font-semibold tabular-nums min-w-[100px] text-right ${isUrgent ? 'text-down' : 'text-amber'}`}>
+                    <p className={`text-[16px] font-semibold tabular-nums min-w-[100px] text-right ${isUrgent ? 'text-down' : 'text-highlight'}`}>
                       {a.timeLeft}
                     </p>
                   </div>
@@ -368,7 +370,7 @@ const LiveAuctions = () => {
                   </div>
                   <div className="text-right">
                     {selectedAuction.status !== "sold" && (
-                      <p className="text-amber text-sm">{selectedAuction.timeLeft} remaining</p>
+                      <p className="text-highlight text-sm">{selectedAuction.timeLeft} remaining</p>
                     )}
                     <p className="text-xs text-muted-foreground">{selectedAuction.bidCount} bids</p>
                     {selectedAuction.estimate && (

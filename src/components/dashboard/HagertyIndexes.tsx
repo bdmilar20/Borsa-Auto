@@ -118,7 +118,7 @@ const HagertyIndexes = () => {
                       href="https://www.hagerty.com/media/market-trends/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-foreground hover:text-amber transition-colors"
+                      className="text-foreground hover:text-highlight transition-colors"
                     >
                       {idx.name}
                     </a>
@@ -150,7 +150,7 @@ const HagertyIndexes = () => {
           href="https://www.hagerty.com/media/market-trends/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-amber transition-colors underline"
+          className="hover:text-highlight transition-colors underline"
         >
           Hagerty Price Guide
         </a>

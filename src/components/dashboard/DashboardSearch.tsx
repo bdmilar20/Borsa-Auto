@@ -24,7 +24,7 @@ function highlightMatch(text: string, query: string) {
   return (
     <>
       {text.slice(0, idx)}
-      <span className="text-amber">{text.slice(idx, idx + query.length)}</span>
+      <span className="text-highlight">{text.slice(idx, idx + query.length)}</span>
       {text.slice(idx + query.length)}
     </>
   );
@@ -137,7 +137,7 @@ const DashboardSearch = () => {
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => setOpen(true)}
         onKeyDown={handleKeyDown}
-        className="w-full h-10 rounded-lg border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-amber transition-all"
+        className="w-full h-10 rounded-lg border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-highlight transition-all"
       />
 
       {open && (
@@ -170,7 +170,7 @@ const DashboardSearch = () => {
                     <button
                       key={pill}
                       onClick={() => handlePillClick(pill)}
-                      className="px-3 py-1 text-xs rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-amber/50 transition-colors"
+                      className="px-3 py-1 text-xs rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-highlight/50 transition-colors"
                     >
                       {pill}
                     </button>
@@ -190,7 +190,7 @@ const DashboardSearch = () => {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-amber/15 flex items-center justify-center text-amber text-sm font-semibold">
+                    <div className="h-8 w-8 rounded-full bg-highlight/15 flex items-center justify-center text-highlight text-sm font-semibold">
                       {make[0]}
                     </div>
                     <div>

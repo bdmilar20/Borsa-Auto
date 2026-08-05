@@ -4,53 +4,64 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Monotone palette. Every grey is a pure neutral (hue 0, saturation 0) — the
+   old scheme carried a 240 blue tint and an amber accent, both removed so the
+   app and the marketing site read as one brand.
+
+   Green and red are the ONLY colour in the system and mean exactly one thing:
+   appreciation and depreciation. Do not reuse them for status, success, or
+   emphasis — use `--highlight` (a light neutral) for emphasis instead. */
 @layer base {
   :root {
-    --background: 240 6% 4%;
+    --background: 0 0% 4%;
     --foreground: 0 0% 98%;
 
-    --card: 240 5% 7%;
+    --card: 0 0% 7%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 240 5% 7%;
+    --popover: 0 0% 7%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 38 92% 50%;
-    --primary-foreground: 240 6% 4%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 4%;
 
-    --secondary: 240 4% 16%;
+    --secondary: 0 0% 14%;
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 4% 16%;
-    --muted-foreground: 240 5% 46%;
+    --muted: 0 0% 14%;
+    --muted-foreground: 0 0% 56%;
 
-    --accent: 240 4% 16%;
+    --accent: 0 0% 14%;
     --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 4% 13%;
-    --input: 240 4% 13%;
-    --ring: 38 92% 50%;
+    --border: 0 0% 13%;
+    --input: 0 0% 13%;
+    --ring: 0 0% 55%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 240 6% 5%;
-    --sidebar-foreground: 240 5% 46%;
+    --sidebar-background: 0 0% 5%;
+    --sidebar-foreground: 0 0% 56%;
     --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 240 6% 4%;
-    --sidebar-accent: 240 4% 13%;
+    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-accent: 0 0% 13%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 4% 13%;
-    --sidebar-ring: 38 92% 50%;
+    --sidebar-border: 0 0% 13%;
+    --sidebar-ring: 0 0% 55%;
 
-    --up: 142 71% 45%;
-    --down: 0 84% 60%;
-    --amber: 38 92% 50%;
-    --surface: 240 5% 7%;
-    --surface-hover: 240 4% 9%;
-    --border-hover: 240 3% 19%;
+    --up: 142 64% 42%;
+    --down: 0 72% 55%;
+
+    /* Emphasis tier: brighter than muted-foreground, below foreground.
+       Formerly `--amber`; renamed when the accent stopped being a colour. */
+    --highlight: 0 0% 82%;
+
+    --surface: 0 0% 7%;
+    --surface-hover: 0 0% 10%;
+    --border-hover: 0 0% 21%;
   }
 }
 

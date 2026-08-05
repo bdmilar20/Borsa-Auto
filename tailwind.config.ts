@@ -66,7 +66,7 @@ export default {
         },
         up: "hsl(var(--up))",
         down: "hsl(var(--down))",
-        amber: "hsl(var(--amber))",
+        highlight: "hsl(var(--highlight))",
         surface: "hsl(var(--surface))",
         "surface-hover": "hsl(var(--surface-hover))",
         "border-hover": "hsl(var(--border-hover))",

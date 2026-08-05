@@ -10,7 +10,7 @@ type SortKey = "avgPrice" | "change3mo" | "change6mo" | "change1yr" | "auctionVo
 
 // Market insight badges for select cars
 const insightBadges: Record<string, { label: string; color: string }> = {
-  "toyota-land-cruiser-80": { label: "🔥 Trending", color: "text-amber" },
+  "toyota-land-cruiser-80": { label: "Trending", color: "text-highlight" },
   "honda-s2000-ap1": { label: "Cooling", color: "text-down" },
   "fiat-124-spider": { label: "Undervalued", color: "text-up" },
 };

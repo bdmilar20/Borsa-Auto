@@ -15,7 +15,7 @@ const newsItems = [
 ];
 
 const upcomingAuctions = [
-  { house: "Bonhams", event: "Greenwich Concours", date: "Jun 1, 2026", location: "Greenwich, CT", dot: "text-amber" },
+  { house: "Bonhams", event: "Greenwich Concours", date: "Jun 1, 2026", location: "Greenwich, CT", dot: "text-highlight" },
   { house: "Mecum", event: "Chicago", date: "Jun 5, 2026", location: "Chicago, IL", dot: "text-up" },
   { house: "RM Sotheby's", event: "Villa Erba", date: "Jun 21, 2026", location: "Lake Como, Italy", dot: "text-up" },
   { house: "Gooding & Company", event: "Pebble Beach Auctions", date: "Aug 15, 2026", location: "Pebble Beach, CA", dot: "text-up" },
@@ -38,7 +38,7 @@ const EndingSoonPanel = () => (
               ${a.currentBid.toLocaleString()}
             </p>
             <div className="flex items-center justify-between mt-1">
-              <p className="text-[12px] text-amber">{a.timeLeft}</p>
+              <p className="text-[12px] text-highlight">{a.timeLeft}</p>
               <p className="text-[11px] text-muted-foreground">{a.bidCount} bids</p>
             </div>
           </div>
@@ -50,7 +50,7 @@ const EndingSoonPanel = () => (
     <div>
       <div className="flex items-center justify-between mb-3">
         <SectionLabel>MARKET NEWS</SectionLabel>
-        <a href="#" className="text-[11px] text-amber hover:underline">View all →</a>
+        <a href="#" className="text-[11px] text-highlight hover:underline">View all →</a>
       </div>
       <div>
         {newsItems.map((item, i) => (
@@ -58,12 +58,12 @@ const EndingSoonPanel = () => (
             {i > 0 && <Separator className="my-2" />}
             <a href="#" target="_blank" rel="noopener noreferrer" className="group flex items-start gap-2">
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] text-foreground leading-snug line-clamp-2 group-hover:text-amber transition-colors">
+                <p className="text-[13px] text-foreground leading-snug line-clamp-2 group-hover:text-highlight transition-colors">
                   {item.headline}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">{item.source} · {item.time}</p>
               </div>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0 group-hover:text-amber transition-colors" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0 group-hover:text-highlight transition-colors" />
             </a>
           </div>
         ))}

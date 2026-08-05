@@ -8,6 +8,7 @@ import Sparkline from "@/components/shared/Sparkline";
 import { cars, monthLabels60, auctionResults, defaultWatchlists, defaultAnnotations } from "@/data/mockData";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, Plus, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { ChartTooltipProps } from "@/lib/chartTooltip";
 
 const timeRanges = [
   { label: "3M", months: 3 },
@@ -19,7 +20,7 @@ const timeRanges = [
 
 const tabs = ["PRICE HISTORY", "AUCTION RESULTS", "MARKET ANALYSIS"];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg px-3 py-2 text-xs" style={{ backgroundColor: '#1A1A1E' }}>
@@ -32,8 +33,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 const SentimentGauge = ({ label, explanation }: { label: string; explanation: string }) => {
   const icon = label === "Bullish" ? <TrendingUp className="h-4 w-4 text-up" /> :
                label === "Bearish" ? <TrendingDown className="h-4 w-4 text-down" /> :
-               <Minus className="h-4 w-4 text-amber" />;
-  const color = label === "Bullish" ? "text-up" : label === "Bearish" ? "text-down" : "text-amber";
+               <Minus className="h-4 w-4 text-highlight" />;
+  const color = label === "Bullish" ? "text-up" : label === "Bearish" ? "text-down" : "text-highlight";
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 mt-6">
@@ -72,7 +73,8 @@ const CarDetail = () => {
   const toggleWatchlist = (wlId: string) => {
     setSelectedWatchlists(prev => {
       const next = new Set(prev);
-      next.has(wlId) ? next.delete(wlId) : next.add(wlId);
+      if (next.has(wlId)) next.delete(wlId);
+      else next.add(wlId);
       return next;
     });
   };
@@ -97,7 +99,7 @@ const CarDetail = () => {
           </div>
           <div className="flex justify-between items-center">
             <span className="text-muted-foreground">Premium territory</span>
-            <span className="rounded-full border border-amber px-2 py-0.5 text-xs text-amber">{"> $148,000 · PREMIUM"}</span>
+            <span className="rounded-full border border-highlight px-2 py-0.5 text-xs text-highlight">{"> $148,000 · PREMIUM"}</span>
           </div>
         </div>
       </div>
@@ -149,14 +151,14 @@ const CarDetail = () => {
         </div>
       </div>
 
-      <button className="w-full h-11 rounded-lg bg-amber text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity">
+      <button className="w-full h-11 rounded-lg bg-highlight text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity">
         + Add to My Garage
       </button>
 
       {/* Add to Watchlist */}
       <Popover>
         <PopoverTrigger asChild>
-          <button className="w-full h-11 rounded-lg border border-amber text-amber font-semibold text-sm hover:bg-amber/10 transition-colors">
+          <button className="w-full h-11 rounded-lg border border-highlight text-highlight font-semibold text-sm hover:bg-highlight/10 transition-colors">
             Add to Watchlist
           </button>
         </PopoverTrigger>
@@ -169,7 +171,7 @@ const CarDetail = () => {
                 className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-surface-hover rounded-md transition-colors"
               >
                 <div className={`h-4 w-4 rounded border flex items-center justify-center ${
-                  selectedWatchlists.has(wl.id) ? 'bg-amber border-amber' : 'border-border'
+                  selectedWatchlists.has(wl.id) ? 'bg-highlight border-highlight' : 'border-border'
                 }`}>
                   {selectedWatchlists.has(wl.id) && <Check className="h-3 w-3 text-primary-foreground" />}
                 </div>
@@ -177,7 +179,7 @@ const CarDetail = () => {
               </button>
             ))}
             <div className="border-t border-border pt-1 mt-1">
-              <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-amber hover:bg-surface-hover rounded-md transition-colors">
+              <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-highlight hover:bg-surface-hover rounded-md transition-colors">
                 <Plus className="h-4 w-4" />
                 Create new watchlist
               </button>
@@ -186,7 +188,7 @@ const CarDetail = () => {
         </PopoverContent>
       </Popover>
 
-      <button className="w-full h-11 rounded-lg border border-amber text-amber font-semibold text-sm hover:bg-amber/10 transition-colors">
+      <button className="w-full h-11 rounded-lg border border-highlight text-highlight font-semibold text-sm hover:bg-highlight/10 transition-colors">
         Set Price Alert
       </button>
     </div>
@@ -195,7 +197,7 @@ const CarDetail = () => {
   return (
     <AppLayout rightPanel={rightPanel}>
       {/* Back link + Breadcrumb */}
-      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-amber transition-colors mb-4">
+      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
         ← Back to Screener
       </Link>
       <div className="text-xs text-muted-foreground mb-4">
@@ -277,7 +279,7 @@ const CarDetail = () => {
             onClick={() => setActiveTab(i)}
             className={`px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
               activeTab === i
-                ? "border-amber text-foreground"
+                ? "border-highlight text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -341,7 +343,7 @@ const CarDetail = () => {
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Buy Signal</SectionLabel>
-              <p className={`text-2xl font-semibold ${car.change1yr > 10 ? 'text-up' : car.change1yr < 0 ? 'text-down' : 'text-amber'}`}>
+              <p className={`text-2xl font-semibold ${car.change1yr > 10 ? 'text-up' : car.change1yr < 0 ? 'text-down' : 'text-highlight'}`}>
                 {car.change1yr > 10 ? 'BUY' : car.change1yr < 0 ? 'HOLD' : 'NEUTRAL'}
               </p>
             </div>

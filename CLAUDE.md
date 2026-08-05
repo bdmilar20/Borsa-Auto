@@ -50,7 +50,11 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
   Don't edit it.
 - Mock data lives in `src/data/mockData.ts`. Price histories are **randomized at module
   load** — never snapshot-test or assert exact numbers against them.
-- Use the design tokens in `src/index.css` (`bg-surface`, `text-amber`, `text-up`, `text-down`,
-  `border-border`) and the `.section-label` / `.hero-number` utilities. Dark theme; bold price
-  numbers are the hero element; single accent color.
+- Use the design tokens in `src/index.css` (`bg-surface`, `text-highlight`, `text-up`,
+  `text-down`, `border-border`) and the `.section-label` / `.hero-number` utilities. Dark theme;
+  bold price numbers are the hero element.
+- **The palette is monotone.** Every grey is a pure neutral — no hue. `text-up` (green) and
+  `text-down` (red) are the only colour in the system and mean *only* appreciation and
+  depreciation; never use them for status, success, or emphasis. Use `text-highlight` (a light
+  neutral, formerly the amber accent) for emphasis. No emoji in the UI.
 - Ask before adding a dependency.
