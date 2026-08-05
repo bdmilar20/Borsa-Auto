@@ -42,7 +42,7 @@ const featuredIndexes = [
     name: "American Muscle",
     value: "-10%",
     delta: -10.0,
-    summary: "15 muscle cars tracked. First gain in Q1 after a year-long slide — early recovery signal.",
+    summary: "First gain in Q1 after a year-long slide — an early recovery signal.",
     sparkData: [90, 86, 88, 82, 84, 77, 79, 73, 75, 71, 70, 74],
     trend: "recovering" as const,
   },
@@ -81,17 +81,29 @@ const MarketIndexes = () => {
         {featuredIndexes.map((idx) => (
           <div
             key={idx.name}
-            className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-border-hover"
+            className="flex flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-border-hover"
           >
             <p className="text-[13px] text-muted-foreground mb-1">{idx.name}</p>
-            <div className="flex items-end justify-between mb-2">
+            <div className="flex items-baseline gap-2.5">
               <p className="text-2xl font-semibold text-foreground tabular-nums">{idx.value}</p>
-              <Sparkline data={idx.sparkData} positive={idx.delta >= 0} width={48} height={28} />
+              <p className={`text-xs font-medium ${getTrendColor(idx.trend)}`}>
+                {getTrendLabel(idx.trend)}
+              </p>
             </div>
-            <p className={`text-xs font-medium ${getTrendColor(idx.trend)} mb-2`}>
-              {getTrendLabel(idx.trend)}
+            {/* `flex-1` pushes the chart to the bottom of every card so the row
+                stays aligned, and the summary is no longer line-clamped — the
+                truncation ellipsis read as unfinished rather than concise. */}
+            <p className="mt-2 flex-1 text-[11px] leading-relaxed text-muted-foreground">
+              {idx.summary}
             </p>
-            <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">{idx.summary}</p>
+            <div className="mt-4">
+              <Sparkline
+                data={idx.sparkData}
+                positive={idx.delta >= 0}
+                width="100%"
+                height={44}
+              />
+            </div>
           </div>
         ))}
       </div>

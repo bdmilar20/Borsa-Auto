@@ -36,6 +36,14 @@ function generateStoryHistory(basePrice: number, endPrice: number): number[] {
     prices.push(Math.round(p / 100) * 100);
   }
   // Phase 4: stabilize 2024-now (months 42-60)
+  //
+  // NOTE: because this walks monotonically to `endPrice`, and `endPrice` is the
+  // car's `avgPrice`, every series ends on its own 12-month extreme. That is
+  // internally consistent with the change badges but it makes the 52-week range
+  // bar pin to one end for every card. Do not "fix" that by adding an overshoot
+  // here: the change3mo/6mo/1yr fields are hardcoded per car rather than
+  // derived from this array, so an overshoot makes the range bar contradict the
+  // badge next to it. The real fix is to derive those fields from the history.
   const stabStep = (endPrice - p) / 18;
   for (let i = 0; i < 18; i++) {
     p += stabStep + (Math.random() - 0.5) * basePrice * 0.008;

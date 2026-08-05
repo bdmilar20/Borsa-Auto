@@ -20,7 +20,7 @@ const TopNav = () => {
         {/* Left: Logo */}
         <Link to="/dashboard" className="flex items-center gap-2 mr-8">
           <Gauge className="h-5 w-5 text-highlight" />
-          <span className="text-lg font-semibold text-foreground">Borsa Auto</span>
+          <span className="font-display text-[21px] leading-none text-foreground">Borsa Auto</span>
         </Link>
 
         {/* Center: Nav links */}

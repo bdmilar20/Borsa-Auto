@@ -136,7 +136,7 @@ const LiveAuctions = () => {
     <AppLayout>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-[28px] font-semibold text-foreground">Auctions</h1>
+        <h1 className="font-display text-[32px] leading-tight text-foreground">Auctions</h1>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs">
             <span className="h-2 w-2 rounded-full bg-down animate-pulse" />

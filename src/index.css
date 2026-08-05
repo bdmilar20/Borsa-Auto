@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Inter carries UI and body copy; Instrument Serif is the display face shared
+   by the app and the marketing site. One request for both. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -77,6 +79,14 @@
 }
 
 @layer utilities {
+  /* Editorial display face. Instrument Serif ships a single weight — do not
+     pair this with `font-semibold`/`font-bold`, which would synthesise a fake
+     bold. Size carries the emphasis. */
+  .font-display {
+    font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+    font-weight: 400;
+  }
+
   .section-label {
     @apply text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground;
   }

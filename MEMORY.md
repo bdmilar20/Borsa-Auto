@@ -10,6 +10,45 @@ once the change is committed.
 
 ---
 
+## 2026-08-04 — Dashboard UI pass: range bars, comparable trend charts, serif
+
+Braeden called the 48x28px sparklines pointless. He was right, and investigating turned up two
+real defects behind the cosmetic complaint.
+
+- **`Sparkline.tsx` had two genuine bugs**, both fixed:
+  1. **No shared y-domain.** Recharts auto-fits each chart to its own range, so in the screener's
+     TREND *column* — whose entire purpose is comparing rows — a 1% mover and a 40% mover drew
+     the identical full-height swoop. `ScreenerTable` now computes one `trendDomain` across all
+     cars from percent-change-normalised series and passes it to every row. Verified by measuring
+     rendered path heights: they now vary (15/8/11/5/10/4 px) instead of all filling the cell.
+  2. **Duplicate SVG gradient ids.** Every instance used `spark-up`/`spark-down`, so a page had
+     ~19 elements sharing 2 ids. Now `useId()` per instance — verified 19 ids, 19 unique.
+  - Colours were also still hardcoded to the pre-monotone amber-era hues; they now inherit from
+    the tokens via `currentColor` on the wrapper.
+- **New `RangeBar.tsx`** replaces the sparkline on Market Movers cards: where the current price
+  sits in its 52-week low/high. Bounds are derived from `priceHistory` at render time — no new
+  data needed. `priceHistory` is 60 monthly points and its last element equals `avgPrice`, so the
+  last 12 is a true 52-week window.
+- **A trap worth not re-stepping in:** because `generateStoryHistory` walks monotonically to
+  `endPrice` (= `avgPrice`), every series ends on its own 12-month extreme, so every range bar
+  pins to an edge. I tried adding an overshoot to the generator to make it look better and
+  **reverted it** — `change3mo/6mo/1yr` are hardcoded per car rather than derived from the
+  history, so the overshoot made the range bar contradict the badge beside it (a card reading
+  "+8.1%" with the marker near its 12-month *low*). There is a comment in `mockData.ts` saying
+  so. The real fix is to derive those change fields from `priceHistory`; until then the pinning
+  is truthful and the bar labels it "AT HIGH" / "AT LOW", which is a real signal rather than a
+  rendering glitch.
+- Market Indexes cards: sparkline promoted to a full-width 44px band at the card bottom (legible
+  at last), summaries un-`line-clamp`ed, `flex-1` keeps the charts aligned across the row.
+- **Serif carried into the app.** `.font-display` and the Instrument Serif `@import` moved from
+  `landing.css` into `src/index.css` so app and site share one definition — `landing.css` now
+  only imports JetBrains Mono. Applied to the TopNav wordmark and the page `<h1>`s in
+  LiveAuctions / CarDetail / Garage / BrandPage. `font-semibold` was removed everywhere the
+  serif is applied: Instrument Serif ships one weight and would synthesise a fake bold.
+- Left alone: the `Gauge` icon beside the app wordmark (the landing wordmark's dot was removed,
+  but the app's icon doubles as the home-link target). Worth a decision at some point.
+- `public/product-preview.png` regenerated to match.
+
 ## 2026-08-04 — App goes monotone too; editorial serif; hero product screenshot
 
 Braeden picked an RM Sotheby's-style editorial direction and a hero built around a tilted

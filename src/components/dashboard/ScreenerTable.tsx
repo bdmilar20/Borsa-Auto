@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowUpDown } from "lucide-react";
 import { cars, Car } from "@/data/mockData";
-import Sparkline from "@/components/shared/Sparkline";
+import Sparkline, { toPercentChange } from "@/components/shared/Sparkline";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
 
@@ -14,6 +14,25 @@ const insightBadges: Record<string, { label: string; color: string }> = {
   "honda-s2000-ap1": { label: "Cooling", color: "text-down" },
   "fiat-124-spider": { label: "Undervalued", color: "text-up" },
 };
+
+/**
+ * One y-domain shared by every row's trend chart.
+ *
+ * The TREND column only means anything if the rows can be read against each
+ * other. Each series is normalised to percent change from its own starting
+ * point (so a $22k car and a $118k car are on the same axis), then all of them
+ * are drawn against these common bounds. Without this, Recharts auto-fits each
+ * chart to its own range and every row looks like the same swoop regardless of
+ * whether it moved 1% or 40%.
+ */
+const trendDomain = ((): [number, number] => {
+  const points = cars.flatMap((car) => toPercentChange(car.priceHistory).slice(-12));
+  if (points.length === 0) return [0, 1];
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  // Guard the degenerate case where every series is perfectly flat.
+  return min === max ? [min - 1, max + 1] : [min, max];
+})();
 
 const ScreenerTable = () => {
   const navigate = useNavigate();
@@ -80,7 +99,16 @@ const ScreenerTable = () => {
                   <td className="px-4 py-3"><DeltaBadge value={car.change6mo} className="text-[13px]" /></td>
                   <td className="px-4 py-3"><DeltaBadge value={car.change1yr} className="text-[13px]" /></td>
                   <td className="px-4 py-3 text-muted-foreground tabular-nums">{car.auctionVolume}</td>
-                  <td className="px-4 py-3"><Sparkline data={car.priceHistory} positive={car.change1yr >= 0} width={48} height={24} /></td>
+                  <td className="px-4 py-3">
+                    <Sparkline
+                      data={car.priceHistory}
+                      positive={car.change1yr >= 0}
+                      width={72}
+                      height={26}
+                      normalize
+                      domain={trendDomain}
+                    />
+                  </td>
                 </tr>
               );
             })}

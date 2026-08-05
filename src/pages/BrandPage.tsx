@@ -81,7 +81,7 @@ const BrandPage = () => {
         <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
           ← Dashboard
         </Link>
-        <h1 className="text-2xl font-semibold text-foreground">Brand not found</h1>
+        <h1 className="font-display text-[30px] leading-tight text-foreground">Brand not found</h1>
       </AppLayout>
     );
   }
@@ -129,7 +129,7 @@ const BrandPage = () => {
       </Link>
 
       <div className="mb-8">
-        <h1 className="text-4xl font-semibold text-foreground">{displayMake}</h1>
+        <h1 className="font-display text-[44px] leading-tight text-foreground">{displayMake}</h1>
         {meta && (
           <p className="text-sm text-muted-foreground mt-1">
             {meta.country} · Est. {meta.founded} · {meta.segment}

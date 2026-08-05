@@ -211,7 +211,7 @@ const CarDetail = () => {
       {/* Hero row */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-[28px] font-semibold text-foreground">{car.make} {car.model}</h1>
+          <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
           <p className="text-sm text-muted-foreground">{car.yearStart}–{car.yearEnd} · Collector market</p>
         </div>
         <div className="text-right">

@@ -6,7 +6,7 @@
      Instrument Serif — display headlines, editorial (auction-catalogue) voice
      Inter            — UI and body copy
      JetBrains Mono   — figures and anything that should read as data */
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "../index.css";
 
 @layer base {
@@ -30,10 +30,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .font-display {
-    font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-    font-weight: 400;
-  }
+  /* `.font-display` lives in ../index.css — the app uses it too. */
 
   /* Editorial display type. Instrument Serif ships a single weight, which is
      correct here — size and contrast carry the emphasis, not bolding. Serifs

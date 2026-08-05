@@ -68,7 +68,7 @@ const Garage = () => {
     <AppLayout>
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
-        <h1 className="text-[28px] font-semibold text-foreground">My Garage</h1>
+        <h1 className="font-display text-[32px] leading-tight text-foreground">My Garage</h1>
         {!isEmpty && (
           <div className="text-right">
             <SectionLabel className="mb-1">Total Portfolio Value</SectionLabel>
