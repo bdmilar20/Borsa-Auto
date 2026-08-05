@@ -170,7 +170,7 @@ export const cars: Car[] = [
     priceHistory: generateStoryHistory(68000, 98700),
     description: "Peak muscle. E-body Mopars with big-block engines are perennial auction stars. 440 Six Pack and Hemi cars in a league of their own.",
     similarCars: ["ford-bronco-early", "jaguar-e-type", "bmw-e30-m3"],
-    sentiment: { label: "Neutral", explanation: "Core muscle car market stable. 'American Muscle' Hagerty index down but Challengers outperforming." },
+    sentiment: { label: "Neutral", explanation: "Core muscle car market stable. the American muscle segment is down but Challengers are outperforming." },
   },
   {
     id: "lancia-delta-integrale", make: "Lancia", model: "Delta Integrale", yearStart: 1987, yearEnd: 1993,
@@ -353,7 +353,7 @@ export const planFeatures = [
   { id: "screener", name: "Advanced Screener", price: 3 },
   { id: "cost", name: "Cost of Ownership", price: 1 },
   { id: "history", name: "5-Year Price History", price: 3 },
-  { id: "hagerty", name: "Hagerty Valuations", price: 4 },
+  { id: "valuations", name: "Valuation Reports", price: 4 },
 ];
 
 // Watchlist data
@@ -430,7 +430,7 @@ export const brandMeta: BrandMeta[] = [
   },
   {
     make: "Ferrari", country: "Italian", founded: 1947, segment: "Exotic & Supercar",
-    insight: "Enzo-era Ferraris remain the most sought-after segment among high-end collectors, though the Hagerty Ferrari Index is down 9% YoY as the broader luxury market cools. Entry-level models like the 308 GTS offer relative value for new collectors entering the marque.",
+    insight: "Enzo-era Ferraris remain the most sought-after segment among high-end collectors, though our Ferrari index is down 9% YoY as the broader luxury market cools. Entry-level models like the 308 GTS offer relative value for new collectors entering the marque.",
     notableSales: [
       { car: "1972 365 GTB/4 Daytona", price: 685000, date: "Mar 2026", vsEstimate: "+8% above" },
       { car: "1982 308 GTS", price: 96800, date: "Feb 2026", vsEstimate: "+12% above" },
@@ -520,7 +520,7 @@ export const brandMeta: BrandMeta[] = [
   },
   {
     make: "Dodge", country: "American", founded: 1900, segment: "Muscle Car",
-    insight: "E-body Mopars with big-block engines remain perennial auction stars. The 440 Six Pack and Hemi-powered Challengers occupy a league of their own, regularly commanding six figures. The core American muscle market is stable, with Challengers outperforming the broader Hagerty American Muscle index.",
+    insight: "E-body Mopars with big-block engines remain perennial auction stars. The 440 Six Pack and Hemi-powered Challengers occupy a league of their own, regularly commanding six figures. The core American muscle market is stable, with Challengers outperforming the broader American muscle index.",
     notableSales: [
       { car: "1971 Challenger R/T 440 Six Pack", price: 148000, date: "Mar 2026", vsEstimate: "+22% above" },
       { car: "1970 Challenger R/T", price: 115000, date: "Feb 2026", vsEstimate: "+15% above" },

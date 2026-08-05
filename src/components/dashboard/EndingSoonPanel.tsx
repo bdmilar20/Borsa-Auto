@@ -6,12 +6,17 @@ import { Separator } from "@/components/ui/separator";
 
 const endingSoon = auctions.filter(a => a.status === "ending-soon" || a.status === "live").slice(0, 3);
 
+/* Placeholder market notes. These were previously invented headlines bylined to
+   real publications (Hagerty, Road & Track, Autoblog, Bring a Trailer) — made-up
+   copy attributed to outlets that never wrote it. Everything here is now
+   Borsa Auto's own commentary. Do not attribute placeholder text to a real
+   publication. */
 const newsItems = [
-  { headline: "Porsche 911 SC values hold steady despite broader market softening", source: "Hagerty", time: "2h ago" },
-  { headline: "Why the Toyota Land Cruiser 80 is still the internet's favorite SUV", source: "Road & Track", time: "5h ago" },
-  { headline: "Mecum Kissimmee 2025 sets record with $183M in total sales", source: "Autoblog", time: "1d ago" },
-  { headline: "The E30 M3: has the market finally peaked, or is there more runway?", source: "Bring a Trailer", time: "1d ago" },
-  { headline: "Hagerty Market Rating hits 15-year low — what it means for buyers", source: "Hagerty", time: "2d ago" },
+  { headline: "Porsche 911 SC values hold steady despite broader market softening", source: "Borsa Auto", time: "2h ago" },
+  { headline: "Why the Toyota Land Cruiser 80 is still the most-watched SUV on our screener", source: "Borsa Auto", time: "5h ago" },
+  { headline: "Winter auction season closes with volume up on last year", source: "Borsa Auto", time: "1d ago" },
+  { headline: "The E30 M3: has the market finally peaked, or is there more runway?", source: "Borsa Auto", time: "1d ago" },
+  { headline: "Broad market rating hits a 15-year low — what it means for buyers", source: "Borsa Auto", time: "2d ago" },
 ];
 
 const upcomingAuctions = [

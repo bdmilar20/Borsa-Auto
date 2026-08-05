@@ -47,12 +47,41 @@ so this pass changes the **app**, not just the marketing site.
   two ternary-as-statement expressions into `if`/`else`. Expect the same friction on any future
   broad rename touching `src/pages/*`.
 - The wordmark is text only now — the small pulsing dot beside it was removed.
-- **UNRESOLVED, blocks sharing the link:** the hero screenshot shows third-party names with mock
-  numbers — "Hagerty Market Rating: 58.28", a "HAGERTY INDEXES" section, "Index data via Hagerty
-  Price Guide", and news bylines (Hagerty, Road & Track, Autoblog, Bring a Trailer). Published
-  publicly that implies data relationships/licensing that don't exist. The blur makes it
-  illegible *in the hero*, but `public/product-preview.png` is still served sharp at its own
-  URL, so the blur is not a fix. Resolve in the app, then reshoot.
+
+### Third-party names purged from the app (the licensing problem, now resolved)
+
+The dashboard was displaying **Hagerty's published indexes with invented values**. Worth being
+precise about what it was, because the same trap is easy to re-enter: none of it was ever wired
+to anything. `HagertyIndexes.tsx` didn't even import `mockData.ts` — the index names, the 58.28
+rating, and the sparkline arrays were hardcoded inline constants, and the cards linked out to
+hagerty.com. There is no Hagerty API, feed, or licence.
+
+- `HagertyIndexes.tsx` → **`MarketIndexes.tsx`** (file and component renamed; `Dashboard.tsx`
+  import updated). Section label `HAGERTY INDEXES` → `MARKET INDEXES`. Index names are Borsa's
+  own now: Hagerty Market Index → Borsa Market Index, RADindex → Modern Classics Index, Hagerty
+  Hundred → Borsa 100. All hagerty.com links removed (the cards are plain `div`s, not `<a>`s),
+  and the "Index data via Hagerty Price Guide" attribution is replaced.
+- `MarketSnapshot.tsx`: "Hagerty Market Rating" → "Borsa Market Rating".
+- `EndingSoonPanel.tsx`: the market-news list was invented headlines bylined to **real
+  publications** (Hagerty, Road & Track, Autoblog, Bring a Trailer) — made-up copy attributed to
+  outlets that never wrote it. All bylines are now "Borsa Auto". One headline that asserted a
+  specific figure about a real event ("Mecum Kissimmee 2025 sets record with $183M") was
+  rewritten generically.
+- `mockData.ts`: the "Hagerty Valuations" paid add-on → "Valuation Reports"; three prose
+  `insight` strings referencing Hagerty indexes rewritten.
+- **Rule going forward:** do not put a third party's index name, rating, byline, or logo in the
+  UI without an actual agreement behind it. The components carry comments saying so.
+- **Deliberately kept:** auction-house names (Bonhams, Mecum, RM Sotheby's, Gooding) in the
+  Upcoming Auctions panel. Listing public auction events is what an aggregator legitimately
+  does. The *dates* are placeholder, though — replace them with real ones before launch.
+- Flat sparklines fixed at the same time: the German Cars Index line was hardcoded
+  `[60, 61, 60, 61, …]` and read as a broken chart rather than a flat market. All four featured
+  index sparklines now carry visible volatility.
+- `tests/smoke.spec.ts` needed a fix as a consequence: "Borsa Auto" now appears six times on the
+  dashboard (wordmark + five news bylines), so the bare `getByText("Borsa Auto")` hit a strict
+  mode violation. Scoped to `getByRole("link", { name: "Borsa Auto", exact: true })`.
+- The hero preview asset was regenerated after all of this — `public/product-preview.png` is
+  clean now.
 
 ## 2026-08-04 — Landing site: monotone palette, cut Problem section, scroll reveals
 

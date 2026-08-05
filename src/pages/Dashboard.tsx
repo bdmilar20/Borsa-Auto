@@ -1,7 +1,7 @@
 import AppLayout from "@/components/layout/AppLayout";
 import MarketSnapshot from "@/components/dashboard/MarketSnapshot";
 import MarketMovers from "@/components/dashboard/MarketMovers";
-import HagertyIndexes from "@/components/dashboard/HagertyIndexes";
+import MarketIndexes from "@/components/dashboard/MarketIndexes";
 import ScreenerTable from "@/components/dashboard/ScreenerTable";
 import EndingSoonPanel from "@/components/dashboard/EndingSoonPanel";
 import DashboardHeatMap from "@/components/dashboard/DashboardHeatMap";
@@ -16,7 +16,7 @@ const Dashboard = () => (
 
     <MarketSnapshot />
     <MarketMovers />
-    <HagertyIndexes />
+    <MarketIndexes />
     <ScreenerTable />
     <DashboardHeatMap />
   </AppLayout>

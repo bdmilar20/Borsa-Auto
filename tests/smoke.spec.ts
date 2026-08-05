@@ -50,7 +50,9 @@ test.beforeEach(async ({ page }) => {
 test("root redirects to the dashboard and it renders", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText("Borsa Auto")).toBeVisible();
+  // Scoped to the nav wordmark: "Borsa Auto" also appears as the byline on
+  // every market-news item, so a bare getByText matches several elements.
+  await expect(page.getByRole("link", { name: "Borsa Auto", exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Live Auctions" })
   ).toBeVisible();

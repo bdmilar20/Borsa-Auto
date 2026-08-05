@@ -1,7 +1,7 @@
 import SectionLabel from "@/components/shared/SectionLabel";
 
 const stats = [
-  { label: "Hagerty Market Rating", value: "58.28", delta: "↓ 15-year low", negative: true },
+  { label: "Borsa Market Rating", value: "58.28", delta: "↓ 15-year low", negative: true },
   { label: "Median Sale Price", value: "$27,500", delta: "↓ -20% from 2022 peak", negative: true },
   { label: "Online Auctions (annual)", value: "50,000+", delta: "↑ +6% YoY", negative: false },
   { label: "Top Sale (2025)", value: "1954 Mercedes-Benz W196 R", delta: "$53M", negative: false },

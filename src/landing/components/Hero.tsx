@@ -6,8 +6,10 @@ import HeroBackdrop from "./HeroBackdrop";
 const PREVIEW_WIDTH = 2160;
 const PREVIEW_HEIGHT = 1350;
 
-const FADE_DOWN = "linear-gradient(to bottom, black 0%, black 34%, transparent 96%)";
-const FADE_RIGHT = "linear-gradient(to right, black 0%, black 48%, transparent 100%)";
+// Mask stops taken from the reference implementation. The fade is what pushes
+// the screenshot back — the blur is only a light assist, not the mechanism.
+const FADE_DOWN = "linear-gradient(to bottom, black 50%, transparent 100%)";
+const FADE_RIGHT = "linear-gradient(to right, black 50%, transparent 100%)";
 
 /* Deliberately a glimpse, not a product shot: raked back in perspective, skewed
    so the left edge runs on a diagonal, bled off the right of the viewport, and
@@ -33,7 +35,7 @@ const ProductPreview = () => (
       }}
     >
       <div style={{ transform: "rotateX(20deg)" }}>
-        <div className="relative skew-x-[.36rad] opacity-[0.62] blur-[3px] lg:h-[44rem]">
+        <div className="relative skew-x-[.36rad] opacity-90 blur-[1px] lg:h-[44rem]">
           <img
             src="/product-preview.png"
             width={PREVIEW_WIDTH}
