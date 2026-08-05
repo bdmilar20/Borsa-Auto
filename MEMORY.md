@@ -67,6 +67,16 @@ own time window any more.**
   `src/components/ui/*` shadcn debt), both builds, 4/4 Playwright, 1/1 vitest, plus a scripted
   interaction pass covering range propagation, reload persistence, star→rail, filters, the
   compare dialog, and scrub on both charts.
+- **Merged to `main` (fast-forward, `8383e8b`) and pushed.** This is the first time the landing
+  site reached `main`. Production deployed and verified live at borsa-auto.vercel.app.
+- **`taxonomy/model-tree-and-marque-seeds` (`dd3ed2c`, ltree model taxonomy) is still unmerged**
+  and is *not* an ancestor of this branch. It branched from `294535e`; merging it later will
+  need a real merge, not a fast-forward.
+- **The landing site is still not deployed.** It needs a second Vercel project on the same repo
+  (build `npm run build:landing`, output `dist-landing`, plus `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_ANON_KEY`) — a dashboard task, since the Vercel MCP can only create
+  non-git-connected snapshot deployments. Without those env vars the waitlist form does not
+  break the page; `joinWaitlist` returns a friendly error instead.
 
 ## 2026-08-04 — Dashboard UI pass: range bars, comparable trend charts, serif
 
