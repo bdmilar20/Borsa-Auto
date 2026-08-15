@@ -36,9 +36,18 @@ Second turn of the repositioning. Braeden called the hero and Thesis copy corny 
   read confirms 4 sections and both cards. Deleting a component while `dev:landing` is running
   leaves "Thesis is not defined" HMR errors in the console buffer that survive a reload; they are
   stale, not live.
-- **Merged to `main` (fast-forward) and pushed.** Note this deployed *nothing user-facing*: the
-  Vercel project on this repo builds `npm run build` → `dist`, which is the app. The landing site
-  still has no Vercel project of its own, so none of this copy is public yet.
+- **Merged to `main` (fast-forward, `87f7580`) and pushed. This deployed the landing site to
+  production.**
+- **The landing site HAS had its own Vercel project since 2026-08-07: `borsa-auto-landing-page`
+  (`prj_x8b2Cveu8wwY9BNfjUkNQAdF8nEF`), live at https://borsa-auto-landing-page.vercel.app.** Both
+  Vercel projects build from this one repo and both deploy on push to `main` — `borsa-auto` →
+  `dist` (the app), `borsa-auto-landing-page` → `dist-landing`. **A push to `main` is a production
+  deploy of the public marketing site.** Treat it accordingly.
+- The 2026-08-05 entry below says the landing site is undeployed and needs a Vercel project. That
+  was true when written and is now wrong; it was created two days later. Don't act on it.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set on the landing project — verified by
+  finding the project URL inlined in the deployed bundle. The live waitlist form writes real rows.
+- No public deployment protection: the site is reachable anonymously.
 
 ## 2026-08-15 — Waitlist intake asks which side of the market you're on
 
