@@ -10,6 +10,30 @@ once the change is committed.
 
 ---
 
+## 2026-08-15 — Hero repositioned, Thesis deleted, buy/sell section added
+
+Second turn of the repositioning. Braeden called the hero and Thesis copy corny and buyer-only.
+
+- **`Thesis.tsx` is deleted**, not disabled. That removes the `[REPLACE ME]` founder-quote
+  placeholder that had been blocking a public link, so **that follow-up is now closed** — don't go
+  looking for it. Nav and footer links to `#thesis` were repointed at the new `#who`.
+- **Hero headline is now "Institutional financial data / for a new market."** The headline no
+  longer contains the word "cars", so the sub-hero paragraph is load-bearing: its first sentence is
+  the only thing above the fold identifying the market. There's a comment on it saying so. Don't
+  trim that paragraph without moving the identification somewhere else.
+- **New `Audiences.tsx` (`#who`)** replaces Thesis in the page order: Hero, MarqueTicker, Product,
+  Audiences, Access. Two columns, "Buy side" and "Sell side", four use cases each. **Dealers are
+  listed under both on purpose** — sourcing stock and pricing held inventory are two different jobs
+  on the same dataset, and Braeden flagged the small-dealer case specifically. It reuses Product's
+  `gap-px bg-border` hairline grid so the two sections read as one system.
+- CTA text is now "Request access" in all three places (header, hero, form button).
+- The Product feature cards and Access copy were proposed but **not applied** — still the original
+  wording.
+- Verified: tsc clean, lint clean on all touched files, 4/4 Playwright, landing build clean, DOM
+  read confirms 4 sections and both cards. Deleting a component while `dev:landing` is running
+  leaves "Thesis is not defined" HMR errors in the console buffer that survive a reload; they are
+  stale, not live.
+
 ## 2026-08-15 — Waitlist intake asks which side of the market you're on
 
 Braeden is repositioning the landing site before buying the domain: the copy is written at buyers

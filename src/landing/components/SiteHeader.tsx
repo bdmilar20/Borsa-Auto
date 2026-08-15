@@ -5,8 +5,8 @@ import Wordmark from "./Wordmark";
 type NavLink = { label: string; href: string };
 
 const NAV: NavLink[] = [
-  { label: "The Product", href: "/#product" },
-  { label: "The Thesis", href: "/#thesis" },
+  { label: "Product", href: "/#product" },
+  { label: "Who it's for", href: "/#who" },
 ];
 
 const SiteHeader = () => {
@@ -46,7 +46,7 @@ const SiteHeader = () => {
           href="/#access"
           className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
         >
-          Request Access
+          Request access
         </a>
       </div>
     </header>

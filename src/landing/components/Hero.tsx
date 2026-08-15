@@ -58,17 +58,19 @@ const Hero = () => (
         <h1 className="display-xl animate-rise-in" style={{ animationDelay: "0.1s" }}>
           {/* Block spans rather than a hard <br> so the first line can wrap
               naturally on narrow screens instead of orphaning a word. */}
-          <span className="block text-foreground">Know what it&rsquo;s worth</span>
-          <span className="block text-foreground/45">before you bid.</span>
+          <span className="block text-foreground">Institutional financial data</span>
+          <span className="block text-foreground/45">for a new market.</span>
         </h1>
 
+        {/* The headline no longer says "cars", so this paragraph has to, in its
+            first line. Nothing above the fold identifies the market otherwise. */}
         <p
           className="mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground animate-rise-in"
           style={{ animationDelay: "0.2s" }}
         >
-          Borsa Auto tracks the public collector car auction market &mdash; live bids, final sale
-          prices, and price history by marque and model &mdash; and turns it into the comparables
-          you actually need before the hammer falls.
+          The collector car market reprices every week and still runs on annual price guides.
+          Borsa Auto tracks the public auction record: live bids, final sale prices, and price
+          history by marque and model.
         </p>
 
         <div className="mt-10 animate-rise-in" style={{ animationDelay: "0.3s" }}>
@@ -76,7 +78,7 @@ const Hero = () => (
             href="#access"
             className="inline-flex items-center justify-center rounded-md bg-foreground px-7 py-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
           >
-            Request early access
+            Request access
           </a>
         </div>
       </div>

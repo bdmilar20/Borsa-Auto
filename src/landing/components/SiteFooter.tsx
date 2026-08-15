@@ -26,8 +26,8 @@ const SiteFooter = () => (
                 </a>
               </li>
               <li>
-                <a href="/#thesis" className={linkClass}>
-                  Why now
+                <a href="/#who" className={linkClass}>
+                  Who it&rsquo;s for
                 </a>
               </li>
               <li>
