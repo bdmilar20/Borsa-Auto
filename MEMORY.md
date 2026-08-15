@@ -10,6 +10,46 @@ once the change is committed.
 
 ---
 
+## 2026-08-15 — Waitlist intake asks which side of the market you're on
+
+Braeden is repositioning the landing site before buying the domain: the copy is written at buyers
+only, and the real audience is two-sided (owners/collectors and buyers on one side, private
+sellers and dealers/consignors on the other). A small used-car dealer pricing inventory and
+sourcing stock is an explicit target. This turn shipped the **form and database half**; the copy
+rewrite was delivered as a proposal, not applied.
+
+- **Migration `waitlist_segmentation_fields`** adds `role`, `company`, `holdings`, `interests`
+  (`text[]`), `marques` to `public.waitlist`, each with a CHECK constraint enumerating the legal
+  values. **The constraints are the only real guard** — the anon INSERT policy is
+  `with check (true)`, so anyone with the anon key can POST arbitrary columns. Adding a form
+  option means writing a migration, not just editing the array in `waitlist.ts`.
+- **All new columns are nullable on purpose.** A stale cached bundle that omits them must still
+  be able to sign someone up.
+- `src/landing/lib/waitlist.ts` now exports `ROLES`, `INTERESTS`, `HOLDINGS` as the single source
+  of truth for both the rendered form and the DB values. Only name, email and role are required;
+  everything else is optional, so the segmentation questions can't cost a signup.
+- **`company` is only sent for trade roles** (`dealer`/`broker`/`institution`) and is dropped if
+  the role changes after typing — otherwise a business name typed under "Dealer" would be stored
+  against a private collector.
+- **The honeypot field was renamed `company` → `website`.** `company` is a real question now;
+  leaving the honeypot on that name would have made every dealer who filled it in look like a bot
+  and get silently discarded.
+- Choice controls are real radio/checkbox inputs styled via **`has-[:checked]` on the `<label>`**,
+  not `peer-checked`. `peer` only reaches siblings, which forces `display: contents` on the label,
+  and a contents-display label doesn't reliably carry its text to the input as an accessible name.
+  Tailwind is 3.4.17, so `has-[]` is available.
+- **`waitlist_email_unique` (a bare unique index on `lower(email)`) already existed** and was not
+  added this turn. It does not appear in `pg_constraint` — only `pg_indexes` — so checking
+  constraints alone makes the duplicate-email path look like dead code. It isn't.
+- Verified end to end against the live table: a dealer submission wrote `role`, `company`,
+  `holdings`, `interests` and `marques` correctly, and the test row was deleted (table back to 0
+  rows). Missing role blocks submit with "Pick the one that fits best." tsc clean, lint clean on
+  both touched files, 4/4 Playwright, landing build clean.
+- Browser-pane screenshots come back black in this session (pane hidden), so verification was
+  DOM- and database-level rather than visual. Worth an eyeball pass before deploy.
+- **Still open:** the copy rewrite (proposed, not applied), the `[REPLACE ME]` founder quote in
+  `Thesis.tsx`, and `CONTACT_EMAIL` still pointing at the unbought `borsaauto.com`.
+
 ## 2026-08-05 — Interactivity pass: one time range, watchlists, filters, compare
 
 Braeden asked for a UX/interactivity overhaul benchmarked against Robinhood and the terminal
