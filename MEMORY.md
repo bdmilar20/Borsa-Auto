@@ -27,12 +27,18 @@ Second turn of the repositioning. Braeden called the hero and Thesis copy corny 
   on the same dataset, and Braeden flagged the small-dealer case specifically. It reuses Product's
   `gap-px bg-border` hairline grid so the two sections read as one system.
 - CTA text is now "Request access" in all three places (header, hero, form button).
-- The Product feature cards and Access copy were proposed but **not applied** — still the original
-  wording.
+- **The Product feature cards, Access copy and footer tagline were rewritten too**, in the same
+  register: shorter, no em dashes, no "actually/genuinely" intensifiers. Card titles are now
+  "Every live auction on one tape", "See where a model has traded", "Build a comp set that holds
+  up", "Track what you own or hold". The section heading "A terminal for a market that never had
+  one." was kept deliberately — it is the strongest line on the site.
 - Verified: tsc clean, lint clean on all touched files, 4/4 Playwright, landing build clean, DOM
   read confirms 4 sections and both cards. Deleting a component while `dev:landing` is running
   leaves "Thesis is not defined" HMR errors in the console buffer that survive a reload; they are
   stale, not live.
+- **Merged to `main` (fast-forward) and pushed.** Note this deployed *nothing user-facing*: the
+  Vercel project on this repo builds `npm run build` → `dist`, which is the app. The landing site
+  still has no Vercel project of its own, so none of this copy is public yet.
 
 ## 2026-08-15 — Waitlist intake asks which side of the market you're on
 

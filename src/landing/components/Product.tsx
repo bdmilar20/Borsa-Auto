@@ -143,24 +143,24 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
-    title: "Watch the market move in real time",
-    body: "Every active auction in one continuously updating tape — current bid, time remaining, and reserve status, without twelve browser tabs open.",
+    title: "Every live auction on one tape",
+    body: "Current bid, time left, and reserve status, without twelve browser tabs open.",
     visual: <TapeVisual />,
     wide: true,
   },
   {
-    title: "See where a model has actually traded",
-    body: "Sale prices charted over time, by marque, model, and generation — so you can tell a trend from a single loud result.",
+    title: "See where a model has traded",
+    body: "Sale prices over time by marque, model, and generation, so you can tell a trend from one loud result.",
     visual: <HistoryVisual />,
   },
   {
-    title: "Find the cars that are genuinely like yours",
-    body: "Narrow by year, spec, mileage, and condition until what's left is a real comp set instead of a make-and-model guess.",
+    title: "Build a comp set that holds up",
+    body: "Narrow by year, spec, mileage, and condition until what's left is comparable.",
     visual: <CompsVisual />,
   },
   {
-    title: "Track what you own, watch what you want",
-    body: "Follow the cars in your collection and the ones you're circling, and know where they stand the moment something comparable sells.",
+    title: "Track what you own or hold",
+    body: "Your collection, your inventory, your watchlist. When a comparable car sells, the values move.",
     visual: <GarageVisual />,
     wide: true,
   },

@@ -12,7 +12,7 @@ const SiteFooter = () => (
         <div className="max-w-xs">
           <Wordmark />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Market intelligence for the collector car market.
+            Price data for the collector car market.
           </p>
         </div>
 
