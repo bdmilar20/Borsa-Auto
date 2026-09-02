@@ -10,6 +10,41 @@ once the change is committed.
 
 ---
 
+## 2026-09-02 — borsaauto.com is live on the landing site
+
+Braeden bought `borsaauto.com` (registrar: **Hostinger**) and pointed it at
+`borsa-auto-landing-page`. No code changed this turn — docs only.
+
+- **Canonical URL is now `https://www.borsaauto.com`.** The apex 308-redirects to `www`, not the
+  other way round. Use the www form in copy, links, OG tags and anything shown to users.
+  `borsa-auto-landing-page.vercel.app` still resolves and is not going away.
+- **DNS is managed at Hostinger, not Vercel.** The zone stays on Hostinger's default nameservers
+  (`orbit`/`horizon.dns-parking.com`); Vercel nameservers were deliberately not used, so DNS edits
+  happen in hPanel. Live records, both TTL 14400:
+  - `A @ → 216.198.79.1` (the newer Vercel range — **not** the legacy `76.76.21.21`)
+  - `CNAME www → 1755957e5be42506.vercel-dns-017.com`
+  The old parking record (`A @ → 2.57.91.91`) is gone. There are no MX or TXT records, so adding
+  email later needs a zone from scratch. No CAA records, so cert issuance is unblocked.
+- Let's Encrypt cert issued 2026-09-02, valid to 2026-12-01, auto-renewing. Verified end to end:
+  apex, www and plain-HTTP all reach the landing build over HTTPS with a 200.
+- **The dashboard app is still only on `borsa-auto.vercel.app`.** `app.borsaauto.com` was discussed
+  and NOT set up — it needs a Vercel domain add on the `borsa-auto` project plus one CNAME in
+  hPanel.
+
+Two traps this turn hit, both worth knowing before debugging a domain here again:
+
+- **The Vercel MCP `get_project` `domains` field only lists *verified* domains.** Pending and
+  misconfigured ones are invisible in it. An empty-looking list is NOT evidence that a domain was
+  never added — check the dashboard before concluding that.
+- **The domain was first added to Vercel misspelled** (`borsauato.com`, `a`/`u` transposed — an
+  unregistered domain). Symptoms were *Invalid Configuration* on every row in the dashboard while
+  `dig` showed the real domain's DNS as perfect, plus `X-Vercel-Error: DEPLOYMENT_NOT_FOUND` at the
+  edge. If that pair of symptoms shows up again, `whois` the exact string in the dashboard before
+  touching any DNS. The apex IP is universal and the `vercel-dns-017` CNAME hash is project-scoped,
+  not domain-scoped, which is why the records copied off the typo'd screen were still correct.
+- There is **no Hostinger MCP connector**, and the Vercel MCP has no add-domain tool (only
+  buy/quote/availability). Both halves of a domain change are manual dashboard work.
+
 ## 2026-08-15 — Hero repositioned, Thesis deleted, buy/sell section added
 
 Second turn of the repositioning. Braeden called the hero and Thesis copy corny and buyer-only.
