@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Wordmark from "./Wordmark";
+import BrandLogo from "@/components/brand/BrandLogo";
 
 type NavLink = { label: string; href: string };
 
@@ -27,7 +27,7 @@ const SiteHeader = () => {
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link to="/" className="transition-opacity hover:opacity-80" aria-label="Borsa Auto home">
-          <Wordmark />
+          <BrandLogo wordmarkClassName="text-[19px]" />
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">

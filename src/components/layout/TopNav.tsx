@@ -1,7 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
-import { Bell, User, Gauge } from "lucide-react";
+import { Bell, User } from "lucide-react";
 import { useState } from "react";
 import PlansModal from "@/components/plans/PlansModal";
+import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -22,8 +23,7 @@ const TopNav = () => {
       <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-6 backdrop-blur-xl">
         {/* Left: Logo */}
         <Link to="/dashboard" className="flex items-center gap-2 mr-8">
-          <Gauge className="h-5 w-5 text-highlight" />
-          <span className="font-display text-[21px] leading-none text-foreground">Borsa Auto</span>
+          <BrandLogo />
         </Link>
 
         {/* Center: Nav links */}

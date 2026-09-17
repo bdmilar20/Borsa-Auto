@@ -10,6 +10,24 @@ once the change is committed.
 
 ---
 
+## 2026-09-16 — Direction 3 brand mark implemented
+
+- Selected the Valuation Stamp logo exploration and redrew its open frame, diagonal, and BA
+  letterforms as vector paths in `src/components/brand/BrandLogo.tsx`. The component exports a
+  standalone mark, text-only wordmark, and horizontal/stacked lockups using Instrument Serif.
+- Replaced the app's Gauge nav mark and the landing site's separate wordmark with the shared
+  lockup (`TopNav.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`). Deleted the old landing `Wordmark.tsx`.
+- New transparent light/dark SVG marks live in `public/brand/`; `public/favicon.svg` and
+  `public/favicon.ico` are the matching dark-square favicon. Both HTML entry points declare the
+  SVG favicon. Keep the React/SVG/ICO geometry in sync if the mark changes.
+- `playwright.config.ts` accepts `PLAYWRIGHT_PORT` because an unrelated local site was already
+  listening on default port 8080. `tests/smoke.spec.ts` now asserts the nav SVG and favicon link.
+- Verified: typecheck clean; touched-file ESLint clean; app and landing builds clean; 4/4
+  Playwright smoke tests pass on port 8093. Full-repo lint still has pre-existing generated
+  shadcn/UI errors. Visually checked both headers and the favicon at 512, 32, and 16 pixels.
+- Committed on `docs/borsaauto-domain-live` alongside the earlier domain documentation; this
+  branch is separate from `main`, so pushing it does not deploy the logo to production.
+
 ## 2026-09-02 — borsaauto.com is live on the landing site
 
 Braeden bought `borsaauto.com` (registrar: **Hostinger**) and pointed it at

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Wordmark from "./Wordmark";
+import BrandLogo from "@/components/brand/BrandLogo";
 import { CONTACT_EMAIL, FOUNDED_YEAR, LEGAL_ENTITY } from "../config";
 
 const columnHeading = "text-sm font-medium text-foreground";
@@ -10,7 +10,7 @@ const SiteFooter = () => (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <div className="flex flex-col gap-12 md:flex-row md:justify-between">
         <div className="max-w-xs">
-          <Wordmark />
+          <BrandLogo wordmarkClassName="text-[19px]" />
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Price data for the collector car market.
           </p>

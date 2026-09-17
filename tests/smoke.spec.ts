@@ -52,7 +52,10 @@ test("root redirects to the dashboard and it renders", async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
   // Scoped to the nav wordmark: "Borsa Auto" also appears as the byline on
   // every market-news item, so a bare getByText matches several elements.
-  await expect(page.getByRole("link", { name: "Borsa Auto", exact: true })).toBeVisible();
+  const brandLink = page.getByRole("link", { name: "Borsa Auto", exact: true });
+  await expect(brandLink).toBeVisible();
+  await expect(brandLink.locator("svg")).toBeVisible();
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
   await expect(
     page.getByRole("link", { name: "Live Auctions" })
   ).toBeVisible();
