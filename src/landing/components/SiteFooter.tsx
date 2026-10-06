@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { CONTACT_EMAIL, FOUNDED_YEAR, LEGAL_ENTITY } from "../config";
+import { FOUNDED_YEAR, LEGAL_ENTITY } from "../config";
 
 const columnHeading = "text-sm font-medium text-foreground";
 const linkClass = "text-muted-foreground transition-colors hover:text-foreground";
@@ -16,7 +16,7 @@ const SiteFooter = () => (
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-12 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-12">
           <div>
             <p className={columnHeading}>Product</p>
             <ul className="mt-4 space-y-3 text-sm">
@@ -50,17 +50,6 @@ const SiteFooter = () => (
                 <Link to="/terms" className={linkClass}>
                   Terms
                 </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p className={columnHeading}>Contact</p>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li>
-                <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
-                  {CONTACT_EMAIL}
-                </a>
               </li>
             </ul>
           </div>
