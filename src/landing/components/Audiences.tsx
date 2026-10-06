@@ -72,7 +72,7 @@ const Audiences = () => {
           ref={heading.ref}
           className={`display-lg max-w-2xl text-foreground ${revealClass(heading.visible)}`}
         >
-          Both sides of the same number.
+          Understand what to pay. Support what you ask.
         </h2>
 
         {/* Same gap-px hairline grid as the product cards, so the two sections

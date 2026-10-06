@@ -58,19 +58,16 @@ const Hero = () => (
         <h1 className="display-xl animate-rise-in" style={{ animationDelay: "0.1s" }}>
           {/* Block spans rather than a hard <br> so the first line can wrap
               naturally on narrow screens instead of orphaning a word. */}
-          <span className="block text-foreground">Institutional financial data</span>
-          <span className="block text-foreground/45">for a new market.</span>
+          <span className="block text-foreground">Market intelligence</span>
+          <span className="block text-foreground/45">for collector cars.</span>
         </h1>
 
-        {/* The headline no longer says "cars", so this paragraph has to, in its
-            first line. Nothing above the fold identifies the market otherwise. */}
         <p
           className="mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground animate-rise-in"
           style={{ animationDelay: "0.2s" }}
         >
-          The collector car market reprices every week and still runs on annual price guides.
-          Borsa Auto tracks the public auction record: live bids, final sale prices, and price
-          history by marque and model.
+          Borsa Auto is building a single place to research auction results, compare sales, and
+          follow price trends for the cars you own, buy, or sell.
         </p>
 
         <div className="mt-10 animate-rise-in" style={{ animationDelay: "0.3s" }}>

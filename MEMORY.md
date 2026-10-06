@@ -10,6 +10,23 @@ once the change is committed.
 
 ---
 
+## 2026-10-06 — Approved landing copy refresh and branding release
+
+- Applied the approved headline and opening paragraph in `Hero.tsx`, three feature titles and
+  the product heading in `Product.tsx`, and the audience heading in `Audiences.tsx`.
+- Simplified the role question, enthusiast description, and comments label in `WaitlistForm.tsx`
+  and `lib/waitlist.ts`. Form values, submission behavior, and the "Request access" CTA are unchanged.
+- Braeden confirmed the landing page describes the intended product while it is being built;
+  do not rewrite it as a description of only the current demo's implemented features.
+- The favicon was implemented in `a04fb03` but had never reached `main`. Verified the live HTML
+  had no SVG icon link and `/favicon.svg` returned the SPA HTML fallback. This release includes
+  that existing branding commit alongside the copy changes.
+- Verified: typecheck, landing and app builds, edited-file ESLint, 4/4 Playwright smoke tests,
+  and a browser check of the built landing page. Full-repo ESLint reports existing generated-UI
+  debt (16 errors and 7 warnings), with none in the edited files.
+- The interest form posts to `public.waitlist`; the repository has no email notification or
+  confirmation-email integration for these submissions.
+
 ## 2026-09-16 — Direction 3 brand mark implemented
 
 - Selected the Valuation Stamp logo exploration and redrew its open frame, diagonal, and BA

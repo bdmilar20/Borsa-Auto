@@ -194,7 +194,7 @@ const WaitlistForm = () => {
       </div>
 
       <fieldset aria-describedby={errors.role ? `${id}-role-error` : undefined}>
-        <legend className={labelClass}>Which of these is closest to you?</legend>
+        <legend className={labelClass}>Which best describes you?</legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {ROLES.map((role) => (
             <Choice
@@ -307,7 +307,7 @@ const WaitlistForm = () => {
 
       <div>
         <label htmlFor={`${id}-comments`} className={labelClass}>
-          Anything else
+          What would make Borsa Auto useful to you?
           <span className={optionalClass}>(optional)</span>
         </label>
         <textarea

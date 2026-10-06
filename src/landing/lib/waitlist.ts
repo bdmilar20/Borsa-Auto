@@ -37,7 +37,11 @@ export const ROLES = [
     label: "Insurer, lender, or fund",
     hint: "You underwrite, finance, or hold cars at scale.",
   },
-  { value: "enthusiast", label: "Following the market", hint: "No skin in the game yet." },
+  {
+    value: "enthusiast",
+    label: "Following the market",
+    hint: "You follow collector cars and market trends.",
+  },
   { value: "other", label: "Something else" },
 ] as const;
 

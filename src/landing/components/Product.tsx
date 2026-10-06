@@ -143,18 +143,18 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
-    title: "Every live auction on one tape",
+    title: "Follow auctions in one place",
     body: "Current bid, time left, and reserve status, without twelve browser tabs open.",
     visual: <TapeVisual />,
     wide: true,
   },
   {
-    title: "See where a model has traded",
+    title: "Understand a model’s price history",
     body: "Sale prices over time by marque, model, and generation, so you can tell a trend from one loud result.",
     visual: <HistoryVisual />,
   },
   {
-    title: "Build a comp set that holds up",
+    title: "Find relevant comparable sales",
     body: "Narrow by year, spec, mileage, and condition until what's left is comparable.",
     visual: <CompsVisual />,
   },
@@ -209,7 +209,7 @@ const Product = () => {
           ref={heading.ref}
           className={`display-lg max-w-2xl text-foreground ${revealClass(heading.visible)}`}
         >
-          A terminal for a market that never had one.
+          The collector car market, in one view.
         </h2>
 
         <div
