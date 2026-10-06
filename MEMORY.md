@@ -15,12 +15,14 @@ once the change is committed.
 - Removed the Contact column and `hello@borsaauto.com` link from `SiteFooter.tsx`; the remaining
   Product and Legal links use a two-column grid. Legal-page contact details are unchanged.
 - Braeden requested new waitlist-response notifications at `bdmilar05@gmail.com` and a count of
-  existing submissions. Supabase was `INACTIVE`; restoration was requested successfully and is
-  still in progress. Do not interpret the timed-out count query as zero submissions.
+  existing submissions. Supabase was `INACTIVE`; restored it to `ACTIVE_HEALTHY`, then verified
+  `select count(*) from public.waitlist` returns 0. No test submissions were inserted.
 - Resend's free Vercel Marketplace plan was selected for notifications. Provisioning is blocked
   on the account owner's acceptance of Resend terms; no email integration has been installed yet.
 - Verified: typecheck, edited-file ESLint, landing build, and 4/4 Playwright smoke tests pass.
   Full-repo lint still reports the same generated-UI debt (16 errors and 7 warnings).
+- Footer change committed as `bc867bf` and deployed successfully to production. Browser-verified
+  that the live footer now contains only Product and Legal link columns.
 
 ## 2026-10-06 — Approved landing copy refresh and branding release
 
