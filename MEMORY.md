@@ -10,6 +10,18 @@ once the change is committed.
 
 ---
 
+## 2026-10-09 — Waitlist email notifications live and verified
+
+- Deployed `5f68c4b` to both Vercel production projects. The live landing endpoint rejects
+  unsigned requests, and Resend reports all three sending-domain DNS records verified.
+- Enabled Supabase job `borsa-waitlist-notifications`. A labeled submission through the live
+  browser form successfully saved, queued, and delivered to `bdmilar05@gmail.com`; Braeden
+  confirmed receipt. Resend message ID: `01a11ed7-c8a3-73f1-b175-05f4a0404e12`.
+- Removed only that test waitlist row and its dependent outbox entry. Actual response count
+  is 0. Automatic delivery remains enabled; usual dispatch is within one minute.
+- Prior validation remains current: 10 unit tests, typecheck, touched-file lint, landing build,
+  and 4 browser smoke tests passed. Full lint retains the documented generated-UI debt.
+
 ## 2026-10-06 — Deliver waitlist responses by email
 
 - Connected the existing free Resend resource `borsa-waitlist-notifications` only to the
@@ -17,7 +29,7 @@ once the change is committed.
   `notifications@borsaauto.com`. Added Resend's DKIM, SPF and return-path MX records at Hostinger.
 - New waitlist INSERTs atomically create a private notification outbox entry. A Supabase
   job sends one queued email per minute, with bounded retries and Resend idempotency keys.
-  The job remains disabled until deployment and email verification finish.
+  The job was initially disabled until deployment and email verification; enabled October 9.
 - `/api/waitlist-notification` validates timestamped HMAC signatures from Supabase and emails
   all answers as plain text. Secrets live in Vercel and Supabase Vault. Removed the unfinished
   browser-triggered email draft; the form still posts directly to Supabase.

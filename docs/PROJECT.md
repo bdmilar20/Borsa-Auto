@@ -94,6 +94,9 @@ Shared client: `src/integrations/supabase/client.ts`.
   HTTP response and dispatches one pending notification to the landing page's Vercel function.
   Provider/network outages retry with exponential backoff up to 10 attempts. Retries stop
   before Resend's 24-hour idempotency window; failed rows are retained for inspection.
+- Live since October 9, 2026: domain verified, production endpoint deployed, job active.
+  A browser submission delivered successfully to the owner's Gmail, confirmed by the owner;
+  the labeled test entry was removed afterward.
 - `api/waitlist-notification.ts` sends all form answers to `bdmilar05@gmail.com` through Resend,
   from `Borsa Auto <notifications@borsaauto.com>`. Reply points to the submitter's email.
   This does not send a confirmation email to the submitter.
