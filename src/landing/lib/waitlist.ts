@@ -123,7 +123,7 @@ export const joinWaitlist = async (input: WaitlistSubmission): Promise<WaitlistR
   if (!url || !anonKey) {
     return {
       status: "error",
-      message: "Signups aren't configured right now. Please email us directly.",
+      message: "Signups are temporarily unavailable. Please try again later.",
     };
   }
 
@@ -158,6 +158,7 @@ export const joinWaitlist = async (input: WaitlistSubmission): Promise<WaitlistR
     };
   }
 
+  // Supabase queues the owner's email in the same transaction as this INSERT.
   if (response.ok) return { status: "ok" };
 
   if (response.status === 409) {

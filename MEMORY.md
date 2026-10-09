@@ -10,6 +10,26 @@ once the change is committed.
 
 ---
 
+## 2026-10-06 — Deliver waitlist responses by email
+
+- Connected the existing free Resend resource `borsa-waitlist-notifications` only to the
+  landing project's Production environment. Recipient is `bdmilar05@gmail.com`; sender is
+  `notifications@borsaauto.com`. Added Resend's DKIM, SPF and return-path MX records at Hostinger.
+- New waitlist INSERTs atomically create a private notification outbox entry. A Supabase
+  job sends one queued email per minute, with bounded retries and Resend idempotency keys.
+  The job remains disabled until deployment and email verification finish.
+- `/api/waitlist-notification` validates timestamped HMAC signatures from Supabase and emails
+  all answers as plain text. Secrets live in Vercel and Supabase Vault. Removed the unfinished
+  browser-triggered email draft; the form still posts directly to Supabase.
+- Supabase's managed pg_net table privileges cannot be changed by postgres here (GRANT/REVOKE
+  reported success but had no effect). The final worker signs each request instead of putting
+  a reusable credential into pg_net headers. The net schema is not exposed through the REST API.
+- API paths are excluded from the SPA fallback. Both Vercel projects build the route, but only
+  the landing project's Production environment has notification credentials.
+- Verified: nine notification tests, TypeScript (including the API separately), touched-file
+  lint, landing build, four Playwright smoke tests, and rolled-back database trigger/dispatch/
+  receipt checks. Full lint retains existing generated-UI issues (16 errors, 7 warnings).
+
 ## 2026-10-06 — Remove the landing footer contact email
 
 - Removed the Contact column and `hello@borsaauto.com` link from `SiteFooter.tsx`; the remaining

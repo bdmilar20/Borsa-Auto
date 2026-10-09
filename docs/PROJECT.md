@@ -84,6 +84,46 @@ Shared client: `src/integrations/supabase/client.ts`.
 - `auctions`: public SELECT enabled (anon key can read)
 - All other tables: RLS enabled, **no read policies** → anon key silently returns zero rows
 
+### Landing page interest notifications
+
+- Live landing page: `https://www.borsaauto.com`; Vercel project `borsa-auto-landing-page`
+  (`prj_x8b2Cveu8wwY9BNfjUkNQAdF8nEF`). Git pushes to main also deploy the separate dashboard.
+- The form inserts into `public.waitlist`. An AFTER INSERT trigger writes a snapshot to
+  `waitlist_private.notification_outbox`, in the same transaction. Existing rows are not backfilled.
+- Supabase cron job `borsa-waitlist-notifications` runs once a minute. It checks the previous
+  HTTP response and dispatches one pending notification to the landing page's Vercel function.
+  Provider/network outages retry with exponential backoff up to 10 attempts. Retries stop
+  before Resend's 24-hour idempotency window; failed rows are retained for inspection.
+- `api/waitlist-notification.ts` sends all form answers to `bdmilar05@gmail.com` through Resend,
+  from `Borsa Auto <notifications@borsaauto.com>`. Reply points to the submitter's email.
+  This does not send a confirmation email to the submitter.
+- Vercel Production variables: integration-managed `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`,
+  and secret `WAITLIST_WEBHOOK_SECRET`. The matching secret is in Supabase Vault as
+  `waitlist_webhook_secret`. Never put these values in source, client variables, or logs.
+  Requests carry an HMAC of timestamp + exact JSON body; signatures expire after five minutes.
+- Resend free resource: `ir_A5ryjrGmxTd93H9o`, domain ID
+  `361c4089-0edb-4ec4-ab0b-4d7eeefa7998`. DNS is still hosted by Hostinger: TXT
+  `resend._domainkey` is Resend's public DKIM key; TXT `send` is
+  `v=spf1 include:amazonses.com ~all`; MX `send` points to
+  `feedback-smtp.us-east-1.amazonses.com`, priority 10. All three use TTL 300.
+
+To inspect status as an admin (not the browser anon role):
+
+```sql
+select status, count(*) from waitlist_private.notification_outbox group by status;
+select waitlist_id, status, attempts, provider_id, last_error
+from waitlist_private.notification_outbox order by created_at desc limit 20;
+select active from cron.job where jobname = 'borsa-waitlist-notifications';
+```
+
+`sent` means Resend accepted the email; use its provider ID in Resend to confirm `delivered`.
+Before manually retrying a failed row, inspect Resend to avoid duplicate delivery after its
+24-hour idempotency window. A missing Vault secret leaves entries pending. Pause dispatch with
+`cron.alter_job(jobid, active := false)` scoped to this job; new form submissions still save.
+The private queue deliberately has RLS with no public policies. pg_net is managed by Supabase;
+its extension metadata says public, but its objects live in net, not the exposed public schema.
+The migration files here extend an existing hosted database; they are not a complete baseline.
+
 ## Data pipeline
 
 ```
