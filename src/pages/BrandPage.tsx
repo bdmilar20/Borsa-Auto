@@ -67,6 +67,7 @@ const BrandPage = () => {
   const [mode, setMode] = useState<"percent" | "price">("percent");
   const months = monthsIn(range);
 
+  const wide = useIsWide();
   const [showAll, setShowAll] = useState(false);
 
   const decodedMake = decodeURIComponent(make || "");
@@ -157,7 +158,6 @@ const BrandPage = () => {
   const mostTraded = chartCars[0];
   const hasTrend = chartCars.some((c) => c.priceHistory.length >= 2);
 
-  const wide = useIsWide();
   const insightPanel = (
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5">
