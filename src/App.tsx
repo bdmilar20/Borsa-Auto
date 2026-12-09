@@ -22,7 +22,7 @@ const App = () => (
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/brand/:make" element={<BrandPage />} />
-          <Route path="/car/:id" element={<CarDetail />} />
+          <Route path="/car/:make/:model" element={<CarDetail />} />
           <Route path="/garage" element={<Garage />} />
           <Route path="/auctions" element={<LiveAuctions />} />
           <Route path="*" element={<NotFound />} />

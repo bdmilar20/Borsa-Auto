@@ -8,7 +8,10 @@ import Sparkline from "@/components/shared/Sparkline";
 import RangeChips from "@/components/shared/RangeChips";
 import WatchStar from "@/components/shared/WatchStar";
 import { PercentSeriesTooltip, SeriesTooltip } from "@/components/shared/ChartTooltip";
-import { cars, brandMeta, monthLabels60 } from "@/data/mockData";
+import PanelMessage from "@/components/shared/PanelMessage";
+import { brandMeta } from "@/data/mockData";
+import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
+import { alignedChartRows } from "@/lib/marketModel";
 import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
@@ -22,6 +25,18 @@ import {
 } from "@/lib/marketMetrics";
 
 type SortKey = "performance" | "price" | "volume";
+
+/** Lines on the brand chart. Past six, luminance and dash can no longer tell series apart. */
+const MAX_CHART_SERIES = 6;
+/** Model cards before "show all"; Porsche alone has well over a hundred models. */
+const MODEL_PAGE = 24;
+
+const formatMonth = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
 const BrandPage = () => {
   const { make } = useParams();
@@ -39,29 +54,32 @@ const BrandPage = () => {
   const [mode, setMode] = useState<"price" | "indexed">("price");
   const months = monthsIn(range);
 
+  const [showAll, setShowAll] = useState(false);
+
   const decodedMake = decodeURIComponent(make || "");
+  const { data: models = [], isLoading, isError } = useMarketModels();
 
   const brandCars = useMemo(
-    () => cars.filter(c => c.make.toLowerCase() === decodedMake.toLowerCase()),
-    [decodedMake]
+    () => models.filter((c) => c.make.toLowerCase() === decodedMake.toLowerCase()),
+    [models, decodedMake],
   );
+  const displayMake = brandCars[0]?.make;
+  const { data: topSales = [], isLoading: topSalesLoading } = useTopSales(displayMake);
 
+  // Country, founding year and segment only. The editorial insight copy beside
+  // them was written for the mock data and quoted figures it cannot back.
   const meta = brandMeta.find(b => b.make.toLowerCase() === decodedMake.toLowerCase());
 
-  const chartData = useMemo(() => {
-    const labels = windowOf(monthLabels60, months);
-    const series = brandCars.map((c) => {
-      const raw = windowOf(c.priceHistory, months);
-      return mode === "indexed" ? toPercentChange(raw) : raw;
-    });
-    return labels.map((label, i) => {
-      const point: Record<string, string | number> = { label };
-      brandCars.forEach((c, ci) => {
-        point[c.model] = Number((series[ci][i] ?? 0).toFixed(2));
-      });
-      return point;
-    });
-  }, [brandCars, months, mode]);
+  // The most-traded models: the ones whose lines rest on enough sales to mean something.
+  const chartCars = useMemo(
+    () => [...brandCars].sort((a, b) => b.auctionVolume - a.auctionVolume).slice(0, MAX_CHART_SERIES),
+    [brandCars],
+  );
+
+  const chartData = useMemo(
+    () => alignedChartRows(chartCars, months, mode === "indexed" ? toPercentChange : undefined),
+    [chartCars, months, mode],
+  );
 
   // Every figure on the page answers to the range selector, so a model ranked
   // "best performer" over five years is not silently ranked on six months.
@@ -82,47 +100,59 @@ const BrandPage = () => {
         <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
           ← Dashboard
         </Link>
-        <h1 className="font-display text-[30px] leading-tight text-foreground">Brand not found</h1>
+        {isLoading ? (
+          <PanelMessage busy>Loading {decodedMake}…</PanelMessage>
+        ) : isError ? (
+          <PanelMessage>Market data is unavailable right now.</PanelMessage>
+        ) : (
+          <h1 className="font-display text-[30px] leading-tight text-foreground">Brand not found</h1>
+        )}
       </AppLayout>
     );
   }
 
-  const displayMake = brandCars[0].make;
   const modelsTracked = brandCars.length;
+  // A model with a single month of sales has no change to report; averaging in
+  // its 0% would drag the brand figure toward flat.
+  const measurable = brandCars.filter((c) => c.priceHistory.length >= 2);
   const avgChange =
-    brandCars.reduce((s, c) => s + changeOver(c.priceHistory, months), 0) / brandCars.length;
-  const bestPerformer = [...brandCars].sort(
+    measurable.reduce((s, c) => s + changeOver(c.priceHistory, months), 0) /
+    (measurable.length || 1);
+  const bestPerformer = [...measurable].sort(
     (a, b) => changeOver(b.priceHistory, months) - changeOver(a.priceHistory, months),
   )[0];
+  const hasTrend = chartData.length >= 2;
 
   const insightPanel = (
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5">
-        <SectionLabel className="mb-3">BRAND INSIGHT</SectionLabel>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          {meta?.insight || `${displayMake} continues to attract collector interest across multiple model lines.`}
-        </p>
-      </div>
-
-      {meta?.notableSales && (
-        <div className="rounded-xl border border-border bg-card p-5">
-          <SectionLabel className="mb-3">NOTABLE SALES</SectionLabel>
+        <SectionLabel className="mb-3">TOP SALES · LAST 12 MONTHS</SectionLabel>
+        {topSalesLoading ? (
+          <p className="text-xs text-muted-foreground">Loading…</p>
+        ) : topSales.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No {displayMake} sales in the last 12 months.</p>
+        ) : (
           <div className="space-y-3">
-            {meta.notableSales.map((sale, i) => (
-              <div key={i} className="border-b border-border pb-3 last:border-0 last:pb-0">
-                <p className="text-sm text-foreground font-medium">{sale.car}</p>
-                <div className="flex items-center justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">{sale.date}</span>
-                  <span className="text-sm text-foreground tabular-nums font-medium">${sale.price.toLocaleString()}</span>
+            {topSales.map((sale) => (
+              <div key={sale.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
+                {sale.url ? (
+                  <a href={sale.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-foreground hover:text-highlight">
+                    {sale.title ?? `${sale.year ?? ""} ${sale.make} ${sale.model}`}
+                  </a>
+                ) : (
+                  <p className="text-sm font-medium text-foreground">
+                    {sale.title ?? `${sale.year ?? ""} ${sale.make} ${sale.model}`}
+                  </p>
+                )}
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">{formatMonth(sale.soldDate)}</span>
+                  <span className="text-sm font-medium tabular-nums text-foreground">{formatUsd(sale.soldPrice)}</span>
                 </div>
-                <p className={`text-xs mt-0.5 ${sale.vsEstimate.includes("above") ? "text-up" : sale.vsEstimate.includes("below") ? "text-down" : "text-muted-foreground"}`}>
-                  {sale.vsEstimate}
-                </p>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 
@@ -140,24 +170,35 @@ const BrandPage = () => {
           </p>
         )}
         <div className="mt-4 flex items-center gap-6">
-          <span className="text-sm text-muted-foreground">{modelsTracked} models</span>
-          <DeltaBadge value={avgChange} prefix="" className="text-sm" />
-          <span className="text-sm text-muted-foreground">
-            average over {rangeLabel(range)}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            Best: <span className="text-foreground">{bestPerformer.model}</span>{" "}
-            <span className="tabular-nums text-foreground">
-              {changeOver(bestPerformer.priceHistory, months) >= 0 ? "+" : "−"}
-              {Math.abs(changeOver(bestPerformer.priceHistory, months)).toFixed(1)}%
-            </span>
-          </span>
+          <span className="text-sm text-muted-foreground">{modelsTracked} {modelsTracked === 1 ? "model" : "models"}</span>
+          {bestPerformer && (
+            <>
+              <DeltaBadge value={avgChange} prefix="" className="text-sm" />
+              <span className="text-sm text-muted-foreground">
+                average over {rangeLabel(range)}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                Best: <span className="text-foreground">{bestPerformer.model}</span>{" "}
+                <span className="tabular-nums text-foreground">
+                  {changeOver(bestPerformer.priceHistory, months) >= 0 ? "+" : "−"}
+                  {Math.abs(changeOver(bestPerformer.priceHistory, months)).toFixed(1)}%
+                </span>
+              </span>
+            </>
+          )}
         </div>
       </div>
 
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
-          <SectionLabel>BRAND PRICE HISTORY</SectionLabel>
+          <SectionLabel>
+            BRAND PRICE HISTORY
+            {brandCars.length > chartCars.length && (
+              <span className="ml-2 normal-case tracking-normal text-muted-foreground">
+                · {chartCars.length} most-traded models
+              </span>
+            )}
+          </SectionLabel>
           <div className="flex items-center gap-3">
             <div role="group" aria-label="Chart scale" className="flex items-center gap-0.5">
               {(
@@ -186,67 +227,75 @@ const BrandPage = () => {
             <RangeChips value={range} onChange={setRange} label="Brand chart time range" />
           </div>
         </div>
-        <div className="h-[320px] rounded-xl border border-border bg-card p-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-              {/* Axis labels read from the token rather than the hardcoded
-                  `hsl(240, 5%, 47%)` they used to carry — a blue-tinted grey
-                  left over from the pre-monotone palette. */}
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-                interval={Math.max(0, Math.floor(chartData.length / 6))}
-                minTickGap={24}
-              />
-              <YAxis
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-                // `auto` rather than Recharts' default zero baseline: anchoring a
-                // $118k series to $0 wastes half the frame and flattens the shape.
-                domain={["auto", "auto"]}
-                tickFormatter={(v: number) =>
-                  mode === "indexed" ? `${v > 0 ? "+" : ""}${Math.round(v)}%` : formatUsdCompact(v)
-                }
-                width={52}
-              />
-              <Tooltip
-                content={mode === "indexed" ? <PercentSeriesTooltip /> : <SeriesTooltip />}
-                cursor={{ stroke: "hsl(var(--border-hover))" }}
-              />
-              {/* Identity by luminance and dash pattern. These lines were
-                  amber/green/blue/red/purple, which both broke the monotone
-                  palette and made a red line mean "the 944" here and "a loss"
-                  everywhere else in the app. */}
-              {brandCars.map((c, i) => {
-                const style = seriesStyle(i);
-                return (
-                  <Line
-                    key={c.id}
-                    type="monotone"
-                    dataKey={c.model}
-                    name={c.model}
-                    stroke={style.stroke}
-                    strokeDasharray={style.strokeDasharray}
-                    strokeWidth={1.75}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                );
-              })}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-4">
-          {brandCars.map((c, i) => (
-            <div key={c.id} className="flex items-center gap-2 text-xs">
-              <span aria-hidden className="h-[2px] w-4 rounded-full" style={seriesSwatch(i)} />
-              <span className="text-muted-foreground">{c.model}</span>
-            </div>
-          ))}
-        </div>
+        {hasTrend ? (
+          <div className="h-[320px] rounded-xl border border-border bg-card p-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                {/* Axis labels read from the token rather than the hardcoded
+                    `hsl(240, 5%, 47%)` they used to carry — a blue-tinted grey
+                    left over from the pre-monotone palette. */}
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={false}
+                  interval={Math.max(0, Math.floor(chartData.length / 6))}
+                  minTickGap={24}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={false}
+                  // `auto` rather than Recharts' default zero baseline: anchoring a
+                  // $118k series to $0 wastes half the frame and flattens the shape.
+                  domain={["auto", "auto"]}
+                  tickFormatter={(v: number) =>
+                    mode === "indexed" ? `${v > 0 ? "+" : ""}${Math.round(v)}%` : formatUsdCompact(v)
+                  }
+                  width={52}
+                />
+                <Tooltip
+                  content={mode === "indexed" ? <PercentSeriesTooltip /> : <SeriesTooltip />}
+                  cursor={{ stroke: "hsl(var(--border-hover))" }}
+                />
+                {/* Identity by luminance and dash pattern. These lines were
+                    amber/green/blue/red/purple, which both broke the monotone
+                    palette and made a red line mean "the 944" here and "a loss"
+                    everywhere else in the app. */}
+                {chartCars.map((c, i) => {
+                  const style = seriesStyle(i);
+                  return (
+                    <Line
+                      key={c.id}
+                      type="monotone"
+                      dataKey={c.id}
+                      name={c.model}
+                      stroke={style.stroke}
+                      strokeDasharray={style.strokeDasharray}
+                      strokeWidth={1.75}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  );
+                })}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <PanelMessage className="flex h-[320px] items-center justify-center">
+            Only one month of {displayMake} sales so far. A price chart needs at least two.
+          </PanelMessage>
+        )}
+        {hasTrend && (
+          <div className="mt-3 flex flex-wrap gap-4">
+            {chartCars.map((c, i) => (
+              <div key={c.id} className="flex items-center gap-2 text-xs">
+                <span aria-hidden className="h-[2px] w-4 rounded-full" style={seriesSwatch(i)} />
+                <span className="text-muted-foreground">{c.model}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mb-8">
@@ -262,7 +311,7 @@ const BrandPage = () => {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          {sortedCars.map((c) => {
+          {(showAll ? sortedCars : sortedCars.slice(0, MODEL_PAGE)).map((c) => {
             const change = changeFor(c.id, c.priceHistory);
             return (
               <div
@@ -305,6 +354,15 @@ const BrandPage = () => {
             );
           })}
         </div>
+        {!showAll && sortedCars.length > MODEL_PAGE && (
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="mt-4 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            Show all {sortedCars.length} models
+          </button>
+        )}
       </div>
     </AppLayout>
   );

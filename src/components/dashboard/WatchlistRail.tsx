@@ -3,7 +3,8 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import WatchStar from "@/components/shared/WatchStar";
 import Sparkline from "@/components/shared/Sparkline";
-import { cars } from "@/data/mockData";
+import { useMarketModels } from "@/lib/auctionsQueries";
+import type { MarketModel } from "@/lib/marketModel";
 import { useWatchlist } from "@/lib/watchlist";
 import {
   RangeKey,
@@ -26,10 +27,13 @@ const WatchlistRail = ({ range }: { range: RangeKey }) => {
   const navigate = useNavigate();
   const watchlist = useWatchlist();
   const months = monthsIn(range);
+  const { data: models = [] } = useMarketModels();
 
+  // Ids that no longer resolve (models renamed, or pre-live mock ids) drop out
+  // silently rather than rendering as broken rows.
   const tracked = watchlist
-    .map((id) => cars.find((c) => c.id === id))
-    .filter((c): c is (typeof cars)[number] => Boolean(c));
+    .map((id) => models.find((c) => c.id === id))
+    .filter((c): c is MarketModel => Boolean(c));
 
   return (
     <section aria-labelledby="watchlist-heading">

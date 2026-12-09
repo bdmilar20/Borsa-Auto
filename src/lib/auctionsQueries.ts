@@ -1,0 +1,167 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  toMarketModel,
+  type AuctionSale,
+  type MarketModel,
+  type MarketSnapshot,
+  type ModelStatsRow,
+} from "@/lib/marketModel";
+
+/**
+ * Live market data from Supabase.
+ *
+ * Model-level prices come from the `model_price_stats` materialized view (see
+ * `supabase/migrations/20261209024200_model_price_stats.sql`), which aggregates every sold
+ * BaT auction into a 60-month series of rolling three-month medians. Individual
+ * sales come straight from `auctions`. Pages never call Supabase directly; they
+ * use the hooks at the bottom of this file.
+ */
+
+const STATS_COLUMNS =
+  "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median";
+const SALE_COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
+
+/** PostgREST's default `max-rows`; larger reads are paged. */
+const PAGE_SIZE = 1000;
+
+interface SaleRow {
+  id: number;
+  title: string | null;
+  year: number | null;
+  make: string | null;
+  model: string | null;
+  sold_price_usd: number | null;
+  sold_date: string | null;
+  outcome: "sold" | "bid_to" | null;
+  mileage: number | null;
+  url: string | null;
+}
+
+const toSale = (r: SaleRow): AuctionSale | null =>
+  r.sold_price_usd && r.sold_date && r.outcome
+    ? {
+        id: r.id,
+        title: r.title,
+        year: r.year,
+        make: r.make,
+        model: r.model,
+        soldPrice: r.sold_price_usd,
+        soldDate: r.sold_date,
+        outcome: r.outcome,
+        mileage: r.mileage,
+        url: r.url,
+      }
+    : null;
+
+const toSales = (rows: SaleRow[] | null) =>
+  (rows ?? []).map(toSale).filter((s): s is AuctionSale => s !== null);
+
+const isoDaysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+// ---------------------------------------------------------------------------
+// Queries
+// ---------------------------------------------------------------------------
+
+export async function fetchMarketModels(): Promise<MarketModel[]> {
+  const rows: ModelStatsRow[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("model_price_stats")
+      .select(STATS_COLUMNS)
+      .order("slug")
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...((data ?? []) as ModelStatsRow[]));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return rows.map(toMarketModel).filter((m): m is MarketModel => m !== null);
+}
+
+/** Recent results for one model, newest first, sold and reserve-not-met alike. */
+export async function fetchModelSales(slug: string, limit = 50): Promise<AuctionSale[]> {
+  const { data, error } = await supabase
+    .from("auctions")
+    .select(SALE_COLUMNS)
+    .eq("bat_model_slug", slug)
+    .not("sold_price_usd", "is", null)
+    .order("sold_date", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return toSales(data as SaleRow[]);
+}
+
+/** The highest hammer prices for a make over the last year. */
+export async function fetchTopSales(make: string, limit = 3): Promise<AuctionSale[]> {
+  const { data, error } = await supabase
+    .from("auctions")
+    .select(SALE_COLUMNS)
+    .eq("make", make)
+    .eq("outcome", "sold")
+    .gte("sold_date", isoDaysAgo(365))
+    .not("sold_price_usd", "is", null)
+    .order("sold_price_usd", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return toSales(data as SaleRow[]);
+}
+
+export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
+  const since = isoDaysAgo(365);
+  const countOutcome = (outcome: "sold" | "bid_to") =>
+    supabase
+      .from("auctions")
+      .select("id", { count: "exact", head: true })
+      .eq("outcome", outcome)
+      .gte("sold_date", since);
+
+  const [sold, bidTo, top] = await Promise.all([
+    countOutcome("sold"),
+    countOutcome("bid_to"),
+    supabase
+      .from("auctions")
+      .select(SALE_COLUMNS)
+      .eq("outcome", "sold")
+      .gte("sold_date", since)
+      .not("sold_price_usd", "is", null)
+      .order("sold_price_usd", { ascending: false })
+      .limit(1),
+  ]);
+  for (const r of [sold, bidTo, top]) if (r.error) throw r.error;
+
+  return {
+    sales12m: sold.count,
+    bidTo12m: bidTo.count,
+    topSale: toSales(top.data as SaleRow[])[0] ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Hooks
+// ---------------------------------------------------------------------------
+
+/** The view refreshes hourly, so there is nothing to gain from refetching sooner. */
+const STALE_MS = 10 * 60_000;
+
+export const useMarketModels = () =>
+  useQuery({ queryKey: ["market-models"], queryFn: fetchMarketModels, staleTime: STALE_MS });
+
+export const useModelSales = (slug: string | undefined) =>
+  useQuery({
+    queryKey: ["model-sales", slug],
+    queryFn: () => fetchModelSales(slug as string),
+    enabled: Boolean(slug),
+    staleTime: STALE_MS,
+  });
+
+export const useTopSales = (make: string | undefined) =>
+  useQuery({
+    queryKey: ["top-sales", make],
+    queryFn: () => fetchTopSales(make as string),
+    enabled: Boolean(make),
+    staleTime: STALE_MS,
+  });
+
+export const useMarketSnapshot = () =>
+  useQuery({ queryKey: ["market-snapshot"], queryFn: fetchMarketSnapshot, staleTime: STALE_MS });

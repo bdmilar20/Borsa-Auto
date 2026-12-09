@@ -10,6 +10,29 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Dashboard, car and brand pages read live BaT data
+
+- New materialized view `model_price_stats` (migration `20261209024200_model_price_stats.sql`):
+  per-model 60-month rolling 3-month median USD price, refreshed hourly by pg_cron. A plain
+  view took ~1s at 8.5k rows and would time out for anon at 278k. Applied to production as
+  version `20261209024200` (from the parent session; auto-mode blocks `apply_migration` in
+  side sessions). It is **not** `model_market_stats`: that name is an older August taxonomy
+  view keyed on `auctions.model_id`, which the BaT ingest never sets. Leave it alone.
+- Models with only one month of sales (common while the backfill loads) get a "needs two
+  months" message instead of a chart, and are left out of brand averages.
+- `src/lib/marketModel.ts` (types, `fillHistory`, `alignedChartRows`, `quantile`),
+  `src/lib/auctionsQueries.ts` (queries + React Query hooks), `src/lib/marketIndexes.ts`
+  (sales-weighted rebased indexes by region). Pure modules are split from the Supabase client
+  so vitest can import them without env vars.
+- Car route is now `/car/:make/:model` and the id is the BaT slug, so existing
+  `/car/${car.id}` links work unchanged. Old mock ids in localStorage watchlists drop out.
+- Removed fabricated content with no data behind it: chart annotations, sentiment,
+  descriptions, brand insight copy, placeholder index anchors, hardcoded snapshot stats and
+  value band. Cost-of-ownership and value-impact cards stay, labelled illustrative.
+- Movers require 12+ sales in 12 months; indexes need a full 60-month history and 6+ recent
+  sales. Screener renders 50 rows at a time, heat map the top 16 makes, brand chart the top 6.
+- Smoke tests stub `model_price_stats` and Content-Range counts; 2 new page tests.
+
 ## 2026-12-08 — Daily ingest, CI, README
 
 - `scripts/ingest/daily.ts` reads the unfiltered results feed back `--days` (default 3), skips

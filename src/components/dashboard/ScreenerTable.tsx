@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
-import { cars, Car } from "@/data/mockData";
 import Sparkline from "@/components/shared/Sparkline";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
 import WatchStar from "@/components/shared/WatchStar";
 import CompareTray, { MAX_COMPARE } from "@/components/dashboard/CompareTray";
+import PanelMessage from "@/components/shared/PanelMessage";
+import { useMarketModels } from "@/lib/auctionsQueries";
+import type { MarketModel } from "@/lib/marketModel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { cn } from "@/lib/utils";
@@ -47,7 +49,11 @@ const PRICE_BANDS: { key: PriceBand; label: string; test: (v: number) => boolean
   { key: "over100", label: "Over $100k", test: (v) => v > 100_000 },
 ];
 
-const ALL_MAKES = [...new Set(cars.map((c) => c.make))].sort();
+/**
+ * Rows rendered per step. Every row draws a chart, and the full market is a few
+ * thousand models — rendering them all at once locks the page.
+ */
+const PAGE_SIZE = 50;
 
 /** Quiet popover trigger — plain text that darkens when a filter is active. */
 const FilterButton = ({ label, active }: { label: string; active: boolean }) => (
@@ -76,13 +82,16 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
   // visit reads as an empty table rather than as a filter someone set.
   const [query, setQuery] = useState("");
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const { data: models = [], isLoading, isError } = useMarketModels();
+  const allMakes = useMemo(() => [...new Set(models.map((c) => c.make))].sort(), [models]);
 
   const update = (patch: Partial<ScreenerPrefs>) => setPrefs((prev) => ({ ...prev, ...patch }));
 
   // Change over the selected window, computed once per car per range.
   const rows = useMemo(
-    () => cars.map((car) => ({ car, change: changeOver(car.priceHistory, months) })),
-    [months],
+    () => models.map((car) => ({ car, change: changeOver(car.priceHistory, months) })),
+    [models, months],
   );
 
   const filtered = useMemo(() => {
@@ -124,12 +133,14 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
    * chart to its own range and every row looks like the same swoop regardless
    * of whether it moved 1% or 40%.
    *
-   * The bounds come from the rows actually on screen, so filtering down to a
+   * The bounds come from the rows actually rendered, so filtering down to a
    * quiet corner of the market re-scales the column to show its detail.
    */
+  const shown = useMemo(() => sorted.slice(0, visible), [sorted, visible]);
+
   const trendDomain = useMemo(
-    () => sharedDomain(sorted.map(({ car }) => toPercentChange(windowOf(car.priceHistory, months)))),
-    [sorted, months],
+    () => sharedDomain(shown.map(({ car }) => toPercentChange(windowOf(car.priceHistory, months)))),
+    [shown, months],
   );
 
   // "Trending" goes to the three strongest movers in the current view rather
@@ -147,8 +158,8 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
   );
 
   const selectedCars = useMemo(
-    () => compareIds.map((id) => cars.find((c) => c.id === id)).filter(Boolean) as Car[],
-    [compareIds],
+    () => compareIds.map((id) => models.find((c) => c.id === id)).filter(Boolean) as MarketModel[],
+    [compareIds, models],
   );
 
   const toggleCompare = (id: string) =>
@@ -224,9 +235,11 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
       <div className="mb-3 flex items-baseline justify-between">
         <SectionLabel id="screener-heading">MARKET SCREENER</SectionLabel>
         <p className="text-[11px] tabular-nums text-muted-foreground">
-          {sorted.length === cars.length
-            ? `${cars.length} models`
-            : `${sorted.length} of ${cars.length} models`}
+          {isLoading
+            ? ""
+            : sorted.length === models.length
+              ? `${models.length.toLocaleString("en-US")} model${models.length === 1 ? "" : "s"}`
+              : `${sorted.length.toLocaleString("en-US")} of ${models.length.toLocaleString("en-US")} models`}
         </p>
       </div>
 
@@ -255,7 +268,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
             </PopoverTrigger>
             <PopoverContent align="start" className="w-56 border-border bg-popover p-1">
               <div className="max-h-72 overflow-y-auto">
-                {ALL_MAKES.map((make) => {
+                {allMakes.map((make) => {
                   const on = prefs.makes.includes(make);
                   return (
                     <button
@@ -380,7 +393,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
             </tr>
           </thead>
           <tbody>
-            {sorted.map(({ car, change }) => {
+            {shown.map(({ car, change }) => {
               const selected = compareIds.includes(car.id);
               const atCapacity = compareIds.length >= MAX_COMPARE && !selected;
               const label = `${car.make} ${car.model}`;
@@ -473,7 +486,27 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
           </tbody>
         </table>
 
-        {sorted.length === 0 && (
+        {sorted.length > visible && (
+          <div className="border-t border-border px-4 py-3 text-center">
+            <button
+              type="button"
+              onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              Show {Math.min(PAGE_SIZE, sorted.length - visible)} more of{" "}
+              {(sorted.length - visible).toLocaleString("en-US")}
+            </button>
+          </div>
+        )}
+
+        {isLoading && <PanelMessage busy className="m-3">Loading market data…</PanelMessage>}
+        {isError && <PanelMessage className="m-3">Market data is unavailable right now.</PanelMessage>}
+
+        {!isLoading && !isError && models.length === 0 && (
+          <PanelMessage className="m-3">No auction results have been loaded yet.</PanelMessage>
+        )}
+
+        {models.length > 0 && sorted.length === 0 && (
           <div className="px-4 py-12 text-center">
             <p className="text-sm text-foreground">No models match those filters.</p>
             <p className="mt-1 text-xs text-muted-foreground">

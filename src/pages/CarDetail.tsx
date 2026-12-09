@@ -1,13 +1,15 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useMemo, useState } from "react";
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceDot } from "recharts";
+import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
 import RangeChips from "@/components/shared/RangeChips";
-import { cars, monthLabels60, auctionResults, defaultAnnotations } from "@/data/mockData";
-import { Star, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import PanelMessage from "@/components/shared/PanelMessage";
+import { useMarketModels, useModelSales } from "@/lib/auctionsQueries";
+import { quantile, type MarketModel } from "@/lib/marketModel";
+import { Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
 import { hoveredIndex } from "@/lib/chartHover";
 import {
@@ -22,34 +24,47 @@ import {
 
 const tabs = ["PRICE HISTORY", "AUCTION RESULTS", "MARKET ANALYSIS"];
 
-/** Placeholder valuation band. Not derived from anything yet. */
-const VALUE_BAND: [number, number] = [105_000, 138_000];
+/** Sales this far back feed the value band; older prices describe a different market. */
+const BAND_DAYS = 730;
+/** Below this many sales a percentile band is noise. */
+const MIN_BAND_SALES = 5;
 
-/**
- * Sentiment is an opinion, not a measured price change, so it is rendered in
- * neutral type. Colouring "Bullish" green would put an editorial judgement in
- * the same visual language as an actual gain — and once green means "good
- * news", it stops reliably meaning "this went up".
- */
-const SentimentGauge = ({ label, explanation }: { label: string; explanation: string }) => {
-  const Icon = label === "Bullish" ? TrendingUp : label === "Bearish" ? TrendingDown : Minus;
+const formatDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** Resolves `/car/:make/:model` to a model, then renders it once loaded. */
+const CarDetail = () => {
+  const { make, model } = useParams();
+  const id = `${make}/${model}`;
+  const { data: models, isLoading, isError } = useMarketModels();
+  const car = models?.find((c) => c.id === id);
+
+  if (car) return <CarDetailView key={car.id} car={car} models={models} />;
 
   return (
-    <div className="mt-6 rounded-xl border border-border bg-card p-5">
-      <SectionLabel className="mb-3">MARKET SENTIMENT</SectionLabel>
-      <div className="mb-2 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-muted-foreground" />
-        <span className="text-lg font-semibold text-foreground">{label}</span>
-      </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">{explanation}</p>
-    </div>
+    <AppLayout>
+      <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-highlight">
+        ← Back to Screener
+      </Link>
+      {isLoading ? (
+        <PanelMessage busy>Loading model…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage>Market data is unavailable right now.</PanelMessage>
+      ) : (
+        <h1 className="font-display text-[30px] leading-tight text-foreground">Model not found</h1>
+      )}
+    </AppLayout>
   );
 };
 
-const CarDetail = () => {
-  const { id } = useParams();
+const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
   const navigate = useNavigate();
-  const car = cars.find(c => c.id === id) || cars[0];
+  const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   /** Index of the month the pointer is over, or null when it is off the chart. */
@@ -60,9 +75,9 @@ const CarDetail = () => {
 
   const chartData = useMemo(() => {
     const prices = windowOf(car.priceHistory, months);
-    const labels = windowOf(monthLabels60, months);
+    const labels = windowOf(car.monthLabels, months);
     return prices.map((price, i) => ({ price, label: labels[i] }));
-  }, [car.priceHistory, months]);
+  }, [car.priceHistory, car.monthLabels, months]);
 
   /**
    * The header doubles as the chart's readout.
@@ -80,27 +95,49 @@ const CarDetail = () => {
       ? ((chartData[activeIndex].price - baseline) / baseline) * 100
       : changeOver(car.priceHistory, months);
 
-  // Annotations that fall inside the current window.
-  const offset = car.priceHistory.length - chartData.length;
-  const annotations = defaultAnnotations
-    .filter((a) => a.monthIndex >= offset && a.monthIndex < car.priceHistory.length)
-    .map((a) => ({ ...a, rangeIndex: a.monthIndex - offset }));
-
   const positive = headlineChange >= 0;
   // Token-driven: this was `hsl(142, 71%, 45%)` / `hsl(0, 84%, 60%)`, hardcoded
   // hues that no longer matched --up and --down after the palette change.
   const color = positive ? "hsl(var(--up))" : "hsl(var(--down))";
 
-  // Clamped so the marker cannot hang off the rounded ends of the track.
-  const valuePosition = Math.min(
-    97,
-    Math.max(3, ((car.avgPrice - VALUE_BAND[0]) / (VALUE_BAND[1] - VALUE_BAND[0])) * 100),
-  );
+  /**
+   * The value band is the spread of real hammer prices over the last two
+   * years: the middle half of sales is the typical range, the outer tenths are
+   * where a car is a deal or a premium example.
+   */
+  const band = useMemo(() => {
+    const cutoff = new Date(Date.now() - BAND_DAYS * 86_400_000).toISOString().slice(0, 10);
+    const prices = sales
+      .filter((s) => s.outcome === "sold" && s.soldDate >= cutoff)
+      .map((s) => s.soldPrice);
+    if (prices.length < MIN_BAND_SALES) return null;
+    return {
+      count: prices.length,
+      p10: quantile(prices, 0.1),
+      p25: quantile(prices, 0.25),
+      p75: quantile(prices, 0.75),
+      p90: quantile(prices, 0.9),
+    };
+  }, [sales]);
 
-  // Similar cars
-  const similarCars = (car.similarCars || [])
-    .map(sid => cars.find(c => c.id === sid))
-    .filter(Boolean) as typeof cars;
+  // Clamped so the marker cannot hang off the rounded ends of the track.
+  const valuePosition = band
+    ? Math.min(97, Math.max(3, ((car.avgPrice - band.p25) / (band.p75 - band.p25 || 1)) * 100))
+    : 50;
+
+  const peak = Math.max(...car.priceHistory);
+  const change1yr = changeOver(car.priceHistory, 12);
+
+  // No editorial "similar cars" exist in the data, so these are the same
+  // marque's models closest in price that still trade.
+  const similarCars = useMemo(
+    () =>
+      models
+        .filter((c) => c.make === car.make && c.id !== car.id && c.auctionVolume > 0)
+        .sort((a, b) => Math.abs(a.avgPrice - car.avgPrice) - Math.abs(b.avgPrice - car.avgPrice))
+        .slice(0, 3),
+    [models, car],
+  );
 
   const rightPanel = (
     <div className="space-y-6">
@@ -112,33 +149,43 @@ const CarDetail = () => {
       <div className="rounded-xl border border-border bg-card p-5">
         <SectionLabel className="mb-3">ESTIMATED MARKET VALUE</SectionLabel>
 
-        <div className="relative h-1 rounded-full bg-muted" role="presentation">
-          <span
-            className="absolute top-1/2 h-2.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
-            style={{ left: `${valuePosition}%` }}
-          />
-        </div>
-        <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-muted-foreground">
-          <span>{formatUsd(VALUE_BAND[0])}</span>
-          <span>{formatUsd(VALUE_BAND[1])}</span>
-        </div>
+        {band ? (
+          <>
+            <div className="relative h-1 rounded-full bg-muted" role="presentation">
+              <span
+                className="absolute top-1/2 h-2.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
+                style={{ left: `${valuePosition}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-muted-foreground">
+              <span>{formatUsd(band.p25)}</span>
+              <span>{formatUsd(band.p75)}</span>
+            </div>
 
-        <p className="mt-3 text-xs text-muted-foreground">
-          Typical range for a good example. This model averages{" "}
-          <span className="tabular-nums text-foreground">{formatUsd(car.avgPrice)}</span>, or 87% of
-          its peak.
-        </p>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Middle half of {band.count} sales in the last two years. The current median is{" "}
+              <span className="tabular-nums text-foreground">{formatUsd(car.avgPrice)}</span>, or{" "}
+              {Math.round((car.avgPrice / peak) * 100)}% of its five-year high.
+            </p>
 
-        <dl className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Deal below</dt>
-            <dd className="tabular-nums text-foreground">{formatUsd(92_000)}</dd>
-          </div>
-          <div className="flex items-center justify-between">
-            <dt className="text-muted-foreground">Premium above</dt>
-            <dd className="tabular-nums text-foreground">{formatUsd(148_000)}</dd>
-          </div>
-        </dl>
+            <dl className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Deal below</dt>
+                <dd className="tabular-nums text-foreground">{formatUsd(band.p10)}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-muted-foreground">Premium above</dt>
+                <dd className="tabular-nums text-foreground">{formatUsd(band.p90)}</dd>
+              </div>
+            </dl>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {salesLoading
+              ? "Loading recent sales…"
+              : `Fewer than ${MIN_BAND_SALES} sales in the last two years — not enough for a value range.`}
+          </p>
+        )}
       </div>
 
       {/* Cost of Ownership */}
@@ -156,6 +203,7 @@ const CarDetail = () => {
             <span className="text-foreground tabular-nums">$9,500</span>
           </div>
         </div>
+        <p className="mt-3 text-[11px] text-muted-foreground/60">Illustrative. Not yet derived from data.</p>
       </div>
 
       {/* Value Factors */}
@@ -186,6 +234,7 @@ const CarDetail = () => {
             </div>
           ))}
         </div>
+        <p className="mt-3 text-[11px] text-muted-foreground/60">Illustrative. Not yet derived from data.</p>
       </div>
 
       <button className="h-11 w-full rounded-lg bg-highlight text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
@@ -232,7 +281,10 @@ const CarDetail = () => {
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
-          <p className="text-sm text-muted-foreground">{car.yearStart}–{car.yearEnd} · Collector market</p>
+          <p className="text-sm text-muted-foreground">
+            {car.yearStart}–{car.yearEnd} · {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
+            {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
+          </p>
         </div>
         <div className="text-right">
           <p className="hero-number-lg tabular-nums">{formatUsd(headlinePrice)}</p>
@@ -245,62 +297,50 @@ const CarDetail = () => {
         </div>
       </div>
 
-      {/* Chart with annotations */}
-      <div className="relative mb-4 h-[280px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={chartData}
-            margin={{ top: 24, right: 4, bottom: 0, left: 0 }}
-            onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
-            onMouseLeave={() => setHoverIndex(null)}
-          >
-            <defs>
-              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity={0.12} />
-                <stop offset="100%" stopColor={color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="label" hide />
-            {/* Padding the domain keeps the line off the frame's edges without
-                a visible axis. */}
-            <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 8, bottom: 8 }} />
-            {/* No tooltip box: the header above is the readout, so all this
-                needs to draw is the crosshair. */}
-            <Tooltip
-              content={() => null}
-              cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
-              isAnimationActive={false}
-            />
-            <Area
-              type="monotone"
-              dataKey="price"
-              stroke={color}
-              strokeWidth={2}
-              fill="url(#areaGrad)"
-              dot={false}
-              activeDot={{ r: 3.5, fill: color, stroke: "hsl(var(--background))", strokeWidth: 2 }}
-              isAnimationActive={false}
-            />
-            {annotations.map((ann) => (
-              <ReferenceDot
-                key={ann.label}
-                x={chartData[ann.rangeIndex]?.label}
-                y={chartData[ann.rangeIndex]?.price}
-                r={2.5}
-                fill="hsl(var(--muted-foreground))"
-                stroke="none"
-                label={{
-                  value: ann.label,
-                  position: "top",
-                  offset: 10,
-                  fontSize: 10,
-                  fill: "hsl(var(--muted-foreground))",
-                }}
+      {chartData.length < 2 ? (
+        <PanelMessage className="mb-4 flex h-[280px] items-center justify-center">
+          Only one month of sales so far. A price chart needs at least two.
+        </PanelMessage>
+      ) : (
+        <div className="relative mb-4 h-[280px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={chartData}
+              margin={{ top: 24, right: 4, bottom: 0, left: 0 }}
+              onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
+              onMouseLeave={() => setHoverIndex(null)}
+            >
+              <defs>
+                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity={0.12} />
+                  <stop offset="100%" stopColor={color} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="label" hide />
+              {/* Padding the domain keeps the line off the frame's edges without
+                  a visible axis. */}
+              <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 8, bottom: 8 }} />
+              {/* No tooltip box: the header above is the readout, so all this
+                  needs to draw is the crosshair. */}
+              <Tooltip
+                content={() => null}
+                cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
+                isAnimationActive={false}
               />
-            ))}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+              <Area
+                type="monotone"
+                dataKey="price"
+                stroke={color}
+                strokeWidth={2}
+                fill="url(#areaGrad)"
+                dot={false}
+                activeDot={{ r: 3.5, fill: color, stroke: "hsl(var(--background))", strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       <div className="mb-8 flex items-center justify-between">
         <RangeChips value={range} onChange={setRange} label="Price chart time range" />
@@ -328,44 +368,74 @@ const CarDetail = () => {
 
       {activeTab === 0 && (
         <div>
-          {car.description && (
-            <div className="rounded-xl border border-border bg-card p-5">
-              <SectionLabel className="mb-2">WHY THIS CAR?</SectionLabel>
-              <p className="text-sm text-muted-foreground leading-relaxed">{car.description}</p>
-            </div>
-          )}
+          <div className="rounded-xl border border-border bg-card p-5">
+            <SectionLabel className="mb-2">HOW THIS PRICE IS MEASURED</SectionLabel>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Each month is the median hammer price of {car.make} {car.model} sales on Bring a
+              Trailer over that month and the two before it, in US dollars. Auctions that ended
+              below reserve are excluded. A month with no sales carries the last price forward.
+            </p>
+          </div>
         </div>
       )}
 
-      {activeTab === 1 && (
-        <div className="rounded-xl border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                {["Date", "Mileage", "Color", "Condition", "Sale Price", "Notes"].map(h => (
-                  <th key={h} className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {auctionResults.map((r, i) => (
-                <tr key={i} className="border-b border-border hover:bg-surface-hover transition-colors">
-                  <td className="px-4 py-3 text-muted-foreground">{r.date}</td>
-                  <td className="px-4 py-3 text-muted-foreground tabular-nums">{r.mileage}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{r.color}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{r.condition}</td>
-                  <td className="px-4 py-3 text-foreground tabular-nums font-medium">
-                    ${r.price.toLocaleString()}
-                    {r.noReserve && <span className="ml-2 text-[10px] text-up font-medium border border-up/30 rounded px-1 py-0.5">NR</span>}
-                    {r.reserveNotMet && <span className="ml-2 text-[10px] text-down font-medium border border-down/30 rounded px-1 py-0.5">RNM</span>}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{r.notes}</td>
+      {activeTab === 1 &&
+        (salesLoading ? (
+          <PanelMessage busy>Loading auction results…</PanelMessage>
+        ) : salesError ? (
+          <PanelMessage>Auction results are unavailable right now.</PanelMessage>
+        ) : sales.length === 0 ? (
+          <PanelMessage>No auction results for this model yet.</PanelMessage>
+        ) : (
+          <div className="overflow-hidden rounded-xl border border-border">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  {[
+                    ["Date", "left"],
+                    ["Listing", "left"],
+                    ["Result", "left"],
+                    ["Price", "right"],
+                  ].map(([h, align]) => (
+                    <th
+                      key={h}
+                      className={`h-10 px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground ${
+                        align === "right" ? "text-right" : "text-left"
+                      }`}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {sales.map((r) => (
+                  <tr key={r.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover">
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
+                      {formatDate(r.soldDate)}
+                    </td>
+                    <td className="max-w-[360px] truncate px-4 py-3 text-foreground">
+                      {r.url ? (
+                        <a href={r.url} target="_blank" rel="noreferrer" className="hover:text-highlight">
+                          {r.title ?? `${r.year ?? ""} ${car.make} ${car.model}`}
+                        </a>
+                      ) : (
+                        r.title ?? `${r.year ?? ""} ${car.make} ${car.model}`
+                      )}
+                    </td>
+                    {/* Neutral type: a missed reserve is a status, not a price move. */}
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {r.outcome === "sold" ? "Sold" : "Bid to"}
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
+                      {formatUsd(r.soldPrice)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
 
       {activeTab === 2 && (
         <div>
@@ -375,7 +445,7 @@ const CarDetail = () => {
               {/* This was `+{value}%` hardcoded to `text-up`, so a declining car
                   rendered "+−16.5%" in green. */}
               <p className="text-2xl font-semibold">
-                <DeltaBadge value={car.change1yr} showArrow={false} />
+                <DeltaBadge value={change1yr} showArrow={false} />
                 <span className="text-sm font-normal text-muted-foreground"> / yr</span>
               </p>
             </div>
@@ -385,27 +455,26 @@ const CarDetail = () => {
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Buy Signal</SectionLabel>
-              <p className={`text-2xl font-semibold ${car.change1yr > 10 ? 'text-up' : car.change1yr < 0 ? 'text-down' : 'text-highlight'}`}>
-                {car.change1yr > 10 ? 'BUY' : car.change1yr < 0 ? 'HOLD' : 'NEUTRAL'}
+              {/* Neutral type: a signal is an opinion, not a measured change. */}
+              <p className="text-2xl font-semibold text-foreground">
+                {change1yr > 10 ? "BUY" : change1yr < 0 ? "HOLD" : "NEUTRAL"}
               </p>
             </div>
           </div>
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
-            <p>{car.description || `The ${car.make} ${car.model} continues to demonstrate steady appreciation driven by increasing collector interest.`}</p>
-            <p>Market liquidity remains healthy with {car.auctionVolume} auction results tracked in the past 12 months. The current average sits at 87% of the 2024 peak, suggesting the market has consolidated after rapid gains.</p>
+            <p>
+              {car.auctionVolume} sold in the last 12 months, {car.totalSales.toLocaleString("en-US")} in
+              all. The current median of {formatUsd(car.avgPrice)} is{" "}
+              {Math.round((car.avgPrice / peak) * 100)}% of the five-year high of {formatUsd(peak)}.
+            </p>
           </div>
         </div>
-      )}
-
-      {/* Market Sentiment */}
-      {car.sentiment && (
-        <SentimentGauge label={car.sentiment.label} explanation={car.sentiment.explanation} />
       )}
 
       {/* Similar Cars */}
       {similarCars.length > 0 && (
         <div className="mt-8">
-          <SectionLabel className="mb-3">SIMILAR CARS</SectionLabel>
+          <SectionLabel className="mb-3">MORE FROM {car.make.toUpperCase()} AT A SIMILAR PRICE</SectionLabel>
           <div className="grid grid-cols-3 gap-3">
             {similarCars.map(sc => (
               <div

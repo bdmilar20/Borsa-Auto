@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, ArrowRight } from "lucide-react";
-import { cars } from "@/data/mockData";
+import { useMarketModels } from "@/lib/auctionsQueries";
+import { changeOver } from "@/lib/marketMetrics";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 
 const recentSearches = ["Porsche 911 SC", "Toyota Land Cruiser", "Ferrari 308"];
@@ -13,9 +14,6 @@ const popularMapping: Record<string, string> = {
   "JDM icons": "toyota",
   "Italian classics": "ferrari",
 };
-
-// Get unique makes from cars
-const allMakes = [...new Set(cars.map(c => c.make))];
 
 function highlightMatch(text: string, query: string) {
   if (!query) return <>{text}</>;
@@ -37,13 +35,15 @@ const DashboardSearch = () => {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { data: cars = [] } = useMarketModels();
+  const allMakes = useMemo(() => [...new Set(cars.map((c) => c.make))], [cars]);
 
   // Find matching brands
   const matchedBrands = useMemo(() => {
     if (!query.trim()) return [];
     const q = query.toLowerCase();
-    return allMakes.filter(m => m.toLowerCase().includes(q));
-  }, [query]);
+    return allMakes.filter(m => m.toLowerCase().includes(q)).slice(0, 5);
+  }, [query, allMakes]);
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -57,7 +57,7 @@ const DashboardSearch = () => {
       if (!isNaN(yearNum) && yearNum >= c.yearStart && yearNum <= c.yearEnd) return true;
       return false;
     }).slice(0, 8);
-  }, [query]);
+  }, [query, cars]);
 
   const hasQuery = query.trim().length > 0;
   const totalItems = matchedBrands.length + results.length;
@@ -227,7 +227,7 @@ const DashboardSearch = () => {
                     <span className="text-xs text-muted-foreground tabular-nums">
                       ${car.avgPrice.toLocaleString()}
                     </span>
-                    <DeltaBadge value={car.change6mo} className="text-xs" />
+                    <DeltaBadge value={changeOver(car.priceHistory, 6)} className="text-xs" />
                   </div>
                 </button>
               ))}
