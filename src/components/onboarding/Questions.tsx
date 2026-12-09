@@ -188,7 +188,7 @@ export const OwnershipQuestion = ({ answers, onChange, models, editCars = true }
                         aria-label={`Year of ${m ? `${m.make} ${m.model}` : o.slug}`}
                         value={o.year ?? ""}
                         onChange={(e) => setYear(i, e.target.value)}
-                        className="h-8 w-16 border border-border bg-transparent px-2 text-center font-mono text-sm tabular-nums text-foreground focus:border-foreground focus:outline-none"
+                        className="h-10 w-16 border border-border bg-transparent px-2 text-center font-mono text-sm tabular-nums text-foreground focus:border-foreground focus:outline-none"
                       />
                     </label>
                     <button

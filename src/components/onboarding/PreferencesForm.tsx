@@ -72,7 +72,7 @@ const PreferencesForm = () => {
         <button
           type="button"
           onClick={() => navigate("/welcome")}
-          className="inline-flex h-9 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-border-hover"
+          className="inline-flex h-10 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-border-hover"
         >
           Restart onboarding
         </button>

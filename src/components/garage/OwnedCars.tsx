@@ -106,7 +106,7 @@ const OwnedCars = ({ garage, models, loading, defaultRange, onAdd, onEdit, onRem
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex h-9 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground hover:border-border-hover"
+            className="inline-flex h-10 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground hover:border-border-hover"
           >
             Add a car
           </button>

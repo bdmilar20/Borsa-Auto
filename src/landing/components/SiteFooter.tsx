@@ -10,7 +10,7 @@ import {
   METHODOLOGY_URL,
 } from "../config";
 
-const linkClass = "text-muted-foreground transition-colors hover:text-foreground";
+const linkClass = "inline-flex min-h-10 items-center text-muted-foreground md:min-h-0 transition-colors hover:text-foreground";
 
 const Column = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div>

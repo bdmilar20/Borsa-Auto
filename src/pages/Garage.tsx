@@ -65,7 +65,7 @@ const Garage = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-6xl">
+      <div className="max-w-6xl 2xl:max-w-7xl min-[2200px]:max-w-[1600px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-[32px] leading-tight text-foreground">Garage</h1>
@@ -86,7 +86,7 @@ const Garage = () => {
               type="button"
               onClick={() => setTab(t.key)}
               className={cn(
-                "-mb-px border-b-2 pb-3 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                "-mb-px border-b-2 pb-3 max-md:min-h-10 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 tab === t.key ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >

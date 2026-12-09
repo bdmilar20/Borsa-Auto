@@ -20,5 +20,5 @@ export function searchModels(models: MarketModel[], query: string, exclude: stri
       return year != null && m.yearStart > 0 && year >= m.yearStart && year <= (m.yearEnd || m.yearStart);
     });
   });
-  return rankByRelevance(hits).slice(0, MAX_RESULTS);
+  return rankByRelevance(hits, undefined, Date.now(), { includeNonCollector: true }).slice(0, MAX_RESULTS);
 }

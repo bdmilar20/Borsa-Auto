@@ -43,7 +43,7 @@ interface ListView {
 }
 
 const buttonCls =
-  "inline-flex h-9 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-border-hover";
+  "inline-flex h-10 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-border-hover";
 const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
@@ -111,7 +111,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setCreating(false)}
-              className="h-9 w-56 border border-border bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+              className="h-10 w-56 border border-border bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
             />
             <button type="submit" disabled={!newName.trim()} className={`${buttonCls} disabled:opacity-40`}>
               Create
@@ -143,7 +143,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                     value={renameValue}
                     onChange={(e) => setRenameValue(e.target.value)}
                     onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
-                    className="h-9 w-56 border border-border bg-transparent px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
+                    className="h-10 w-56 border border-border bg-transparent px-3 text-sm text-foreground focus:border-foreground focus:outline-none"
                   />
                   <button type="submit" className={buttonCls}>
                     Save

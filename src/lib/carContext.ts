@@ -71,6 +71,7 @@ const SUV_WORDS = [
 const TRUCK_WORDS = [
   "truck", "pickup", "f-?[1-9]\\d\\d", "c-?[123]0", "k-?[123]0", "ranger", "tacoma", "hilux",
   "power wagon", "sierra", "silverado", "el camino", "ram", "dually", "ranchero", "t-?100",
+  "f-series", "c/k", "d-series", "tundra",
 ];
 const EXOTIC_MAKES = ["Ferrari", "Lamborghini", "McLaren", "Pagani", "Bugatti", "Koenigsegg", "Maybach"];
 const EXOTIC_WORDS = [
@@ -138,6 +139,96 @@ export function segmentOf(model: CarLike): Segment {
   // What is left and built before 1975 is simply a classic.
   if (end && end < 1975) return "Classic";
   return "Other";
+}
+
+// ---------------------------------------------------------------------------
+// Collector-car filter
+// ---------------------------------------------------------------------------
+
+/*
+ * The data has no vehicle-type field, and the source (Bring a Trailer) sells
+ * motorcycles, scooters, boats, trailers and ordinary modern work trucks next to
+ * the cars. Left alone, "Honda CR & CRF" (a dirt bike) tops the movers and Harley-
+ * Davidson is the second chip in onboarding. This is the curated answer: a
+ * deny-list of non-car makes, per-make rules where a maker built both cars and
+ * bikes (Honda, Suzuki, Triumph, BMW), and a cut-off for mass-market modern
+ * pickups and vans. When a row is miscategorised, edit these tables.
+ *
+ * It only decides what *defaults* show. Direct URLs and search still reach
+ * everything (see `relevance.ts`).
+ */
+
+/** Makes that sell no cars at all (lower case). */
+const NON_CAR_MAKES = new Set([
+  "harley-davidson", "ducati", "indian", "indian-motorcycles", "kawasaki", "yamaha",
+  "aprilia", "bsa", "bimota", "bultaco", "buell", "confederate", "hodaka", "husqvarna",
+  "ktm", "laverda", "matchless", "montesa", "moto guzzi", "mv agusta", "norton", "polaris",
+  "puch", "ural", "velocette", "vespa", "vincent", "cushman", "fuji", "quadro",
+  "airstream", "chris-craft", "donzi", "john deere", "freightliner",
+].map((m) => m.toLowerCase()));
+
+/** Honda and Suzuki: only the car and kei-vehicle lines count; every other model is a bike or ATV. */
+const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
+  honda: [
+    "accord", "acty", "s2000", "ap1", "ap2", "beat", "city", "civic", "cr-v", "crx", "element",
+    "fit", "insight", "n360", "odyssey", "pickup", "pilot", "prelude", "s600", "z600",
+    "nsx", "ridgeline", "passport", "integra",
+  ],
+  suzuki: ["alto", "cappuccino", "carry", "every", "jimny", "samurai", "x-90", "swift", "sidekick", "vitara", "escudo"],
+};
+
+/** Triumph built the TR/Spitfire/GT6 cars and the Bonneville/Tiger bikes under one name. */
+const TRIUMPH_BIKE_WORDS = [
+  "bonneville", "daytona", "3ta", "5t", "5ta", "motorcycle", "race bikes", "rocket", "scrambler",
+  "speed twin", "speed triple", "sprint", "thunderbird", "tiger", "trident", "trophy",
+  "thruxton", "trail blazer", "x-75",
+];
+
+/** BMW R, K, F, G and S series are bikes ("R100", "R nineT", "K1200 & K1300", "R1250GS"); no BMW car starts so. */
+const BMW_BIKE = /^(r\s?(\d|nine|18)|k\s?\d|[fgs]\s?\d{3,4}(\s?(gs|rr|r|xr))?\b)/i;
+
+/** Farm and heavy-truck models from makes that otherwise sell collector cars. */
+const NON_CAR_MODELS = /(^|[^a-z0-9])(farmall|loadstar|topkick)([^a-z0-9]|$)/i;
+
+/** Vans and fleet vehicles that are not the collectible kind (a Vanagon or Westfalia is). */
+const FLEET_VAN_WORDS = [
+  "sprinter", "transit", "express", "econoline van", "caravan & grand caravan", "ram van",
+  "odyssey minivan", "g-series van", "van",
+];
+
+/** Pickups of this name stay: performance and special-edition trucks collectors do chase. */
+const COLLECTIBLE_TRUCK_WORDS = [
+  "raptor", "lightning", "svt", "srt-?10", "trx", "shelby", "roush", "saleen", "hellcat",
+  "power wagon", "ssr", "syclone", "typhoon",
+];
+
+/**
+ * Pickups whose production run midpoint is this year or later are ordinary work
+ * trucks. Toyota's cut-off is later: the 1990s Tacoma and Hilux are cult classics.
+ */
+const MODERN_TRUCK_FROM = 1990;
+const MODERN_TRUCK_FROM_BY_MAKE: Record<string, number> = { toyota: 2003 };
+
+export function isCollectorCar(model: CarLike): boolean {
+  const make = model.make.toLowerCase();
+  const name = model.model;
+
+  if (NON_CAR_MAKES.has(make)) return false;
+  if (NON_CAR_MODELS.test(name)) return false;
+
+  const carLines = CAR_MODELS_BY_MAKE[make];
+  if (carLines) return hasAny(name, carLines);
+  if (make === "triumph" && hasAny(name, TRIUMPH_BIKE_WORDS)) return false;
+  if (make === "bmw" && BMW_BIKE.test(name.trim())) return false;
+
+  if (hasAny(name, COLLECTIBLE_TRUCK_WORDS)) return true;
+  if (hasAny(name, FLEET_VAN_WORDS)) return false;
+
+  const start = model.yearStart || model.yearEnd || 0;
+  const end = model.yearEnd || model.yearStart || 0;
+  const midpoint = start && end ? (start + end) / 2 : 0;
+  if (midpoint >= (MODERN_TRUCK_FROM_BY_MAKE[make] ?? MODERN_TRUCK_FROM) && segmentOf(model) === "Truck") return false;
+  return true;
 }
 
 // ---------------------------------------------------------------------------

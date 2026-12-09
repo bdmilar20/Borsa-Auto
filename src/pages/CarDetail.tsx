@@ -1,5 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useMemo, useState } from "react";
+import { useIsWide } from "@/hooks/use-wide";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
@@ -85,14 +86,20 @@ const CarStatStrip = ({
     { label: "Median", value: formatUsd(car.avgPrice), note: "rolling 3 months" },
     { label: "Sales · 12 mo", value: car.auctionVolume.toLocaleString("en-US") },
   ];
-  if (stats && stats.count > 0) {
+  if (loading) {
+    // Placeholders for the tiles that need individual sales, so the strip keeps
+    // its shape (and the chart below does not jump) when they arrive.
+    for (const label of ["Volume · 12 mo", "Lowest · 12 mo", "Top · 12 mo", "Most recent"]) {
+      tiles.push({ label, value: "", note: " ", loading: true });
+    }
+  } else if (stats && stats.count > 0) {
     tiles.push(
       { label: "Volume · 12 mo", value: formatUsdCompact(stats.dollarVolume) },
       { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDate(stats.lowest!.soldDate) },
       { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDate(stats.top!.soldDate) },
     );
   }
-  if (stats?.mostRecent) {
+  if (!loading && stats?.mostRecent) {
     tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDate(stats.mostRecent.soldDate) });
   }
   return <StatStrip tiles={tiles} busy={loading} className="mt-5" />;
@@ -178,6 +185,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
     [models, car],
   );
 
+  const wide = useIsWide();
   const rightPanel = (
     <div className="space-y-6">
       {/* Value Estimator */}
@@ -313,7 +321,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   );
 
   return (
-    <AppLayout rightPanel={rightPanel}>
+    <AppLayout rightPanel={wide ? rightPanel : undefined}>
       <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
         <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
         <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
@@ -337,11 +345,11 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         className="mb-3"
         header={(r: ChartReadout) => (
           <div>
-            <div className="flex items-start justify-between gap-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
               <div className="flex min-w-0 items-start gap-4">
                 <MakeMark make={car.make} size="lg" className="mt-1" />
                 <div className="min-w-0">
-                  <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
+                  <h1 className="font-display text-[26px] leading-tight text-foreground sm:text-[32px]">{car.make} {car.model}</h1>
                   <p className="text-sm text-muted-foreground">{describe(car)}</p>
                   <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                     {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
@@ -349,9 +357,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
                   </p>
                 </div>
               </div>
-              <div className="shrink-0 text-right">
+              <div className="shrink-0 sm:text-right">
                 <p className="hero-number-lg tabular-nums">{formatUsd(r.value ?? car.avgPrice)}</p>
-                <div className="flex items-baseline justify-end gap-2">
+                <div className="flex items-baseline gap-2 sm:justify-end">
                   {r.change != null && <DeltaBadge value={r.change} className="text-base" />}
                   <span className="font-mono text-xs text-muted-foreground">{r.date}</span>
                 </div>
@@ -366,6 +374,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
                   {r.marker.variant === "bid" ? "Bid to" : "Sold"} {formatUsd(r.marker.v)} · {formatDate(r.marker.t.slice(0, 10))}
                   {r.marker.label ? ` · ${r.marker.label}` : ""}
                 </span>
+              )}
+              {historyLoading && !r.marker && (
+                <span role="status" className="mr-auto animate-pulse motion-reduce:animate-none">Loading individual sales…</span>
               )}
               {r.volume != null && <span>{r.volume.toLocaleString("en-US")} sales that month</span>}
             </div>
@@ -535,6 +546,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
           </div>
         </div>
       )}
+      {!wide && <div className="mt-8">{rightPanel}</div>}
     </AppLayout>
   );
 };

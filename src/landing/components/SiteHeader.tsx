@@ -25,8 +25,8 @@ const SiteHeader = () => {
       }`}
     >
       <div className="shell flex h-14 items-center justify-between">
-        <div className="flex items-center gap-10">
-          <Link to="/" aria-label="Borsa Auto home" className="flex items-center transition-opacity hover:opacity-80">
+        <div className="flex items-center gap-4 sm:gap-10">
+          <Link to="/" aria-label="Borsa Auto home" className="flex min-h-10 items-center transition-opacity hover:opacity-80">
             <BrandLogo wordmarkClassName="text-[12px]" markClassName="h-[18px]" />
           </Link>
           <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
@@ -38,11 +38,11 @@ const SiteHeader = () => {
           </nav>
         </div>
 
-        <div className="flex items-center gap-5">
-          <a href={LOGIN_URL} className="label-mono whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
+        <div className="flex items-center gap-3 sm:gap-5">
+          <a href={LOGIN_URL} className="label-mono inline-flex min-h-10 items-center whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
             Sign in
           </a>
-          <a href={SIGNUP_URL} className="label-mono whitespace-nowrap bg-foreground px-4 py-2 text-background transition-opacity hover:opacity-90">
+          <a href={SIGNUP_URL} className="label-mono inline-flex min-h-10 items-center whitespace-nowrap bg-foreground px-4 text-background transition-opacity hover:opacity-90">
             Get started
           </a>
         </div>
