@@ -1,17 +1,23 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
+import { ChevronRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
+import MakeMark from "@/components/shared/MakeMark";
+import StatStrip from "@/components/shared/StatStrip";
 import StockChart from "@/components/charts/StockChart";
 import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
 import type { ChartSeries } from "@/components/charts/types";
 import WatchStar from "@/components/shared/WatchStar";
 import PanelMessage from "@/components/shared/PanelMessage";
-import { brandMeta } from "@/data/mockData";
 import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
-import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
+import { countryOf, eraOf, segmentOf } from "@/lib/carContext";
+import { quantile, type MarketModel } from "@/lib/marketModel";
+import { toInterests, usePreferences } from "@/lib/preferences";
+import { rankByRelevance } from "@/lib/relevance";
+import { seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
   changeOver,
@@ -21,13 +27,14 @@ import {
   toPercentChange,
   windowOf,
 } from "@/lib/marketMetrics";
+import { cn } from "@/lib/utils";
 
-type SortKey = "performance" | "price" | "volume";
+type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 
 /** Lines on the brand chart. Past six, luminance and dash can no longer tell series apart. */
 const MAX_CHART_SERIES = 6;
-/** Model cards before "show all"; Porsche alone has well over a hundred models. */
-const MODEL_PAGE = 24;
+/** Rows before "show all"; Porsche alone has well over a hundred models. */
+const MODEL_PAGE = 40;
 
 const formatMonth = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -36,26 +43,34 @@ const formatMonth = (iso: string) =>
     timeZone: "UTC",
   });
 
+const COLUMNS: { key: SortKey; label: string; align: "left" | "right"; hide?: string }[] = [
+  { key: "model", label: "Model", align: "left" },
+  { key: "volume", label: "Sales · 12 mo", align: "right", hide: "hidden md:table-cell" },
+  { key: "price", label: "Median", align: "right" },
+  { key: "change", label: "Change", align: "right" },
+];
+
 const BrandPage = () => {
   const { make } = useParams();
   const navigate = useNavigate();
   const [range, setRange] = useState<RangeKey>("5Y");
-  const [sortKey, setSortKey] = useState<SortKey>("performance");
+  const [sortKey, setSortKey] = useState<SortKey>("relevance");
+  const [sortDesc, setSortDesc] = useState(true);
   /**
-   * Dollars or percent change.
+   * Percent change or dollars.
    *
    * In dollars a $118k 911 and a $39k 944 sit in separate halves of the frame
-   * and neither shape is legible; indexed, they can actually be compared. Both
-   * are the right answer to different questions, so it is a toggle rather than
-   * a decision made on the reader's behalf.
+   * and neither shape is legible; rebased to percent they can be compared, so
+   * that is the default. Dollars answer a different question, hence the toggle.
    */
-  const [mode, setMode] = useState<"price" | "indexed">("price");
+  const [mode, setMode] = useState<"percent" | "price">("percent");
   const months = monthsIn(range);
 
   const [showAll, setShowAll] = useState(false);
 
   const decodedMake = decodeURIComponent(make || "");
   const { data: models = [], isLoading, isError } = useMarketModels();
+  const { preferences } = usePreferences();
 
   const brandCars = useMemo(
     () => models.filter((c) => c.make.toLowerCase() === decodedMake.toLowerCase()),
@@ -64,9 +79,12 @@ const BrandPage = () => {
   const displayMake = brandCars[0]?.make;
   const { data: topSales = [], isLoading: topSalesLoading } = useTopSales(displayMake);
 
-  // Country, founding year and segment only. The editorial insight copy beside
-  // them was written for the mock data and quoted figures it cannot back.
-  const meta = brandMeta.find(b => b.make.toLowerCase() === decodedMake.toLowerCase());
+  // Default order: how liquid and recent each model is, boosted for the makes
+  // and eras this user follows.
+  const ranked = useMemo(
+    () => rankByRelevance(brandCars, toInterests(preferences)),
+    [brandCars, preferences],
+  );
 
   // The most-traded models: the ones whose lines rest on enough sales to mean something.
   const chartCars = useMemo(
@@ -80,17 +98,35 @@ const BrandPage = () => {
   );
 
   // Every figure on the page answers to the range selector, so a model ranked
-  // "best performer" over five years is not silently ranked on six months.
-  const changeFor = (id: string, history: number[]) => changeOver(history, months);
+  // by change over five years is not silently ranked on six months.
+  const changes = useMemo(
+    () => new Map(brandCars.map((c) => [c.id, changeOver(c.priceHistory, months)])),
+    [brandCars, months],
+  );
 
-  const sortedCars = useMemo(() => {
-    const sorted = [...brandCars];
-    if (sortKey === "performance")
-      sorted.sort((a, b) => changeOver(b.priceHistory, months) - changeOver(a.priceHistory, months));
-    else if (sortKey === "price") sorted.sort((a, b) => b.avgPrice - a.avgPrice);
-    else sorted.sort((a, b) => b.auctionVolume - a.auctionVolume);
-    return sorted;
-  }, [brandCars, sortKey, months]);
+  const rows = useMemo(() => {
+    if (sortKey === "relevance") return ranked;
+    const value: Record<Exclude<SortKey, "relevance">, (c: MarketModel) => number | string> = {
+      model: (c) => c.model,
+      price: (c) => c.avgPrice,
+      change: (c) => changes.get(c.id) ?? 0,
+      volume: (c) => c.auctionVolume,
+    };
+    const dir = sortDesc ? -1 : 1;
+    return [...brandCars].sort((a, b) => {
+      const x = value[sortKey](a);
+      const y = value[sortKey](b);
+      return (typeof x === "string" ? x.localeCompare(y as string) : x - (y as number)) * dir;
+    });
+  }, [ranked, brandCars, sortKey, sortDesc, changes]);
+
+  const sortBy = (key: SortKey) => {
+    if (key === sortKey) setSortDesc((d) => !d);
+    else {
+      setSortKey(key);
+      setSortDesc(key !== "model");
+    }
+  };
 
   if (brandCars.length === 0) {
     return (
@@ -109,16 +145,12 @@ const BrandPage = () => {
     );
   }
 
-  const modelsTracked = brandCars.length;
-  // A model with a single month of sales has no change to report; averaging in
-  // its 0% would drag the brand figure toward flat.
-  const measurable = brandCars.filter((c) => c.priceHistory.length >= 2);
-  const avgChange =
-    measurable.reduce((s, c) => s + changeOver(c.priceHistory, months), 0) /
-    (measurable.length || 1);
-  const bestPerformer = [...measurable].sort(
-    (a, b) => changeOver(b.priceHistory, months) - changeOver(a.priceHistory, months),
-  )[0];
+  const country = countryOf(displayMake);
+  const sales12m = brandCars.reduce((s, c) => s + c.auctionVolume, 0);
+  // Models with no sale in the last year carry a stale price; leave them out of the median.
+  const liquid = brandCars.filter((c) => c.auctionVolume > 0);
+  const medianOfMedians = quantile((liquid.length ? liquid : brandCars).map((c) => c.avgPrice), 0.5);
+  const mostTraded = chartCars[0];
   const hasTrend = chartCars.some((c) => c.priceHistory.length >= 2);
 
   const insightPanel = (
@@ -143,8 +175,8 @@ const BrandPage = () => {
                   </p>
                 )}
                 <div className="mt-1 flex items-center justify-between">
-                  <span className="text-xs text-muted-foreground">{formatMonth(sale.soldDate)}</span>
-                  <span className="text-sm font-medium tabular-nums text-foreground">{formatUsd(sale.soldPrice)}</span>
+                  <span className="font-mono text-xs text-muted-foreground">{formatMonth(sale.soldDate)}</span>
+                  <span className="font-mono text-sm font-medium tabular-nums text-foreground">{formatUsd(sale.soldPrice)}</span>
                 </div>
               </div>
             ))}
@@ -156,165 +188,208 @@ const BrandPage = () => {
 
   return (
     <AppLayout rightPanel={insightPanel}>
-      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
-        ← Dashboard
-      </Link>
+      <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+        <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
+        <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+        <span aria-current="page" className="text-foreground">{displayMake}</span>
+      </nav>
 
-      <div className="mb-8">
-        <h1 className="font-display text-[44px] leading-tight text-foreground">{displayMake}</h1>
-        {meta && (
-          <p className="text-sm text-muted-foreground mt-1">
-            {meta.country} · Est. {meta.founded} · {meta.segment}
-          </p>
-        )}
-        <div className="mt-4 flex items-center gap-6">
-          <span className="text-sm text-muted-foreground">{modelsTracked} {modelsTracked === 1 ? "model" : "models"}</span>
-          {bestPerformer && (
-            <>
-              <DeltaBadge value={avgChange} prefix="" className="text-sm" />
-              <span className="text-sm text-muted-foreground">
-                average over {rangeLabel(range)}
-              </span>
-              <span className="text-sm text-muted-foreground">
-                Best: <span className="text-foreground">{bestPerformer.model}</span>{" "}
-                <span className="tabular-nums text-foreground">
-                  {changeOver(bestPerformer.priceHistory, months) >= 0 ? "+" : "−"}
-                  {Math.abs(changeOver(bestPerformer.priceHistory, months)).toFixed(1)}%
-                </span>
-              </span>
-            </>
-          )}
+      <div className="flex items-start gap-4">
+        <MakeMark make={displayMake} size="lg" className="mt-1" />
+        <div>
+          <h1 className="font-display text-[40px] leading-tight text-foreground">{displayMake}</h1>
+          {country && <p className="text-sm text-muted-foreground">{country}</p>}
         </div>
       </div>
 
+      <StatStrip
+        className="mb-8 mt-5"
+        tiles={[
+          { label: "Models tracked", value: brandCars.length.toLocaleString("en-US") },
+          { label: "Sales · 12 mo", value: sales12m.toLocaleString("en-US") },
+          {
+            label: "Median of medians",
+            value: medianOfMedians != null ? formatUsd(medianOfMedians) : "n/a",
+            note: `across ${(liquid.length || brandCars.length).toLocaleString("en-US")} models`,
+          },
+          ...(mostTraded
+            ? [
+                {
+                  label: "Most traded",
+                  value: mostTraded.model,
+                  note: `${mostTraded.auctionVolume.toLocaleString("en-US")} sales`,
+                },
+              ]
+            : []),
+        ]}
+      />
+
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex items-center justify-between">
           <SectionLabel>
-            BRAND PRICE HISTORY
+            {mode === "percent" ? "PRICE CHANGE" : "PRICE HISTORY"}
             {brandCars.length > chartCars.length && (
               <span className="ml-2 normal-case tracking-normal text-muted-foreground">
                 · {chartCars.length} most-traded models
               </span>
             )}
           </SectionLabel>
-          <div className="flex items-center gap-3">
-            <div role="group" aria-label="Chart scale" className="flex items-center gap-0.5">
-              {(
-                [
-                  ["price", "$"],
-                  ["indexed", "%"],
-                ] as ["price" | "indexed", string][]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setMode(key)}
-                  aria-pressed={mode === key}
-                  aria-label={key === "price" ? "Show prices" : "Show percent change"}
-                  className={`w-7 rounded-md py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-                    mode === key
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div role="group" aria-label="Chart scale" className="flex items-center gap-0.5">
+            {(
+              [
+                ["percent", "%"],
+                ["price", "$"],
+              ] as ["percent" | "price", string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setMode(key)}
+                aria-pressed={mode === key}
+                aria-label={key === "price" ? "Show prices" : "Show percent change"}
+                className={`w-7 rounded-md py-1 font-mono text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+                  mode === key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
         {hasTrend ? (
-          <div className="rounded-xl border border-border bg-card p-4">
-            <StockChart
-              series={chartSeries}
-              mode={mode === "indexed" ? "percent" : "price"}
-              format={USD_FORMAT}
-              range={range}
-              onRangeChange={setRange}
-              label={`${displayMake} price history`}
-              height="h-[320px] 2xl:h-[400px] min-[2200px]:h-[460px]"
-            />
-          </div>
+          <StockChart
+            series={chartSeries}
+            mode={mode}
+            format={USD_FORMAT}
+            range={range}
+            onRangeChange={setRange}
+            label={`${displayMake} price history`}
+            height="h-[320px] 2xl:h-[400px] min-[2200px]:h-[460px]"
+          />
         ) : (
-          <PanelMessage className="flex h-[320px] items-center 2xl:h-[400px] min-[2200px]:h-[460px] justify-center">
+          <PanelMessage className="flex h-[320px] items-center justify-center 2xl:h-[400px] min-[2200px]:h-[460px]">
             Only one month of {displayMake} sales so far. A price chart needs at least two.
           </PanelMessage>
         )}
         {hasTrend && (
-          <div className="mt-3 flex flex-wrap gap-4">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
             {chartCars.map((c, i) => (
-              <div key={c.id} className="flex items-center gap-2 text-xs">
+              <Link
+                key={c.id}
+                to={`/car/${c.id}`}
+                className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+              >
                 <span aria-hidden className="h-[2px] w-4 rounded-full" style={seriesSwatch(i)} />
-                <span className="text-muted-foreground">{c.model}</span>
-              </div>
+                {c.model}
+              </Link>
             ))}
           </div>
         )}
       </div>
 
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-3 flex items-baseline justify-between">
           <SectionLabel>MODELS</SectionLabel>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <span>Sort by:</span>
-            {(["performance", "price", "volume"] as SortKey[]).map(k => (
-              <button key={k} onClick={() => setSortKey(k)} className={`px-2 py-1 rounded-md capitalize transition-colors ${sortKey === k ? "text-foreground font-medium" : "hover:text-foreground"}`}>
-                {k}
-              </button>
-            ))}
-          </div>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            Change over {rangeLabel(range)}
+            {sortKey === "relevance" && " · ranked by liquidity"}
+          </span>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 min-[1800px]:grid-cols-3 min-[2400px]:grid-cols-4">
-          {(showAll ? sortedCars : sortedCars.slice(0, MODEL_PAGE)).map((c) => {
-            const change = changeFor(c.id, c.priceHistory);
-            return (
-              <div
-                key={c.id}
-                role="link"
-                tabIndex={0}
-                onClick={() => navigate(`/car/${c.id}`)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    navigate(`/car/${c.id}`);
-                  }
-                }}
-                className={`group cursor-pointer rounded-xl border border-l-[3px] border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-                  change >= 0 ? "border-l-up" : "border-l-down"
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-base font-medium text-foreground">{c.model}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {c.yearStart}–{c.yearEnd}
+        <table className="w-full border-t border-border text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              {COLUMNS.map((col) => {
+                const active = sortKey === col.key;
+                return (
+                  <th
+                    key={col.key}
+                    scope="col"
+                    aria-sort={active ? (sortDesc ? "descending" : "ascending") : "none"}
+                    className={cn(
+                      "h-9 px-3 font-mono text-[11px] font-normal uppercase tracking-[0.1em]",
+                      col.align === "right" ? "text-right" : "text-left",
+                      col.hide,
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => sortBy(col.key)}
+                      className={cn(
+                        "uppercase transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                        active ? "text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {col.label}
+                      {active && <span aria-hidden> {sortDesc ? "↓" : "↑"}</span>}
+                    </button>
+                  </th>
+                );
+              })}
+              <th scope="col" className="hidden h-9 w-24 px-3 text-right font-mono text-[11px] font-normal uppercase tracking-[0.1em] text-muted-foreground sm:table-cell">
+                Trend
+              </th>
+              <th scope="col" className="h-9 w-8 px-1">
+                <span className="sr-only">Watch</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {(showAll ? rows : rows.slice(0, MODEL_PAGE)).map((c) => {
+              const change = changes.get(c.id) ?? 0;
+              const era = eraOf(c).label;
+              const segment = segmentOf(c);
+              return (
+                <tr
+                  key={c.id}
+                  onClick={() => navigate(`/car/${c.id}`)}
+                  className="group cursor-pointer border-b border-border transition-colors hover:bg-surface-hover"
+                >
+                  <td className="px-3 py-2">
+                    <Link
+                      to={`/car/${c.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      {c.model}
+                    </Link>
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {[era, segment === "Other" ? "" : segment].filter(Boolean).join(" · ")}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Sparkline
-                      data={toPercentChange(windowOf(c.priceHistory, months))}
-                      positive={change >= 0}
-                    />
-                    <WatchStar carId={c.id} label={`${c.make} ${c.model}`} revealOnHover />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-end justify-between">
-                  <p className="text-[22px] font-semibold tabular-nums text-foreground">
+                  </td>
+                  <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
+                    {c.auctionVolume.toLocaleString("en-US")}
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-foreground">
                     {formatUsd(c.avgPrice)}
-                  </p>
-                  <DeltaBadge value={change} className="text-sm" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {!showAll && sortedCars.length > MODEL_PAGE && (
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono">
+                    <DeltaBadge value={change} className="text-[13px]" />
+                  </td>
+                  <td className="hidden px-3 py-1 sm:table-cell">
+                    <div className="ml-auto w-[72px]">
+                      <Sparkline
+                        data={toPercentChange(windowOf(c.priceHistory, months))}
+                        positive={change >= 0}
+                        width={72}
+                        height={22}
+                      />
+                    </div>
+                  </td>
+                  <td className="px-1 py-2 text-center">
+                    <WatchStar carId={c.id} label={`${c.make} ${c.model}`} revealOnHover />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!showAll && rows.length > MODEL_PAGE && (
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="mt-4 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="mt-4 rounded-md px-2 py-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            Show all {sortedCars.length} models
+            Show all {rows.length} models
           </button>
         )}
       </div>

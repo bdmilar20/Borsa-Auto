@@ -11,9 +11,8 @@ import {
   YAxis,
   usePlotArea,
 } from "recharts";
-import { formatTick } from "@/lib/timeAxis";
-import { CHART_MARGIN, X_AXIS_HEIGHT, Y_AXIS_WIDTH } from "./layout";
-
+import { formatTick, tickAnchor } from "@/lib/timeAxis";
+import { CHART_MARGIN, type ChartLayout } from "./layout";
 
 export interface PlotRect {
   x: number;
@@ -44,8 +43,14 @@ export interface ChartBodyProps {
   baseline: number | null;
   /** Measure-mode span, drawn as a shaded band. */
   selection: [number, number] | null;
+  layout: ChartLayout;
+  /** Resolved plot area; edge x labels align inward so none is clipped. */
+  plot: PlotRect | null;
   onPlot: (rect: PlotRect) => void;
 }
+
+/** Room a centred tick label needs on each side of its tick, in px. */
+const LABEL_HALF = 24;
 
 /** Reports Recharts' resolved plot area so the overlay and pointer maths share it. */
 const PlotBridge = ({ onPlot }: { onPlot: (rect: PlotRect) => void }) => {
@@ -60,8 +65,6 @@ const PlotBridge = ({ onPlot }: { onPlot: (rect: PlotRect) => void }) => {
   }, [x, y, width, height, onPlot]);
   return null;
 };
-
-const AXIS_TICK = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
 
 /**
  * The static drawing: axes, grid, lines. Memoised so a hover (which only moves
@@ -81,8 +84,33 @@ const ChartBody = memo(function ChartBody({
   formatAxis,
   baseline,
   selection,
+  layout,
+  plot,
   onPlot,
 }: ChartBodyProps) {
+  const axisTick = { fontSize: layout.fontSize, fill: "hsl(var(--muted-foreground))" };
+  const renderXTick = (p: {
+    x?: number | string;
+    y?: number | string;
+    payload?: { value: number | string };
+  }) => {
+    const x = Number(p.x ?? 0);
+    // Keep labels inside the plot: left-align one that would spill past the
+    // left edge, right-align one that would spill past the right.
+    const anchor = plot ? tickAnchor(x, plot.x, plot.x + plot.width, LABEL_HALF) : "middle";
+    return (
+      <text
+        x={x}
+        y={Number(p.y ?? 0)}
+        dy="0.71em"
+        textAnchor={anchor}
+        fontSize={layout.fontSize}
+        fill="hsl(var(--muted-foreground))"
+      >
+        {formatTick(Number(p.payload?.value ?? 0), xStep)}
+      </text>
+    );
+  };
   return (
     <ResponsiveContainer width="100%" height="100%">
       {/* accessibilityLayer is off: it puts tabIndex=0 on the svg, which is
@@ -110,12 +138,11 @@ const ChartBody = memo(function ChartBody({
           domain={xDomain}
           ticks={xTicks}
           interval={0}
-          tickFormatter={(t: number) => formatTick(t, xStep)}
-          tick={AXIS_TICK}
+          tick={renderXTick}
           tickLine={false}
           axisLine={false}
-          tickMargin={8}
-          height={X_AXIS_HEIGHT}
+          tickMargin={layout.fontSize > 10 ? 8 : 5}
+          height={layout.xAxisHeight}
           allowDataOverflow
         />
         <YAxis
@@ -125,11 +152,11 @@ const ChartBody = memo(function ChartBody({
           ticks={yTicks}
           interval={0}
           tickFormatter={formatAxis}
-          tick={AXIS_TICK}
+          tick={axisTick}
           tickLine={false}
           axisLine={false}
           tickMargin={6}
-          width={Y_AXIS_WIDTH}
+          width={layout.yAxisWidth}
           allowDataOverflow
         />
         {baseline != null && (

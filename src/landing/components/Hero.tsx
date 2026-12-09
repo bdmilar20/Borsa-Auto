@@ -1,7 +1,13 @@
 import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { BASE_LABEL } from "@/lib/collectorIndex";
 import { DATA_SOURCE_NAME, METHODOLOGY_URL, SIGNUP_URL } from "../config";
-import IndexChart from "./IndexChart";
+import { lazy, Suspense } from "react";
+
+// The chart pulls in Recharts; load it as its own chunk so the headline, copy
+// and CTAs paint first.
+const IndexStockChart = lazy(() => import("@/components/charts/IndexStockChart"));
+
+const Skeleton = () => <div className="h-[440px] animate-pulse bg-muted/40" aria-hidden />;
 
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
@@ -42,14 +48,25 @@ const Hero = () => {
         </div>
 
         {showPanel && (
-          <div className="mt-16 animate-rise-in border border-border bg-surface p-5 sm:p-8 md:mt-20" style={delay(0.3)}>
+          <div
+            className="mt-16 animate-rise-in border border-border bg-surface p-5 sm:p-8 md:mt-20"
+            style={delay(0.3)}
+          >
             {index ? (
-              <IndexChart index={index} height={360} />
+              <Suspense fallback={<Skeleton />}>
+                <IndexStockChart
+                  index={index}
+                  levelTestId="landing-index-level"
+                  rangeOptions={["1Y", "5Y", "All"]}
+                  height="h-[300px] sm:h-[360px]"
+                />
+              </Suspense>
             ) : (
-              <div className="h-[440px] animate-pulse bg-muted/40" aria-hidden />
+              <Skeleton />
             )}
             <p className="mt-5 border-t border-border pt-4 font-mono-num text-[11px] leading-relaxed text-muted-foreground">
-              Source: {DATA_SOURCE_NAME} sold results · hammer price, nominal USD · 100 = {BASE_LABEL}
+              Source: {DATA_SOURCE_NAME} sold results · hammer price, nominal USD · 100 ={" "}
+              {BASE_LABEL}
             </p>
           </div>
         )}

@@ -7,6 +7,7 @@ import {
   monthLabelToIso,
   monthSpan,
   msToIsoMonth,
+  tickAnchor,
   timeTicks,
 } from "./timeAxis";
 
@@ -93,5 +94,14 @@ describe("timeTicks", () => {
     const { ticks, step } = range("2000-01-01", "2026-01-01");
     expect(ticks.length).toBeLessThanOrEqual(8);
     expect(step).toBeGreaterThan(12);
+  });
+});
+
+describe("tickAnchor", () => {
+  it("keeps edge labels inside the plot", () => {
+    expect(tickAnchor(6, 6, 600)).toBe("start");
+    expect(tickAnchor(20, 6, 600)).toBe("start");
+    expect(tickAnchor(300, 6, 600)).toBe("middle");
+    expect(tickAnchor(590, 6, 600)).toBe("end");
   });
 });

@@ -110,3 +110,15 @@ export function timeTicks(
   }
   return { ticks, step: STEPS[at] };
 }
+
+/**
+ * Text anchor for an x-axis label so it stays inside `[left, right]`: a tick
+ * within `half` px of the left edge is left-aligned, of the right edge
+ * right-aligned, anything else centred.
+ */
+export const tickAnchor = (
+  x: number,
+  left: number,
+  right: number,
+  half = 24,
+): "start" | "middle" | "end" => (x - left < half ? "start" : right - x < half ? "end" : "middle");

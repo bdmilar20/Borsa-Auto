@@ -21,3 +21,20 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   }
   return ticks;
 }
+
+/**
+ * Decimal places needed so neighbouring ticks never print the same label:
+ * a step of 1 needs none, 0.5 needs one, 0.25 needs two.
+ */
+export function decimalsForStep(step: number): number {
+  if (!Number.isFinite(step) || step <= 0) return 0;
+  for (let d = 0; d < 6; d++) {
+    const scaled = step * 10 ** d;
+    if (Math.abs(scaled - Math.round(scaled)) < 1e-6) return d;
+  }
+  return 6;
+}
+
+/** Distance between the first two ticks (the step), or 0 for fewer than two. */
+export const tickStep = (ticks: number[]): number =>
+  ticks.length >= 2 ? ticks[1] - ticks[0] : 0;
