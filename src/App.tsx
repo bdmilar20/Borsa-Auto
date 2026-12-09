@@ -8,6 +8,7 @@ import CarDetail from "./pages/CarDetail";
 import BrandPage from "./pages/BrandPage";
 import Garage from "./pages/Garage";
 import LiveAuctions from "./pages/LiveAuctions";
+import Methodology from "./pages/Methodology";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/car/:make/:model" element={<CarDetail />} />
           <Route path="/garage" element={<Garage />} />
           <Route path="/auctions" element={<LiveAuctions />} />
+          <Route path="/methodology" element={<Methodology />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

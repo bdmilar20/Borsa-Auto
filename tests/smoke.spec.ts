@@ -48,6 +48,19 @@ const stubModelRow = {
   ),
 };
 
+// Three months of the headline index; the last is the current, provisional month.
+const indexMonth = (back: number) => {
+  const d = new Date();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - back);
+  return d.toISOString().slice(0, 10);
+};
+const stubIndexRows = [
+  { month_start: indexMonth(2), level: "100.00", constituents: 12, window_sales: 140, max_weight_share: "0.1", published: true, provisional: false },
+  { month_start: indexMonth(1), level: "104.00", constituents: 14, window_sales: 150, max_weight_share: "0.1", published: true, provisional: false },
+  { month_start: indexMonth(0), level: "110.50", constituents: 11, window_sales: 90, max_weight_share: "0.1", published: true, provisional: true },
+];
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -74,6 +87,7 @@ async function stubSupabase(page: Page) {
   };
   await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
   await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
+  await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -100,6 +114,20 @@ test("dashboard renders live model data (stubbed)", async ({ page }) => {
   // $89,500 is the last stubbed median, the model's headline price.
   await expect(screener.getByRole("link", { name: "Porsche 911 SC, $89,500" })).toBeVisible();
   await expect(screener.getByText("1 model", { exact: true })).toBeVisible();
+});
+
+test("dashboard hero shows the headline index (stubbed)", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("headline-index-level")).toHaveText("110.50");
+  await expect(page.getByText("11 models priced from 90 sales", { exact: false })).toBeVisible();
+});
+
+test("methodology page renders with the latest reading (stubbed)", async ({ page }) => {
+  await page.goto("/methodology");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Borsa Collector Car Index" })
+  ).toBeVisible();
+  await expect(page.getByText("is 110.50, computed from 11 models", { exact: false })).toBeVisible();
 });
 
 test("car page renders a model's live price and results (stubbed)", async ({ page }) => {
