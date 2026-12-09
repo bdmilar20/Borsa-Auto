@@ -98,7 +98,9 @@ once the change is committed.
   The `listings-filter` POST route only serves completed auctions (`sort` has a short allowlist;
   `per_page` must be large, 3 returns HTTP 400). The Old Cars Data MCP also has live data but
   caps the free tier at 20 rows and is a desktop connector, not something Vercel can call.
-- `.env.local` now has `VITE_DEV_AUTH_BYPASS=1` so the dashboard renders signed-out locally.
+- To review the dashboard locally without signing in, add `VITE_DEV_AUTH_BYPASS=1` to the
+  gitignored `.env.local` — but **stop that dev server before running Playwright**, which reuses
+  a server already on :8080 and then fails three auth tests. Not left enabled.
 
 ## 2026-12-09 — Per-user tables live; Ford GT back; non-vehicle lots out of prices
 
