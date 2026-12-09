@@ -10,6 +10,14 @@ import {
 import { toCollectorIndex, type CollectorIndex, type CollectorIndexRow } from "@/lib/collectorIndex";
 import { toSegmentIndexes, type SegmentIndex, type SegmentIndexRow } from "@/lib/indexSegments";
 import { toLiveAuctions, type LiveAuctionFeed, type LiveAuctionRow } from "@/lib/liveAuctions";
+import {
+  toModelDrivers,
+  toPriceModelTerms,
+  type ModelDrivers,
+  type ModelDriversRow,
+  type PriceModelTermRow,
+  type PriceModelTerms,
+} from "@/lib/priceModel";
 
 /**
  * Live market data from Supabase.
@@ -181,6 +189,26 @@ export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
   return toLiveAuctions((data ?? []) as LiveAuctionRow[]);
 }
 
+/** The price model's weights: seven rows, refitted daily (see `src/lib/priceModel.ts`). */
+export async function fetchPriceModelTerms(): Promise<PriceModelTerms> {
+  const { data, error } = await supabase.from("price_model_terms").select("term, coef, se, n");
+  if (error) throw error;
+  return toPriceModelTerms((data ?? []) as PriceModelTermRow[]);
+}
+
+/** One model's mileage weight and attribute mix; null when the model has no stock sales. */
+export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | null> {
+  const { data, error } = await supabase
+    .from("model_price_drivers")
+    .select(
+      "slug, n_sales, n_miles, ref_miles, mileage_raw, mileage_elasticity, share_manual, share_one_owner, share_long_owned, share_no_reserve, share_foreign_spec, mean_year",
+    )
+    .eq("slug", slug)
+    .limit(1);
+  if (error) throw error;
+  return toModelDrivers((data?.[0] ?? null) as ModelDriversRow | null);
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -239,4 +267,18 @@ export const useLiveAuctions = () =>
     staleTime: 5 * 60_000,
     refetchInterval: 10 * 60_000,
     refetchOnWindowFocus: true,
+  });
+
+/** The weights are refitted once a day, so an hour is already generous. */
+const MODEL_STALE_MS = 60 * 60_000;
+
+export const usePriceModelTerms = () =>
+  useQuery({ queryKey: ["price-model-terms"], queryFn: fetchPriceModelTerms, staleTime: MODEL_STALE_MS });
+
+export const useModelDrivers = (slug: string | undefined) =>
+  useQuery({
+    queryKey: ["model-drivers", slug],
+    queryFn: () => fetchModelDrivers(slug as string),
+    enabled: Boolean(slug),
+    staleTime: MODEL_STALE_MS,
   });

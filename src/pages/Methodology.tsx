@@ -128,7 +128,7 @@ const LIMITS: [string, string][] = [
   ],
   [
     "Mix shift within a model.",
-    "A BaT model page can span many years, body styles and conditions. If better or worse examples come to market in a given month, the model’s median moves without any change in value. Mileage, condition and specification are not controlled for.",
+    "A BaT model page can span many years, body styles and conditions. If better or worse examples come to market in a given month, the model’s median moves without any change in value. The price model measures how much mileage, gearbox and model year move prices, but the index itself does not adjust for them, and condition is not in the data at all.",
   ],
   [
     "Smoothing and lag.",
@@ -151,6 +151,7 @@ const TOC = [
   { id: "construction", title: "Construction" },
   { id: "parameters", title: "Parameters" },
   { id: "repeat-sales", title: "Why not repeat sales" },
+  { id: "price-model", title: "Price model" },
   { id: "limitations", title: "Known limitations" },
   { id: "source", title: "Source" },
 ];
@@ -275,6 +276,15 @@ const Methodology = () => {
                 sells motorcycles, boats and ATVs, which are not collector cars. Both are excluded,
                 so the index prices cars and nothing else.
               </Para>
+              <Para>
+                Cars that are not stock examples of their model are excluded too: replicas and
+                tributes, projects and non-runners, modified cars (restomods, &ldquo;-Style&rdquo;
+                builds, conversions, street rods and engine swaps) and race cars. They are real
+                sales, but of a different car than the model page describes. A Ferrari F430
+                converted to a gated manual sells far above a stock one, and counting those would
+                read as the F430 appreciating. About one sale in ten is excluded this way. Model
+                prices on the dashboard and car pages use the same set.
+              </Para>
             </Section>
 
             <Section id="construction" title="Construction">
@@ -317,6 +327,48 @@ const Methodology = () => {
               </Para>
             </Section>
 
+            <Section id="price-model" title="Price model">
+              <Para>
+                Each car page carries a price model: how much each attribute BaT records moves a
+                sale&rsquo;s price, and an estimate for one specific car. It is a hedonic
+                regression, the standard way to price goods that differ car by car, fitted on every
+                stock sale.
+              </Para>
+              <Formula>
+                {"ln pᵢ = α(model, sale year) + Σ βₖ · xᵢₖ + γ(model) · ln milesᵢ + εᵢ"}
+              </Formula>
+              <Para>
+                <Strong>Like with like.</Strong> The α term gives every model and sale year its own
+                price level, so each weight compares a car only with others of the same model sold
+                the same year: a manual 993 against automatic 993s, never against a Ferrari.
+              </Para>
+              <DefTable
+                rows={[
+                  ["Manual gearbox", "Title names an N-speed manual"],
+                  ["No reserve", "Auction ran without a reserve"],
+                  ["One owner", "1-Owner, Original-Owner, Single-Family-Owned"],
+                  ["Long-term ownership", "N-Years-Owned in the title"],
+                  ["Euro, JDM or RHD spec", "Market or right-hand-drive spec in the title"],
+                  ["Model year", "Per year, within the model"],
+                  ["Mileage", "Per model, from the odometer stated at sale"],
+                ]}
+              />
+              <Para>
+                <Strong>Mileage, per model.</Strong> Across all cars, doubling the miles goes with
+                about 12% less money, but a low-mile Porsche 993 commands more of a premium than a
+                low-mile pickup. Each model with enough odometer readings gets its own weight, pulled
+                toward the all-cars figure in proportion to how noisy it is, so a model with a
+                handful of readings borrows strength rather than quoting noise.
+              </Para>
+              <Para>
+                <Strong>Associations, not causes.</Strong> No reserve goes with prices about a
+                quarter lower because sellers keep a reserve on their best cars, not because
+                dropping it costs that much. Long-owned cars sell lower because they are more often
+                unrestored. Condition, colour and title status are not in BaT&rsquo;s results feed
+                and are not weighed; unsold cars are not in the data. Weights are refitted daily.
+              </Para>
+            </Section>
+
             <Section id="limitations" title="Known limitations">
               <ul className="space-y-3">
                 {LIMITS.map(([lead, body]) => (
@@ -329,13 +381,19 @@ const Methodology = () => {
 
             <Section id="source" title="Source">
               <Para>
-                The index is computed in Postgres as the materialized view{" "}
-                <code className="font-mono text-[13px] text-foreground">collector_car_index</code>, defined in{" "}
+                The index is computed in Postgres as the{" "}
+                <code className="font-mono text-[13px] text-foreground">Market</code> segment of the
+                materialized view{" "}
+                <code className="font-mono text-[13px] text-foreground">collector_index_segments</code>, defined in{" "}
                 <code className="break-all font-mono text-[13px] text-foreground">
-                  supabase/migrations/20261209030157_collector_car_index.sql
+                  supabase/migrations/20261209150000_index_segments.sql
                 </code>
-                , and refreshed hourly. The dashboard reads that series directly; it does no index
-                arithmetic of its own.
+                , and refreshed hourly. The stock-only filter and the price model live in{" "}
+                <code className="break-all font-mono text-[13px] text-foreground">
+                  supabase/migrations/20261209170000_price_model.sql
+                </code>
+                . The dashboard reads those results directly; it does no index or model arithmetic
+                of its own.
               </Para>
               <Link to="/dashboard" className="label-mono inline-flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
                 ← Back to dashboard

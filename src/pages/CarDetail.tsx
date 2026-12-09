@@ -11,6 +11,7 @@ import type { ChartReadout } from "@/components/charts/types";
 import PanelMessage from "@/components/shared/PanelMessage";
 import MakeMark from "@/components/shared/MakeMark";
 import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
+import PriceModelPanel from "@/components/car/PriceModelPanel";
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
@@ -235,6 +236,13 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         )}
       </div>
 
+      <PriceModelPanel
+        slug={car.id}
+        median={car.avgPrice}
+        yearMin={car.yearStart}
+        yearMax={car.yearEnd}
+      />
+
       <button className="h-11 w-full rounded-lg bg-highlight text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
         Add to My Garage
       </button>
@@ -259,10 +267,11 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         Set Price Alert
       </button>
 
-      {/* Not derived from data yet, so it stays out of the way and collapsed. */}
+      {/* Not derived from data yet, so it stays out of the way and collapsed. The value
+          factors that used to sit here were invented; the price model above replaced them. */}
       <details className="group rounded-md border border-border px-4 py-3 text-xs text-muted-foreground open:pb-4">
         <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] marker:hidden hover:text-foreground [&::-webkit-details-marker]:hidden">
-          Illustrative: ownership cost, value factors
+          Illustrative: ownership cost
           <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" strokeWidth={1.5} />
         </summary>
         <div className="mt-4 space-y-5">
@@ -280,37 +289,6 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
             <span className="text-foreground">Total</span>
             <span className="text-foreground tabular-nums">$9,500</span>
           </div>
-        </div>
-        <p className="mt-3 text-[11px] text-muted-foreground/70">Illustrative. Not yet derived from data.</p>
-      </div>
-
-      {/* Value Factors */}
-      <div className="border-t border-border pt-4">
-        <SectionLabel className="mb-3">Value impact</SectionLabel>
-        <div className="space-y-2.5">
-          {[
-            { label: "Matching numbers", value: 18, positive: true },
-            { label: "Original engine", value: 14, positive: true },
-            { label: "Full history docs", value: 9, positive: true },
-            { label: "Repaint", value: 12, positive: false },
-            { label: "Modifications", value: 15, positive: false },
-            { label: "High mileage", value: 8, positive: false },
-          ].map((f) => (
-            <div key={f.label} className="space-y-1">
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">{f.label}</span>
-                <span className={f.positive ? "text-muted-foreground" : "text-muted-foreground"}>
-                  {f.positive ? "+" : "–"}{f.value}%
-                </span>
-              </div>
-              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${f.positive ? 'bg-muted-foreground/50' : 'bg-muted-foreground/30'}`}
-                  style={{ width: `${f.value * 3}%` }}
-                />
-              </div>
-            </div>
-          ))}
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground/70">Illustrative. Not yet derived from data.</p>
       </div>
@@ -410,7 +388,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
             <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
               Each month is the median hammer price of {car.make} {car.model} sales on Bring a
               Trailer over that month and the two before it, in US dollars. Auctions that ended
-              below reserve are excluded. A month with no sales carries the last price forward.
+              below reserve are excluded, and so are cars that are not stock: replicas, projects,
+              modified or engine-swapped cars and race cars. A month with no sales carries the last
+              price forward.
             </p>
           </div>
         </div>
