@@ -328,6 +328,10 @@ test.describe("signed in", () => {
       page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
     ).toBeVisible();
     await expect(page.getByText("$89,500").first()).toBeVisible();
+    // Stat strip, sale legend and breadcrumb come from the same stubbed rows.
+    await expect(page.getByText("Sales · 12 mo")).toBeVisible();
+    await expect(page.getByText("Individual sale")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
     await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
     await expect(
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
@@ -342,7 +346,9 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /porsche/i }),
     ).toBeVisible();
-    await expect(page.getByText("1 model", { exact: true })).toBeVisible();
+    // The stat strip leads with the tracked-model count.
+    await expect(page.getByText("Models tracked")).toBeVisible();
+    await expect(page.getByRole("link", { name: "911 SC", exact: true }).first()).toBeVisible();
     await expect(
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
     ).toBeVisible();
