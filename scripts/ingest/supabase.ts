@@ -1,20 +1,20 @@
-// Minimal PostgREST writer. Ingest runs outside the browser with the
-// service-role key, so it bypasses RLS; never ship that key to the client.
+// Minimal PostgREST writer. Ingest runs outside the browser with a Supabase
+// secret key (sb_secret_...), which bypasses RLS; never ship it to the client.
 
 import type { AuctionRow } from "./bat.ts";
 
 export interface SupabaseTarget {
   url: string;
-  serviceRoleKey: string;
+  secretKey: string;
 }
 
 export function targetFromEnv(env: NodeJS.ProcessEnv = process.env): SupabaseTarget {
   const url = env.SUPABASE_URL ?? env.VITE_SUPABASE_URL;
-  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    throw new Error("Set SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY.");
+  const secretKey = env.SUPABASE_SECRET_KEY;
+  if (!url || !secretKey) {
+    throw new Error("Set SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SECRET_KEY.");
   }
-  return { url, serviceRoleKey };
+  return { url, secretKey };
 }
 
 /**
@@ -33,8 +33,8 @@ export async function upsertAuctions(
   const res = await fetch(`${target.url}/rest/v1/auctions?on_conflict=url`, {
     method: "POST",
     headers: {
-      apikey: target.serviceRoleKey,
-      Authorization: `Bearer ${target.serviceRoleKey}`,
+      // Secret keys are not JWTs, so they go in apikey only, never Authorization.
+      apikey: target.secretKey,
       "Content-Type": "application/json",
       Prefer: `resolution=${onConflict === "ignore" ? "ignore" : "merge"}-duplicates,return=minimal`,
     },

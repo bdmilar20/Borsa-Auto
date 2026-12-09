@@ -10,6 +10,18 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Real typecheck; ingest uses the new secret key
+
+- `npx tsc --noEmit` checked nothing (root tsconfig is references only). New `npm run typecheck`
+  runs `tsc -b`; the Stop hook and AGENTS.md use it. `*.tsbuildinfo` is gitignored.
+- Fixed the 4 errors it surfaced: `windowOf` in `marketMetrics.ts` is now generic (it was
+  called with string month labels), and `tsconfig.app.json` lib is ES2021 for `replaceAll` in
+  the waitlist API, which the app project typechecks through its test.
+- Ingest reads `SUPABASE_SECRET_KEY` (`sb_secret_`, not the legacy service_role JWT, which
+  Supabase retires in early 2027) and sends it only in the `apikey` header. Scripts load
+  `.env` then `.env.local`.
+- Verified: typecheck clean, 22 unit tests, 4/4 Playwright smoke tests, touched-file lint.
+
 ## 2026-12-08 — BaT backfill ingest and shared agent instructions
 
 - New `scripts/ingest/` (Node 26 runs the .ts files directly, no build step): `backfill.ts`
@@ -24,8 +36,6 @@ once the change is committed.
   `raw_payload` and the duplicate `auctions_url_key` index, added model/date indexes.
 - Instructions moved to `AGENTS.md` (read by Codex, Gemini, Cursor, Buzz); `CLAUDE.md` imports
   it and keeps only Claude-specific notes. `.gemini/settings.json` points Gemini CLI at it.
-- `npx tsc --noEmit` checks nothing: root `tsconfig.json` has `files: []` and only references.
-  `npx tsc -b` does check, and currently reports 4 errors in pages. Not fixed yet.
 
 ## 2026-12-08 — Retire the Apify → Make pipeline
 

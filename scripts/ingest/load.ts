@@ -1,6 +1,6 @@
 // Loads a --dry-run NDJSON file into Supabase, 500 rows per request.
 //
-//   node --env-file-if-exists=.env.local scripts/ingest/load.ts [.cache/bat-backfill.ndjson]
+//   node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/load.ts [.cache/bat-backfill.ndjson]
 
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";

@@ -35,5 +35,8 @@ playwright-report/
 # Local env (Supabase URL + anon key)
 .env
 
+# TypeScript build-mode caches
+*.tsbuildinfo
+
 # Ingest checkpoints and dry-run output
 .cache/

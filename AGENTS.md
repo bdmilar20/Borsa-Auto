@@ -22,7 +22,7 @@ it. Terse and factual.
 
 ```bash
 npm run dev    npm run build    npm run lint
-npm test       npx tsc --noEmit        # unit tests are vitest
+npm test       npm run typecheck       # unit tests are vitest; typecheck is tsc -b
 npx playwright test                    # browser smoke tests — hermetic, boots vite itself
 ```
 
@@ -34,8 +34,8 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
   page/component still imports `src/data/mockData.ts`. Replacing mock with live data is the
   active milestone — update this section as pages get wired.
 - `auctions` is filled by `scripts/ingest/` from BaT's results endpoint; see `docs/PROJECT.md`
-  → Data pipeline. Ingest needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` (gitignored);
-  that key bypasses RLS and must never reach client code or a `VITE_` variable.
+  → Data pipeline. Ingest needs `SUPABASE_SECRET_KEY` (an `sb_secret_` key) in `.env.local`
+  (gitignored); it bypasses RLS and must never reach client code or a `VITE_` variable.
 - No `.env` is checked in. Local dev needs `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`
   (see `docs/PROJECT.md`) to show real data; without them live queries fail silently.
 
@@ -45,8 +45,9 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
   (`src/integrations/supabase/client.ts`). Follow the pattern in `src/pages/LiveAuctions.tsx`.
 - RLS gotcha: tables with RLS enabled but no read policy return **zero rows silently** on the
   anon key. Check policies before wiring the frontend to a table.
-- Run `npx tsc --noEmit` and `npm run lint` after a series of edits and show the output.
-  `strict` and `strictNullChecks` are `false`, so tsc catches less than usual. Full-repo lint
+- Run `npm run typecheck` and `npm run lint` after a series of edits and show the output.
+  `strict` and `strictNullChecks` are `false`, so tsc catches less than usual. Plain `tsc --noEmit` checks nothing here (the root
+  tsconfig only holds project references). Full-repo lint
   has pre-existing debt in generated UI; keep the files you touch clean.
 - After changing a page or route, run `npx playwright test` — the smoke tests stub Supabase,
   so they need no `.env` and never touch the real database.

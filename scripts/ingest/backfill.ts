@@ -1,6 +1,6 @@
 // Walks every BaT model page and loads its completed auctions into Supabase.
 //
-//   node --env-file-if-exists=.env.local scripts/ingest/backfill.ts [--dry-run] [--limit-models=N]
+//   node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/backfill.ts [--dry-run] [--limit-models=N]
 //
 // Progress is checkpointed to .cache/bat-backfill.json, so an interrupted run
 // resumes from the next unfinished model. --dry-run writes NDJSON to .cache/
