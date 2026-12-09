@@ -1,20 +1,19 @@
 import { useMemo, useState } from "react";
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
-import RangeChips from "@/components/shared/RangeChips";
-import { PercentSeriesTooltip } from "@/components/shared/ChartTooltip";
-import { alignedChartRows, type MarketModel } from "@/lib/marketModel";
-import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
+import StockChart from "@/components/charts/StockChart";
+import { modelPoints } from "@/components/charts/adapters";
+import type { ChartSeries } from "@/components/charts/types";
+import type { MarketModel } from "@/lib/marketModel";
+import { seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
   changeOver,
   formatUsd,
   monthsIn,
   rangeLabel,
-  toPercentChange,
 } from "@/lib/marketMetrics";
 
 export const MAX_COMPARE = 4;
@@ -40,9 +39,9 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
   const [open, setOpen] = useState(false);
   const months = monthsIn(range);
 
-  const chartData = useMemo(
-    () => alignedChartRows(selected, months, toPercentChange),
-    [selected, months],
+  const chartSeries = useMemo<ChartSeries[]>(
+    () => selected.map((c) => ({ id: c.id, name: `${c.make} ${c.model}`, points: modelPoints(c) })),
+    [selected],
   );
 
   if (selected.length === 0) return null;
@@ -109,55 +108,19 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
             </DialogTitle>
           </DialogHeader>
 
-          <div className="mt-1 flex items-baseline justify-between">
-            <p className="text-xs text-muted-foreground">
-              Indexed to 0% at the start of the window — {rangeLabel(range)}
-            </p>
-            <RangeChips value={range} onChange={onRangeChange} label="Comparison time range" />
-          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Indexed to 0% at the start of the window — {rangeLabel(range)}
+          </p>
 
-          <div className="mt-3 h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              {/* The right margin is for the last x-axis tick, which is centred
-                  on the final point and gets clipped by the frame otherwise. */}
-              <LineChart data={chartData} margin={{ top: 8, right: 28, bottom: 0, left: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={false}
-                  interval={Math.max(0, Math.floor(chartData.length / 6))}
-                  minTickGap={24}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={46}
-                  tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}%`}
-                />
-                {/* The zero line is the whole point of rebasing — it separates
-                    the models that made money from the ones that did not. */}
-                <ReferenceLine y={0} stroke="hsl(var(--border-hover))" strokeWidth={1} />
-                <Tooltip content={<PercentSeriesTooltip />} cursor={{ stroke: "hsl(var(--border-hover))" }} />
-                {selected.map((car, i) => {
-                  const style = seriesStyle(i);
-                  return (
-                    <Line
-                      key={car.id}
-                      type="monotone"
-                      dataKey={car.id}
-                      name={`${car.make} ${car.model}`}
-                      stroke={style.stroke}
-                      strokeDasharray={style.strokeDasharray}
-                      strokeWidth={1.75}
-                      dot={false}
-                      isAnimationActive={false}
-                    />
-                  );
-                })}
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="mt-3">
+            <StockChart
+              series={chartSeries}
+              mode="percent"
+              range={range}
+              onRangeChange={onRangeChange}
+              label="Model comparison"
+              height="h-[300px]"
+            />
           </div>
 
           <div className="mt-5">

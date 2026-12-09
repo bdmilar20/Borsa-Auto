@@ -1,4 +1,4 @@
-import { ChartTooltipProps } from "@/lib/chartTooltip";
+import { ChartTooltipPayloadItem, ChartTooltipProps } from "@/lib/chartTooltip";
 import { formatPct, formatUsd } from "@/lib/marketMetrics";
 
 /**
@@ -40,11 +40,17 @@ const MultiSeries = ({
       <div className="space-y-1">
         {rows.map((entry) => (
           <div key={String(entry.dataKey)} className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="h-[2px] w-3 shrink-0 rounded-full"
-              style={{ backgroundColor: entry.color }}
-            />
+            <svg aria-hidden width="12" height="2" className="shrink-0">
+              <line
+                x1="0"
+                y1="1"
+                x2="12"
+                y2="1"
+                stroke={entry.color}
+                strokeWidth="2"
+                strokeDasharray={entry.dash ? "3 2" : undefined}
+              />
+            </svg>
             <span className="text-foreground">{entry.name}</span>
             <span className="ml-auto tabular-nums text-foreground">
               {typeof entry.value === "number" ? format(entry.value) : "—"}
@@ -72,3 +78,18 @@ export const PercentSeriesTooltip = ({ active, payload, label }: ChartTooltipPro
   if (!active || !payload?.length) return null;
   return <MultiSeries payload={payload} label={label} format={formatPct} sorted />;
 };
+
+/**
+ * The StockChart's multi-series tooltip: rows are handed in directly (the chart
+ * draws its own crosshair, so there is no Recharts payload) and ranked
+ * best-to-worst.
+ */
+export const RankedSeriesTooltip = ({
+  label,
+  rows,
+  format,
+}: {
+  label: string;
+  rows: ChartTooltipPayloadItem[];
+  format: (v: number) => string;
+}) => <MultiSeries payload={rows} label={label} format={format} sorted />;

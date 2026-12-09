@@ -276,6 +276,35 @@ test.describe("signed in", () => {
     ).toBeVisible();
   });
 
+  test("headline chart: crosshair readout, drag-to-zoom, no focus box (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const chart = page.getByTestId("stock-chart").first();
+    await expect(chart).toBeVisible();
+    // Wait for Recharts to lay out the plot before measuring.
+    await expect(chart.locator(".recharts-cartesian-grid")).toBeVisible();
+    const box = await chart.boundingBox();
+    const y = box.y + box.height / 2;
+
+    // Hovering the first month reads that month's level in the header.
+    await page.mouse.move(box.x + 30, y);
+    await expect(page.getByTestId("headline-index-level")).toHaveText("100.00");
+
+    // Press-drag across the plot measures, then zooms on release.
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: "Reset zoom" })).toBeVisible();
+    await page.getByRole("button", { name: "Reset zoom" }).click();
+    await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveCount(0);
+
+    // A mouse click never leaves a focus outline on the chart.
+    await page.mouse.click(box.x + 40, y);
+    const outline = await chart.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).toBe("none");
+  });
+
   test("methodology page renders with the latest reading (stubbed)", async ({
     page,
   }) => {

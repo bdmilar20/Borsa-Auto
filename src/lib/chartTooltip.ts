@@ -9,6 +9,8 @@ export type ChartTooltipPayloadItem = {
   name?: string | number;
   value?: number;
   color?: string;
+  /** Dash pattern of the series' stroke, so the swatch matches the line. */
+  dash?: string;
 };
 
 export type ChartTooltipProps = {

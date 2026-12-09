@@ -1,23 +1,21 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useMemo } from "react";
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
-import RangeChips from "@/components/shared/RangeChips";
+import StockChart from "@/components/charts/StockChart";
+import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
+import type { ChartSeries } from "@/components/charts/types";
 import WatchStar from "@/components/shared/WatchStar";
-import { PercentSeriesTooltip, SeriesTooltip } from "@/components/shared/ChartTooltip";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { brandMeta } from "@/data/mockData";
 import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
-import { alignedChartRows } from "@/lib/marketModel";
 import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
   changeOver,
   formatUsd,
-  formatUsdCompact,
   monthsIn,
   rangeLabel,
   toPercentChange,
@@ -76,9 +74,9 @@ const BrandPage = () => {
     [brandCars],
   );
 
-  const chartData = useMemo(
-    () => alignedChartRows(chartCars, months, mode === "indexed" ? toPercentChange : undefined),
-    [chartCars, months, mode],
+  const chartSeries = useMemo<ChartSeries[]>(
+    () => chartCars.map((c) => ({ id: c.id, name: c.model, points: modelPoints(c) })),
+    [chartCars],
   );
 
   // Every figure on the page answers to the range selector, so a model ranked
@@ -121,7 +119,7 @@ const BrandPage = () => {
   const bestPerformer = [...measurable].sort(
     (a, b) => changeOver(b.priceHistory, months) - changeOver(a.priceHistory, months),
   )[0];
-  const hasTrend = chartData.length >= 2;
+  const hasTrend = chartCars.some((c) => c.priceHistory.length >= 2);
 
   const insightPanel = (
     <div className="space-y-6">
@@ -223,63 +221,19 @@ const BrandPage = () => {
                 </button>
               ))}
             </div>
-            <span aria-hidden className="h-4 w-px bg-border" />
-            <RangeChips value={range} onChange={setRange} label="Brand chart time range" />
           </div>
         </div>
         {hasTrend ? (
-          <div className="h-[320px] rounded-xl border border-border bg-card p-4 2xl:h-[400px] min-[2200px]:h-[460px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-                {/* Axis labels read from the token rather than the hardcoded
-                    `hsl(240, 5%, 47%)` they used to carry — a blue-tinted grey
-                    left over from the pre-monotone palette. */}
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={false}
-                  interval={Math.max(0, Math.floor(chartData.length / 6))}
-                  minTickGap={24}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={false}
-                  // `auto` rather than Recharts' default zero baseline: anchoring a
-                  // $118k series to $0 wastes half the frame and flattens the shape.
-                  domain={["auto", "auto"]}
-                  tickFormatter={(v: number) =>
-                    mode === "indexed" ? `${v > 0 ? "+" : ""}${Math.round(v)}%` : formatUsdCompact(v)
-                  }
-                  width={52}
-                />
-                <Tooltip
-                  content={mode === "indexed" ? <PercentSeriesTooltip /> : <SeriesTooltip />}
-                  cursor={{ stroke: "hsl(var(--border-hover))" }}
-                />
-                {/* Identity by luminance and dash pattern. These lines were
-                    amber/green/blue/red/purple, which both broke the monotone
-                    palette and made a red line mean "the 944" here and "a loss"
-                    everywhere else in the app. */}
-                {chartCars.map((c, i) => {
-                  const style = seriesStyle(i);
-                  return (
-                    <Line
-                      key={c.id}
-                      type="monotone"
-                      dataKey={c.id}
-                      name={c.model}
-                      stroke={style.stroke}
-                      strokeDasharray={style.strokeDasharray}
-                      strokeWidth={1.75}
-                      dot={false}
-                      isAnimationActive={false}
-                    />
-                  );
-                })}
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <StockChart
+              series={chartSeries}
+              mode={mode === "indexed" ? "percent" : "price"}
+              format={USD_FORMAT}
+              range={range}
+              onRangeChange={setRange}
+              label={`${displayMake} price history`}
+              height="h-[320px] 2xl:h-[400px] min-[2200px]:h-[460px]"
+            />
           </div>
         ) : (
           <PanelMessage className="flex h-[320px] items-center 2xl:h-[400px] min-[2200px]:h-[460px] justify-center">

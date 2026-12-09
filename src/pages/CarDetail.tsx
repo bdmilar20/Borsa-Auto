@@ -1,23 +1,22 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useMemo, useState } from "react";
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
-import RangeChips from "@/components/shared/RangeChips";
+import StockChart from "@/components/charts/StockChart";
+import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
+import type { ChartReadout } from "@/components/charts/types";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels, useModelSales } from "@/lib/auctionsQueries";
 import { quantile, type MarketModel } from "@/lib/marketModel";
 import { Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
-import { hoveredIndex } from "@/lib/chartHover";
 import {
   RangeKey,
   changeOver,
   formatUsd,
   monthsIn,
-  rangeLabel,
   toPercentChange,
   windowOf,
 } from "@/lib/marketMetrics";
@@ -67,38 +66,11 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
-  /** Index of the month the pointer is over, or null when it is off the chart. */
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const months = monthsIn(range);
   const watchlist = useWatchlist();
   const watched = watchlist.includes(car.id);
 
-  const chartData = useMemo(() => {
-    const prices = windowOf(car.priceHistory, months);
-    const labels = windowOf(car.monthLabels, months);
-    return prices.map((price, i) => ({ price, label: labels[i] }));
-  }, [car.priceHistory, car.monthLabels, months]);
-
-  /**
-   * The header doubles as the chart's readout.
-   *
-   * Dragging across the line rewrites the price and the change beside it, which
-   * is the one interaction that makes a price chart feel like an instrument
-   * rather than a picture. When the pointer leaves, both fall back to the close
-   * of the window — no empty state, no flicker.
-   */
-  const activeIndex = hoverIndex != null && chartData[hoverIndex] ? hoverIndex : null;
-  const headlinePrice = activeIndex != null ? chartData[activeIndex].price : car.avgPrice;
-  const baseline = chartData[0]?.price ?? car.avgPrice;
-  const headlineChange =
-    activeIndex != null
-      ? ((chartData[activeIndex].price - baseline) / baseline) * 100
-      : changeOver(car.priceHistory, months);
-
-  const positive = headlineChange >= 0;
-  // Token-driven: this was `hsl(142, 71%, 45%)` / `hsl(0, 84%, 60%)`, hardcoded
-  // hues that no longer matched --up and --down after the palette change.
-  const color = positive ? "hsl(var(--up))" : "hsl(var(--down))";
+  const points = useMemo(() => modelPoints(car), [car]);
 
   /**
    * The value band is the spread of real hammer prices over the last two
@@ -277,77 +249,35 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         <span className="text-foreground">{car.model}</span>
       </div>
 
-      {/* Hero row */}
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
-          <p className="text-sm text-muted-foreground">
-            {car.yearStart}–{car.yearEnd} · {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
-            {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="hero-number-lg tabular-nums">{formatUsd(headlinePrice)}</p>
-          <div className="flex items-baseline justify-end gap-2">
-            <DeltaBadge value={headlineChange} className="text-base" />
-            <span className="text-xs text-muted-foreground">
-              {activeIndex != null ? chartData[activeIndex].label : `over ${rangeLabel(range)}`}
-            </span>
+      {/* The chart owns the readout: hovering or dragging rewrites the price and
+          change beside the title, and falls back to the window's close. */}
+      <StockChart
+        points={points}
+        format={USD_FORMAT}
+        range={range}
+        onRangeChange={setRange}
+        label={`${car.make} ${car.model} price history`}
+        height="h-[300px] 2xl:h-[380px] min-[2200px]:h-[440px]"
+        className="mb-8"
+        header={(r: ChartReadout) => (
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
+              <p className="text-sm text-muted-foreground">
+                {car.yearStart}–{car.yearEnd} · {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
+                {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="hero-number-lg tabular-nums">{formatUsd(r.value ?? car.avgPrice)}</p>
+              <div className="flex items-baseline justify-end gap-2">
+                {r.change != null && <DeltaBadge value={r.change} className="text-base" />}
+                <span className="font-mono text-xs text-muted-foreground">{r.date}</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {chartData.length < 2 ? (
-        <PanelMessage className="mb-4 flex h-[280px] items-center justify-center">
-          Only one month of sales so far. A price chart needs at least two.
-        </PanelMessage>
-      ) : (
-        <div className="relative mb-4 h-[280px] 2xl:h-[360px] min-[2200px]:h-[420px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={chartData}
-              margin={{ top: 24, right: 4, bottom: 0, left: 0 }}
-              onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
-              onMouseLeave={() => setHoverIndex(null)}
-            >
-              <defs>
-                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity={0.12} />
-                  <stop offset="100%" stopColor={color} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="label" hide />
-              {/* Padding the domain keeps the line off the frame's edges without
-                  a visible axis. */}
-              <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 8, bottom: 8 }} />
-              {/* No tooltip box: the header above is the readout, so all this
-                  needs to draw is the crosshair. */}
-              <Tooltip
-                content={() => null}
-                cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
-                isAnimationActive={false}
-              />
-              <Area
-                type="monotone"
-                dataKey="price"
-                stroke={color}
-                strokeWidth={2}
-                fill="url(#areaGrad)"
-                dot={false}
-                activeDot={{ r: 3.5, fill: color, stroke: "hsl(var(--background))", strokeWidth: 2 }}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      <div className="mb-8 flex items-center justify-between">
-        <RangeChips value={range} onChange={setRange} label="Price chart time range" />
-        <p className="text-[11px] text-muted-foreground">
-          Hover the chart to read any month
-        </p>
-      </div>
+        )}
+      />
 
       {/* Content tabs */}
       <div className="flex gap-1 border-b border-border mb-6">

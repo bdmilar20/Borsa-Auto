@@ -116,3 +116,30 @@
 .animate-pulse-dot {
   animation: pulse-dot 1.5s ease-in-out infinite;
 }
+
+/* ---------------------------------------------------------------------------
+   Charts: no focus artifact.
+   Recharts' accessibility layer puts tabIndex on the svg, and a mouse click
+   then drew the browser's blue focus box around the whole chart. Mouse focus
+   never draws an outline; keyboard focus (:focus-visible) keeps a subtle ring.
+   StockChart turns the accessibility layer off and owns keyboard focus itself.
+   --------------------------------------------------------------------------- */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-wrapper *:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible),
+.recharts-wrapper svg:focus,
+.recharts-wrapper svg *:focus,
+.stock-chart:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus-visible {
+  outline: 1px solid hsl(var(--ring) / 0.5);
+  outline-offset: 2px;
+}
+
+.stock-chart .recharts-wrapper,
+.stock-chart .recharts-surface {
+  outline: none;
+}
