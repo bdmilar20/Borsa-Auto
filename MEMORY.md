@@ -10,6 +10,32 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Make → model → variant: split BaT's coarse model pages
+
+- BaT model pages lump variants and even different cars together: `lamborghini/aventador` held
+  SV/SVJ/Ultimae plus a misfiled Countach LPI 800-4 and Sián, so one $2.5M Countach was the
+  Aventador's median and nothing was searchable by variant. Aventador base now $387k (was $987k).
+- `model_slug_rules` (534 rules, drafted per make group by Sonnet subagents, reviewed against
+  titles and prices): title regex per BaT page → own model. Variant bar: 3+ sales and median
+  25%+ away from the rest; misfiles move regardless. Sales carry the result in
+  `auctions.model_slug / model_name / model_make` (trigger `trg_auctions_resolve_model`);
+  `apply_model_slug_rules(from_id, to_id)` recomputes — run it in ~40k-id batches, a full pass
+  exceeds the MCP's 2-minute statement timeout.
+- **Every app read keys on `model_slug`, not `bat_model_slug`.** `clean_sales` uses it, so
+  prices, indexes and the price model follow. `model_price_stats.parent_slug` links a variant to
+  its BaT page; car page shows the family (`src/components/car/ModelFamily.tsx`) and a 3-level
+  breadcrumb.
+- `auctions.is_priced` = vehicle lot and stock; the car chart's dots, volume bars and lowest/top
+  tiles read only priced sales. Stock filter now catches "re-creation(s)"/"replicas"/"clones"
+  and no longer drops Jaguar's F-Type Project 7.
+- Search (`src/lib/modelSearch.ts`, shared by palette and garage picker): accent-folded, ignores
+  spaces/hyphens, one typo allowed on letter-only tokens of 4+ ("sion" → Sián). Numbers exact.
+- Price panel toggles need 5+ sales with and without the attribute (was a 2% share).
+- Index after the split: Market 91.75 (457 models), down from 97.14 — mix shift removed, not a
+  bug. Price model refit: manual +10.4%, model year +0.85%/yr.
+- Sián has no page: BaT has never sold one (bid to $2.35M, reserve not met). Model pages need a
+  sold sale.
+
 ## 2026-12-09 — Stock-only prices and a hedonic price model
 
 - Migration `supabase/migrations/20261209170000_price_model.sql` (already applied in production

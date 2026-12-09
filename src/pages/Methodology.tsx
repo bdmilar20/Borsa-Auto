@@ -264,7 +264,10 @@ const Methodology = () => {
             <Section id="data" title="Data">
               <Para>
                 Every completed Bring a Trailer auction, grouped by BaT&rsquo;s own model pages (for
-                example Porsche 911 SC or Acura NSX). Only auctions that sold are used; the price is
+                example Porsche 911 SC or Acura NSX). Where a page lumps together cars that trade as
+                separate markets, its sales are split by title into make, model and variant: the
+                Aventador page becomes Aventador, SV, SVJ and Ultimae, and the Countach LPI 800-4 and
+                Sián filed under it become models of their own. Only auctions that sold are used; the price is
                 the winning bid in US dollars and excludes BaT&rsquo;s buyer&rsquo;s fee. Auctions
                 that ended with the reserve not met are excluded: their final figure is a bid the
                 seller refused, not a price.

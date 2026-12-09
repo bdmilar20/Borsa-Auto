@@ -142,7 +142,7 @@ const PriceModelPanel = ({
   const delta = estimate / median - 1;
   const showMileage = hasOwnMileage(d);
   const showYear = yearMax > yearMin && t.model_year != null && d.meanYear != null;
-  const flagRows = FLAG_TERMS.filter((f) => t[f] && varies(d.shares[f]));
+  const flagRows = FLAG_TERMS.filter((f) => t[f] && varies(d.shares[f], d.nSales));
   const years = showYear ? Array.from({ length: yearMax - yearMin + 1 }, (_, i) => yearMin + i) : [];
 
   return shell(

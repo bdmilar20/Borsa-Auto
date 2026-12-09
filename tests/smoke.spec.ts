@@ -693,6 +693,41 @@ test.describe("signed in", () => {
     await expect(page.getByText("Matching numbers")).toHaveCount(0);
   });
 
+  test("car page links a model and its variants: make, model, variant (stubbed)", async ({
+    page,
+  }) => {
+    // A variant split off the 911 SC page, priced well above it.
+    const variant = {
+      ...stubModelRow,
+      slug: "porsche/911-sc-weissach",
+      model: "911 SC Weissach",
+      sales_total: 6,
+      sales_12m: 3,
+      monthly_median: Array.from({ length: 60 }, () => 150000),
+      parent_slug: "porsche/911-sc",
+    };
+    await page.route("**/rest/v1/model_price_stats**", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({
+            status: 200,
+            headers: { ...corsHeaders, "content-type": "application/json" },
+            body: JSON.stringify([stubModelRow, variant]),
+          }),
+    );
+
+    await page.goto("/car/porsche/911-sc");
+    const family = page.getByRole("navigation", { name: "911 SC variants" });
+    await expect(family.getByRole("link", { name: /^911 SC \$/ })).toHaveAttribute("aria-current", "page");
+    await family.getByRole("link", { name: /911 SC Weissach/ }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Porsche 911 SC Weissach" })).toBeVisible();
+    // The breadcrumb runs through the parent model.
+    await expect(
+      page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "911 SC" }),
+    ).toHaveAttribute("href", "/car/porsche/911-sc");
+  });
+
   test("brand page renders live models and top sales (stubbed)", async ({
     page,
   }) => {

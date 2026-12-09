@@ -8,8 +8,14 @@ import { windowOf } from "@/lib/marketMetrics";
 
 /** One model as every dashboard panel sees it. */
 export interface MarketModel {
-  /** BaT model slug, e.g. `porsche/993`. Also the `/car/:make/:model` route. */
+  /**
+   * Model slug, e.g. `porsche/993`. Also the `/car/:make/:model` route. Usually
+   * BaT's own model page; a variant split from one (`lamborghini/aventador-svj`)
+   * has its own slug and names its page in `parentId`.
+   */
   id: string;
+  /** The model this one is a variant of: make → model → variant. Absent for a model itself. */
+  parentId?: string;
   make: string;
   model: string;
   yearStart: number;
@@ -50,6 +56,8 @@ export interface ModelStatsRow {
   monthly_median: (number | null)[];
   /** Sales behind each rolling median; absent on rows from before the column existed. */
   monthly_count?: number[] | null;
+  /** The BaT page a variant was split from (`lamborghini/aventador` for the SVJ); null for a page itself. */
+  parent_slug?: string | null;
 }
 
 export interface AuctionSale {
@@ -137,6 +145,7 @@ export function toMarketModel(row: ModelStatsRow): MarketModel | null {
   if (priceHistory.length === 0 || !row.make || !row.model) return null;
   return {
     id: row.slug,
+    parentId: row.parent_slug ?? undefined,
     make: row.make,
     model: row.model,
     yearStart: row.year_min ?? 0,
@@ -187,3 +196,7 @@ export function alignedChartRows(
     return row;
   });
 }
+
+/** The model a page belongs under: itself, or the model it is a variant of. */
+export const familyRoot = (car: MarketModel, models: MarketModel[]): MarketModel =>
+  (car.parentId && models.find((m) => m.id === car.parentId)) || car;

@@ -12,11 +12,12 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import MakeMark from "@/components/shared/MakeMark";
 import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
 import PriceModelPanel from "@/components/car/PriceModelPanel";
+import ModelFamily from "@/components/car/ModelFamily";
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
 import { useMarketModels, useModelSales } from "@/lib/auctionsQueries";
-import { quantile, type MarketModel } from "@/lib/marketModel";
+import { familyRoot, quantile, type MarketModel } from "@/lib/marketModel";
 import { ChevronRight, Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
 import {
@@ -187,6 +188,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   );
 
   const wide = useIsWide();
+  // Make → model → variant: a variant's breadcrumb runs through its model.
+  const root = familyRoot(car, models);
+  const parent = root.id === car.id ? null : root;
   const rightPanel = (
     <div className="space-y-6">
       {/* Value Estimator */}
@@ -305,8 +309,16 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
         <Link to={`/brand/${encodeURIComponent(car.make)}`} className="transition-colors hover:text-foreground">{car.make}</Link>
         <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+        {parent && (
+          <>
+            <Link to={`/car/${parent.id}`} className="transition-colors hover:text-foreground">{parent.model}</Link>
+            <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+          </>
+        )}
         <span aria-current="page" className="text-foreground">{car.model}</span>
       </nav>
+
+      <ModelFamily car={car} models={models} />
 
       {/* The chart owns the readout: hovering or dragging rewrites the price and
           change beside the title, and falls back to the window's close. */}

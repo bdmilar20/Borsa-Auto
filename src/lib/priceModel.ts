@@ -146,12 +146,18 @@ export const isSignificant = (t: PriceModelTerm): boolean =>
 export const hasOwnMileage = (d: ModelDrivers): boolean =>
   d.nMiles >= MIN_MILEAGE_SALES && d.mileageRaw != null && d.refMiles != null;
 
+/** Sales needed on each side of an attribute before the panel offers it. */
+export const MIN_ATTRIBUTE_SALES = 5;
+
 /**
- * Whether an attribute varies within the model. A toggle for "manual" on a
- * model that only ever came with a manual gearbox would claim an effect the
- * data cannot show for it.
+ * Whether an attribute really varies within the model: at least
+ * MIN_ATTRIBUTE_SALES sales with it and as many without. A share alone is not
+ * enough: one misfiled manual car on a 50-sale paddle-shift model is 2%, and
+ * would put a gearbox choice on a car that never offered one.
  */
-export const varies = (share: number): boolean => share >= 0.02 && share <= 0.98;
+export const varies = (share: number, nSales: number): boolean =>
+  Math.round(share * nSales) >= MIN_ATTRIBUTE_SALES &&
+  Math.round((1 - share) * nSales) >= MIN_ATTRIBUTE_SALES;
 
 export interface EstimateInputs {
   /** Odometer; omitted means the model's typical mileage. */
