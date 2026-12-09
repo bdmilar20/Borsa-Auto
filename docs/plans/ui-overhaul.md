@@ -5,6 +5,23 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
 
 ## Progress log (newest first — resume from here after any pause)
 
+### Iteration 5 — 2026-12-09
+- Merged D (12-col terminal dashboard, treemap heat map, ⌘K palette, Customize sheet, single
+  range selector, AppFooter). Resolved a smoke-test conflict; fixed the onboarded-prefs init script
+  (it reran on reload and wiped saved layout). 155 unit + 21 Playwright green.
+- Review at 1920/2560/375: no narrow rail; heat map full-width (1920) / beside screener (2560);
+  mobile single column. Design critique — top 10, dispatched as slice H unless noted:
+  1. Snapshot "—" for seconds: `auctions` count queries hit the anon statement timeout (500) on
+     cold load → derive sold count from model stats, skeletons, retry, unapplied index migration.
+  2. Movers/suggestions still show motorcycles, umbrella slugs (Honda CR & CRF 1963–2026,
+     Mercedes AMG 1984–2026), work trucks (F-Series), big symmetric falls → slice G (relevance).
+  3. Watchlist names truncate at 375. 4. Screener's empty middle at 1920, wrapping headers.
+  5. Dead space under watchlist/indexes at ≥1920. 6. Pinned indexes unused. 7. Personalisation
+  from onboarding not visible. 8. Treemap over-saturated. 9. Clunky "window" sentence.
+  10. Cmd+K (meta) not opening the palette.
+- Running: G (relevance, car skeletons, Settings crash, 375 pass on other pages, landing reveal),
+  H (dashboard critique fixes). Then: recapture `product-preview.png`, final PR update.
+
 ### Iteration 4 — 2026-12-09
 - Merged F (chart polish, one chart everywhere, car page stat strip + sale dots + volume, brand
   page) and E (onboarding, Settings preferences, real Garage). 138 unit + 17 Playwright green.
