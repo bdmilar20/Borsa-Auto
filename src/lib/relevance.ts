@@ -1,7 +1,7 @@
 import type { MarketModel } from "@/lib/marketModel";
 import { MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
 import { changeOver } from "@/lib/marketMetrics";
-import { decadesSpanned, isCollectorCar } from "@/lib/carContext";
+import { decadesSpanned, isCollectorCar, segmentOf } from "@/lib/carContext";
 
 /**
  * What a default list should show first.
@@ -20,16 +20,30 @@ export interface Interests {
 }
 
 /**
- * Default lists drop motorcycles, boats and ordinary modern work trucks (see
- * `isCollectorCar`). Pass `includeNonCollector` where the user asked for the
- * thing by name: search, a direct make page.
+ * A slug spanning more than this many years ("Mercedes-Benz AMG" 1984-2026,
+ * "Toyota Corolla" 1969-2025) is a catch-all: its median mixes unrelated cars, so
+ * its moves are noise and it should not be suggested by default.
+ */
+export const MAX_YEAR_SPAN = 25;
+
+export const yearSpan = (m: Pick<MarketModel, "yearStart" | "yearEnd">) =>
+  m.yearStart && m.yearEnd ? m.yearEnd - m.yearStart : 0;
+
+/** Fit for a default list: a collector car, and a specific model rather than an umbrella slug. */
+export const isDefaultListable = (m: MarketModel) =>
+  isCollectorCar(m) && yearSpan(m) <= MAX_YEAR_SPAN;
+
+/**
+ * Default lists drop motorcycles, boats, ordinary modern work trucks (see
+ * `isCollectorCar`) and decade-spanning umbrella slugs. Pass `includeNonCollector`
+ * where the user asked for the thing by name: search, a direct make page.
  */
 export interface ListOptions {
   includeNonCollector?: boolean;
 }
 
 const keep = (models: MarketModel[], options?: ListOptions) =>
-  options?.includeNonCollector ? models : models.filter(isCollectorCar);
+  options?.includeNonCollector ? models : models.filter(isDefaultListable);
 
 const DAY_MS = 86_400_000;
 /** Sales older than this contribute a floor of recency, not zero: a quiet model is still a model. */
@@ -37,15 +51,23 @@ const RECENCY_FLOOR = 0.2;
 const RECENCY_HALF_LIFE_DAYS = 120;
 const MAKE_BOOST = 1.5;
 const ERA_BOOST = 1.25;
+/** Work trucks that survive the filter (a 1970s F-Series) rank behind collector segments. */
+const TRUCK_PENALTY = 0.5;
 
 const hasInterests = (i?: Interests): i is Interests =>
   Boolean(i && (i.makes.length > 0 || i.eras.length > 0));
 
 export const matchesMake = (model: MarketModel, interests?: Interests) =>
-  Boolean(interests?.makes.some((m) => m.toLowerCase() === model.make.toLowerCase()));
+  Boolean(
+    interests?.makes.some((m) => m.toLowerCase() === model.make.toLowerCase()),
+  );
 
 export const matchesEra = (model: MarketModel, interests?: Interests) =>
-  Boolean(interests && interests.eras.length > 0 && decadesSpanned(model).some((d) => interests.eras.includes(d)));
+  Boolean(
+    interests &&
+    interests.eras.length > 0 &&
+    decadesSpanned(model).some((d) => interests.eras.includes(d)),
+  );
 
 /** 1 for a sale today, halving every four months, never below the floor. */
 function recency(lastSaleDate: string | null, now: number): number {
@@ -60,8 +82,15 @@ function recency(lastSaleDate: string | null, now: number): number {
  * makes and eras the user follows. Log damps volume so a Mustang's 400 sales do
  * not drown a 911's 150; it only breaks ties between obscure and mainstream.
  */
-export function liquidityScore(model: MarketModel, interests?: Interests, now: number = Date.now()): number {
-  let score = Math.log1p(model.auctionVolume) * recency(model.lastSaleDate, now);
+export function liquidityScore(
+  model: MarketModel,
+  interests?: Interests,
+  now: number = Date.now(),
+): number {
+  let score =
+    Math.log1p(model.auctionVolume) * recency(model.lastSaleDate, now);
+  const segment = segmentOf(model);
+  if (segment === "Truck" || segment === "SUV & 4x4") score *= TRUCK_PENALTY;
   if (hasInterests(interests)) {
     if (matchesMake(model, interests)) score *= MAKE_BOOST;
     if (matchesEra(model, interests)) score *= ERA_BOOST;
@@ -88,10 +117,16 @@ export function rankByRelevance(
 }
 
 /** Models matching any followed make or era. An empty interest set filters nothing. */
-export function filterToInterests(models: MarketModel[], interests?: Interests, options?: ListOptions): MarketModel[] {
+export function filterToInterests(
+  models: MarketModel[],
+  interests?: Interests,
+  options?: ListOptions,
+): MarketModel[] {
   const pool = keep(models, options);
   if (!hasInterests(interests)) return pool;
-  return pool.filter((m) => matchesMake(m, interests) || matchesEra(m, interests));
+  return pool.filter(
+    (m) => matchesMake(m, interests) || matchesEra(m, interests),
+  );
 }
 
 /**
@@ -129,8 +164,12 @@ export function sanityCapPercent(months: number): number {
  *     merges unlike cars (a "GT" slug mixing eras, "Ford GT +2898%") unless volume
  *     is deep enough to trust it.
  */
-export function isMoverEligible(model: MarketModel, months: number, options?: ListOptions): boolean {
-  if (!options?.includeNonCollector && !isCollectorCar(model)) return false;
+export function isMoverEligible(
+  model: MarketModel,
+  months: number,
+  options?: ListOptions,
+): boolean {
+  if (!options?.includeNonCollector && !isDefaultListable(model)) return false;
   if (model.auctionVolume < MIN_SALES_FOR_RANKING) return false;
 
   const history = model.priceHistory;
@@ -140,11 +179,16 @@ export function isMoverEligible(model: MarketModel, months: number, options?: Li
   if (model.observed && model.observed[startIndex] === false) return false;
   // The same holds at the other end: a latest price carried forward from an
   // older sale is not today's market.
-  if (model.observed && model.observed[history.length - 1] === false) return false;
+  if (model.observed && model.observed[history.length - 1] === false)
+    return false;
 
   const change = changeOver(history, months);
   if (model.auctionVolume < DEEP_MARKET_SALES) {
-    if (change > sanityCapPercent(months) || change < sanityFloorPercent(months)) return false;
+    if (
+      change > sanityCapPercent(months) ||
+      change < sanityFloorPercent(months)
+    )
+      return false;
   }
   return true;
 }

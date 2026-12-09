@@ -71,7 +71,7 @@ const SUV_WORDS = [
 const TRUCK_WORDS = [
   "truck", "pickup", "f-?[1-9]\\d\\d", "c-?[123]0", "k-?[123]0", "ranger", "tacoma", "hilux",
   "power wagon", "sierra", "silverado", "el camino", "ram", "dually", "ranchero", "t-?100",
-  "f-series", "c/k", "d-series",
+  "f-series", "c/k", "d-series", "tundra",
 ];
 const EXOTIC_MAKES = ["Ferrari", "Lamborghini", "McLaren", "Pagani", "Bugatti", "Koenigsegg", "Maybach"];
 const EXOTIC_WORDS = [
