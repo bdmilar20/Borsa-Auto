@@ -140,6 +140,34 @@ const stubLiveAuctions = [
   },
 ];
 
+// The price model: production's weights, and one model's mileage and mix.
+// Foreign spec never occurs on the stub model, so its control must not appear.
+const stubPriceTerms = [
+  { term: "manual", coef: 0.0854, se: 0.0035, n: 44951 },
+  { term: "no_reserve", coef: -0.3143, se: 0.0027, n: 75299 },
+  { term: "one_owner", coef: -0.0458, se: 0.0059, n: 6531 },
+  { term: "long_owned", coef: -0.1184, se: 0.0073, n: 4388 },
+  { term: "foreign_spec", coef: 0.0381, se: 0.0117, n: 1869 },
+  { term: "model_year", coef: 0.0137, se: 0.0003, n: 178952 },
+  { term: "mileage", coef: -0.19, se: 0.0014, n: 68649 },
+];
+const stubDrivers = [
+  {
+    slug: "porsche/911-sc",
+    n_sales: 240,
+    n_miles: 120,
+    ref_miles: 60000,
+    mileage_raw: -0.2,
+    mileage_elasticity: -0.2,
+    share_manual: 0.9,
+    share_one_owner: 0.05,
+    share_long_owned: 0.04,
+    share_no_reserve: 0.3,
+    share_foreign_spec: 0,
+    mean_year: 1980.5,
+  },
+];
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -171,6 +199,8 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
   await page.route("**/rest/v1/collector_index_segments**", fulfill(stubSegmentRows));
   await page.route("**/rest/v1/live_auctions**", fulfill(stubLiveAuctions));
+  await page.route("**/rest/v1/price_model_terms**", fulfill(stubPriceTerms));
+  await page.route("**/rest/v1/model_price_drivers**", fulfill(stubDrivers));
   // The per-user tables are not migrated yet: answer like PostgREST does for a
   // missing table, so preferences, watchlists and the garage use localStorage.
   const missingTable = (route: Route) =>
@@ -631,6 +661,36 @@ test.describe("signed in", () => {
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
     ).toBeVisible();
     await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("car page prices one specific car from the model's weights (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/car/porsche/911-sc");
+    const panel = page.getByTestId("price-model");
+    const estimate = panel.getByTestId("price-estimate");
+
+    // Every control starts at the typical car, so the estimate is the median.
+    await expect(estimate).toHaveText("$89,500");
+    await expect(panel.getByText("At the model median.")).toBeVisible();
+
+    // Half the typical mileage, at this model's elasticity of -0.2: 2^0.2 = +15%.
+    await panel.getByRole("textbox", { name: "Odometer, miles" }).fill("30000");
+    await expect(panel.getByText("+15%", { exact: true })).toBeVisible();
+    await expect(estimate).not.toHaveText("$89,500");
+
+    // A control appears only for an attribute that varies within the model.
+    await expect(panel.getByRole("group", { name: "Manual gearbox" })).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Euro, JDM or RHD spec" })).toHaveCount(0);
+
+    // Back to typical mileage, then an automatic. 90% of these are manual, so an
+    // automatic sits 0.9 of the manual weight below: exp(-0.0854 x 0.9) - 1 = -7.4%.
+    await panel.getByRole("textbox", { name: "Odometer, miles" }).fill("");
+    await panel.getByRole("group", { name: "Manual gearbox" }).getByRole("button", { name: "No" }).click();
+    await expect(panel.getByText("−7.4%", { exact: true })).toBeVisible();
+
+    // The invented value-factor card this replaced is gone.
+    await expect(page.getByText("Matching numbers")).toHaveCount(0);
   });
 
   test("brand page renders live models and top sales (stubbed)", async ({

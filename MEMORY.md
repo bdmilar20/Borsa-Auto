@@ -10,6 +10,28 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Stock-only prices and a hedonic price model
+
+- Migration `supabase/migrations/20261209170000_price_model.sql` (already applied in production
+  as `price_model`). `is_comparable_sale(title)` drops replicas/tributes, projects, modified
+  cars (restomods, `-Style`, conversions, `X-Powered … <year>` engine swaps) and race cars:
+  21,242 of 200,445 sold (10.6%). `clean_sales` view (anon has no access) now feeds
+  `index_sales` and `model_price_stats`, so the index and every model price are stock-only.
+- Index levels moved on cleaning: Market 101.00 → 97.14, Italian 128.93 → 99.29 (57 Ferrari
+  "6-Speed Conversion" sales were inflating it), Blue Chip 125.84 → 114.50. Expected, not a bug.
+- `refresh_price_model()` (pg_cron `refresh-price-model`, daily 04:25) fits log price on
+  model x sale-year fixed effects + manual, one-owner, long-owned, no-reserve, foreign-spec,
+  model year (`price_model_terms`), then a per-model mileage elasticity shrunk toward the global
+  −0.19 (`model_price_drivers`). OLS runs in PL/pgSQL (`ols_solve`); variables use a `v_`
+  prefix because bare names collide with CTE columns.
+- Car page: `src/components/car/PriceModelPanel.tsx` replaces the invented "Value impact" card.
+  Estimate = median x exp(Σ weight x (this car − model's mix)); opens at the median. Mileage
+  control only when the model has ≥ 10 odometer readings; positive elasticities read as zero.
+  Math in `src/lib/priceModel.ts` (+ tests); hooks `usePriceModelTerms` / `useModelDrivers`.
+- Weights are associations, not causes (no-reserve −27% is seller selection). Condition,
+  colour and title status are not in BaT's feed. Methodology has a "Price model" section; its
+  Source paragraph now points at `collector_index_segments` (the old migration name was stale).
+
 ## 2026-12-09 — Drag measures, it no longer zooms
 
 - Removed drag-to-zoom from `StockChart`. Dragging still measures the span and shows the change
