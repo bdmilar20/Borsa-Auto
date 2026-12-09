@@ -34,3 +34,6 @@ playwright-report/
 
 # Local env (Supabase URL + anon key)
 .env
+
+# Ingest checkpoints and dry-run output
+.cache/
