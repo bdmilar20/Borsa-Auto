@@ -54,4 +54,6 @@ monotone palette; green/red appear only on change values. Figures in the preview
 - **C — Plate** (`c-plate.*`): registration-plate BA; Archivo Expanded + JetBrains Mono; light
   marketing site, dark app.
 
+Later rounds on Terminal: `a-terminal-marks.*` (flap, matrix, twill) and `a-terminal-round3.*` (step, twill, notch, hallmark, hub). See `research.md`.
+
 PNGs are regenerated with Playwright at 1440px wide, deviceScaleFactor 2, full page.

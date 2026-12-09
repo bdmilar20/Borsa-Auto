@@ -29,3 +29,35 @@ coherent. They aren't a source of the identity.
 - Monotone greys only; green/red only for up/down (AGENTS.md).
 - The mark must work at 16px on its own, and in one colour on both black and paper.
 - No borrowing from Ornn.
+
+## Round 3 — what enduring marks have in common (`directions/a-terminal-round3.*`)
+
+The owner kept A (step key) and A3 (twill) and asked for three more, closer to how established
+companies' logos actually work.
+
+- **Simple, distinctive, appropriate, plus the doodle test.** Sagi Haviv, Chermayeff & Geismar &
+  Haviv ([LogoDesignLove](https://www.logodesignlove.com/sagi-haviv-interview),
+  [Medium summary](https://medium.com/designorex/the-3-rules-of-good-logo-design-9ccc05567310)).
+- **Meaning is earned, not designed in.** Paul Rand, "Logos, Flags, and Escutcheons", 1991
+  ([paulrand.design](https://www.paulrand.design/writing/articles/1991-logos-flags-and-escutcheons.html)).
+  The Chase octagon (Chermayeff & Geismar, 1960) was one of the first abstract marks adopted by a
+  major US company and meant nothing at launch
+  ([99% Invisible](https://99percentinvisible.org/episode/making-mark-visual-identity-tom-geismar/)).
+- **One stable form, one gesture.** Stankowski's Deutsche Bank "slash in a square", 1974. The bank
+  reads it as growth within a stable frame, and Creative Review ranks it second among the best logos
+  of all time ([db.com](https://www.db.com/news/detail/20240423-this-way-for-modern-banking-deutsche-bank-logo-turns-50)).
+- **Flat, one colour, works tiny.** VW, BMW and Nissan flattened their badges in 2019–20 for
+  digital legibility ([Dezeen](https://www.dezeen.com/2020/07/25/car-brands-flat-design-logos/)).
+  Mercedes and Audi both shed elements over time down to star-in-circle and flat rings
+  ([Motor1](https://www.motor1.com/news/804946/why-mercedes-benz-star-has-three-points/)).
+- **Own one combination and protect it.** Bloomberg calls black and amber its strongest hallmark
+  ([Bloomberg](https://www.bloomberg.com/company/stories/bloombergs-customer-centric-design-ethos)).
+  Our equivalent is true black plus mono figures, with green and red reserved for price moves only.
+- **Hallmarks.** Hallmarking has guaranteed value through an independent mark since Edward I's
+  statute of 1300 ([Assay Office London](https://www.assayofficelondon.co.uk/about-us/history-of-hallmarking)).
+
+New candidates, one per classic logo type: **N1 Notch** (abstract mark), **N2 Hallmark**
+(emblem), **N3 Hub** (lettermark).
+
+Recommendation: N1 Notch as the logo and A3 Twill as the brand texture, with N2 Hallmark as the
+alternative.
