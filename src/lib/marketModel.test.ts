@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fillHistory, quantile, toMarketModel, type ModelStatsRow } from "@/lib/marketModel";
+import {
+  alignedChartRows,
+  fillHistory,
+  quantile,
+  toMarketModel,
+  type ModelStatsRow,
+} from "@/lib/marketModel";
 import { buildIndex, buildMarketIndexes } from "@/lib/marketIndexes";
 
 const row = (overrides: Partial<ModelStatsRow> = {}): ModelStatsRow => ({
@@ -39,6 +45,17 @@ describe("toMarketModel", () => {
   it("skips models without prices or names", () => {
     expect(toMarketModel(row({ monthly_median: [null] }))).toBeNull();
     expect(toMarketModel(row({ make: null }))).toBeNull();
+  });
+});
+
+describe("alignedChartRows", () => {
+  it("right-aligns a shorter history instead of zero-filling it", () => {
+    const long = toMarketModel(row({ slug: "a/long", monthly_median: [100, 110, 120] }))!;
+    const short = toMarketModel(row({ slug: "a/short", monthly_median: [null, null, 50] }))!;
+    const rows = alignedChartRows([long, short], 12);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toEqual({ label: "Jan 2022", "a/long": 100 });
+    expect(rows[2]).toEqual({ label: "Mar 2022", "a/long": 120, "a/short": 50 });
   });
 });
 

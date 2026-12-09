@@ -6,7 +6,7 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import RangeChips from "@/components/shared/RangeChips";
 import { PercentSeriesTooltip } from "@/components/shared/ChartTooltip";
-import type { MarketModel } from "@/lib/marketModel";
+import { alignedChartRows, type MarketModel } from "@/lib/marketModel";
 import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
@@ -15,7 +15,6 @@ import {
   monthsIn,
   rangeLabel,
   toPercentChange,
-  windowOf,
 } from "@/lib/marketMetrics";
 
 export const MAX_COMPARE = 4;
@@ -41,24 +40,10 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
   const [open, setOpen] = useState(false);
   const months = monthsIn(range);
 
-  const chartData = useMemo(() => {
-    if (selected.length === 0) return [];
-    // Every history ends on the current month, so series align from the right.
-    // The longest supplies the labels; a shorter one starts partway in rather
-    // than being stretched or zero-filled.
-    const longest = selected.reduce((a, b) => (b.monthLabels.length > a.monthLabels.length ? b : a));
-    const labels = windowOf(longest.monthLabels, months);
-    const rebased = selected.map((car) => toPercentChange(windowOf(car.priceHistory, months)));
-    return labels.map((label, i) => {
-      const point: Record<string, string | number> = { label };
-      selected.forEach((car, ci) => {
-        const offset = labels.length - rebased[ci].length;
-        const value = rebased[ci][i - offset];
-        if (value !== undefined) point[car.id] = Number(value.toFixed(2));
-      });
-      return point;
-    });
-  }, [selected, months]);
+  const chartData = useMemo(
+    () => alignedChartRows(selected, months, toPercentChange),
+    [selected, months],
+  );
 
   if (selected.length === 0) return null;
 

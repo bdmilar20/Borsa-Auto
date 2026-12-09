@@ -111,11 +111,13 @@ test("car page renders a model's live price and results (stubbed)", async ({ pag
   await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
 });
 
-test("brand page renders for a known make", async ({ page }) => {
+test("brand page renders live models and top sales (stubbed)", async ({ page }) => {
   await page.goto("/brand/porsche");
   await expect(
     page.getByRole("heading", { level: 1, name: /porsche/i })
   ).toBeVisible();
+  await expect(page.getByText("1 model", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" })).toBeVisible();
 });
 
 test("garage page renders", async ({ page }) => {
