@@ -10,6 +10,16 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — UI overhaul, wave 3 (PR #3)
+
+- Default lists exclude motorcycles and work trucks and drop umbrella slugs (`src/lib/relevance.ts`);
+  mover moves are capped; skeletons while sales history loads.
+- Dashboard: screener columns, calmer heat map, window chip, Cmd+K palette, pinned indexes,
+  personalised watchlist. TopNav fits at 375px; AppLayout side panel stacks below `lg`.
+- Market snapshot is instant (sold count from model stats). Migration
+  `20261209130000_auctions_snapshot_index.sql` is written but NOT applied, like
+  `20261209120000_user_preferences.sql`.
+
 ## 2026-12-09 — UI overhaul, waves 1–2 (branch feat/ui-overhaul, PR #3)
 
 - Spec, reference table (29 sites + browser visual study) and running progress log:
