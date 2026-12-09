@@ -38,6 +38,8 @@ once the change is committed.
 - CI flake (Cmd+K smoke test, ~1 run in 15): Radix marks a dialog the top dismissable layer one
   re-render after it mounts and focuses its input, and ignores Escape until then. The test now
   presses Escape until the dialog is gone (Escape is idempotent). 200/200 locally, was 3/40.
+  Its sibling pressed Ctrl+K before RequireAuth had mounted TopNav (the listener's home); both now
+  use `openPalette()` in `tests/smoke.spec.ts`, which presses only while no dialog is mounted.
 
 ## 2026-12-09 — UI overhaul, wave 3 (PR #3)
 

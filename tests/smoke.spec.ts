@@ -178,6 +178,24 @@ async function signIn(page: Page) {
   }, stubSession);
 }
 
+/**
+ * Open the command palette with its shortcut and return the search input.
+ *
+ * The shortcut listener lives in TopNav, which mounts only once RequireAuth has
+ * the session, MFA level and preferences, so an early press reaches nobody (CI
+ * failed this way). Retry, but only while no dialog is mounted: the shortcut
+ * toggles, and a second press on a palette that is still opening would shut it.
+ */
+async function openPalette(page: Page, shortcut: "Meta+k" | "Control+k") {
+  const dialog = page.getByRole("dialog");
+  const input = dialog.getByPlaceholder(/search models/i);
+  await expect(async () => {
+    if ((await dialog.count()) === 0) await page.keyboard.press(shortcut);
+    await expect(input).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  return input;
+}
+
 // Preferences as the app stores them without the migration. Most tests are
 // about other pages, so their user has already been through onboarding.
 async function markOnboarded(page: Page) {
@@ -397,9 +415,7 @@ test.describe("signed in", () => {
     page,
   }) => {
     await page.goto("/dashboard");
-    await page.keyboard.press("Control+k");
-    const input = page.getByPlaceholder(/search models/i);
-    await expect(input).toBeVisible();
+    const input = await openPalette(page, "Control+k");
     await input.fill("911 1980");
     await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
     await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
@@ -411,14 +427,7 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
     await page.locator("[data-testid='headline-index-level']").click();
-    // The shortcut listener attaches in an effect after first paint; under a busy
-    // parallel run the first press can land before it. Retry only while closed,
-    // since a second press on an open palette would toggle it shut.
-    const search = page.getByRole("dialog").getByPlaceholder(/search models/i);
-    await expect(async () => {
-      if (!(await search.isVisible())) await page.keyboard.press("Meta+k");
-      await expect(search).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 10_000 });
+    await openPalette(page, "Meta+k");
     // Radix registers the dialog as the top dismissable layer in a re-render one
     // tick after it mounts and focuses the input; an Escape inside that gap is
     // ignored as "not the top layer" (CI lost ~1 run in 15 to it). No person types
