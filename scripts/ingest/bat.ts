@@ -43,8 +43,9 @@ export interface ListingsPage {
 export interface AuctionRow {
   url: string;
   title: string;
-  make: string;
-  model: string;
+  /** Null when the model page is unknown; the insert trigger derives it from the URL. */
+  make: string | null;
+  model: string | null;
   year: number | null;
   sold_price: number;
   sold_price_usd: number | null;
@@ -58,7 +59,7 @@ export interface AuctionRow {
   photo_url: string | null;
   source: "bringatrailer";
   bat_listing_id: number;
-  bat_model_slug: string;
+  bat_model_slug: string | null;
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -127,7 +128,7 @@ export function parseMileage(text: string): number | null {
   return Number.isFinite(value) && value < 2_000_000 ? Math.round(value) : null;
 }
 
-export function toAuctionRow(item: BatListing, model: BatModel): AuctionRow | null {
+export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionRow | null {
   const outcome = item.sold_text.startsWith("Sold for")
     ? "sold"
     : item.sold_text.startsWith("Bid to")
@@ -136,7 +137,9 @@ export function toAuctionRow(item: BatListing, model: BatModel): AuctionRow | nu
   // Withdrawn and other non-results carry no price signal.
   if (!outcome || !item.current_bid || !item.timestamp_end) return null;
 
-  const { make, model: modelName } = splitMakeModel(model.name, model.makeSlug);
+  const { make, model: modelName } = model
+    ? splitMakeModel(model.name, model.makeSlug)
+    : { make: null, model: null };
   const year = Number(item.year);
   return {
     url: item.url,
@@ -157,7 +160,7 @@ export function toAuctionRow(item: BatListing, model: BatModel): AuctionRow | nu
     photo_url: item.thumbnail_url?.split("?")[0] ?? null,
     source: "bringatrailer",
     bat_listing_id: item.id,
-    bat_model_slug: `${model.makeSlug}/${model.modelSlug}`,
+    bat_model_slug: model ? `${model.makeSlug}/${model.modelSlug}` : null,
   };
 }
 
@@ -179,12 +182,30 @@ export async function fetchModelDirectory(): Promise<BatModel[]> {
   return parseModelDirectory(await res.text());
 }
 
+/**
+ * Finds which model page a listing belongs to. Listing pages link to their
+ * model page (e.g. /porsche/911-carrera-3-2/); the first link that matches a
+ * known model wins.
+ */
+export function parseListingModel(html: string, models: Map<string, BatModel>): BatModel | null {
+  for (const [, path] of html.matchAll(/href="https:\/\/bringatrailer\.com\/([a-z0-9-]+\/[a-z0-9-]+)\/"/g)) {
+    const model = models.get(path);
+    if (model) return model;
+  }
+  return null;
+}
+
+export async function fetchListingModel(url: string, models: Map<string, BatModel>): Promise<BatModel | null> {
+  const res = await request(url);
+  return parseListingModel(await res.text(), models);
+}
+
 export async function fetchKeywordPages(model: BatModel): Promise<number[]> {
   const res = await request(`${BASE_URL}/${model.makeSlug}/${model.modelSlug}/`);
   return parseKeywordPages(await res.text());
 }
 
-/** Fetches one page of completed listings for a model, newest first. */
+/** Fetches one page of completed listings, newest first. An empty filter means all of BaT. */
 export async function fetchListingsPage(keywordPages: number[], page: number): Promise<ListingsPage> {
   const res = await request(LISTINGS_FILTER, {
     method: "POST",

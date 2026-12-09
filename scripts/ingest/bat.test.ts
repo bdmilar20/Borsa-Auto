@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseKeywordPages,
+  parseListingModel,
   parseMileage,
   parseModelDirectory,
   splitMakeModel,
@@ -101,5 +102,25 @@ describe("toAuctionRow", () => {
 
   it("drops withdrawn listings", () => {
     expect(toAuctionRow({ ...listing, sold_text: "Withdrawn on 12/8/2026" }, model)).toBeNull();
+  });
+});
+
+describe("parseListingModel", () => {
+  const models = new Map([["porsche/993", model]]);
+
+  it("returns the first linked page that is a known model", () => {
+    const html = `<a href="https://bringatrailer.com/location/germany/">DE</a>
+      <a href="https://bringatrailer.com/porsche/993/">Porsche 993</a>`;
+    expect(parseListingModel(html, models)).toBe(model);
+  });
+
+  it("returns null when no model page is linked", () => {
+    expect(parseListingModel(`<a href="https://bringatrailer.com/editorial/x/">x</a>`, models)).toBeNull();
+  });
+});
+
+describe("toAuctionRow without a model page", () => {
+  it("leaves make and model for the insert trigger to derive", () => {
+    expect(toAuctionRow(listing, null)).toMatchObject({ make: null, model: null, bat_model_slug: null });
   });
 });

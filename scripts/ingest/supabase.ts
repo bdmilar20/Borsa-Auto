@@ -17,6 +17,30 @@ export function targetFromEnv(env: NodeJS.ProcessEnv = process.env): SupabaseTar
   return { url, secretKey };
 }
 
+const authHeaders = (target: SupabaseTarget) => ({
+  // Secret keys are not JWTs, so they go in apikey only, never Authorization.
+  apikey: target.secretKey,
+});
+
+/** Returns which of `urls` are already in `auctions`. */
+export async function existingUrls(target: SupabaseTarget, urls: string[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  // Keep each request URL comfortably short.
+  for (let i = 0; i < urls.length; i += 50) {
+    const list = urls
+      .slice(i, i + 50)
+      .map((u) => `"${u}"`)
+      .join(",");
+    const res = await fetch(
+      `${target.url}/rest/v1/auctions?select=url&url=in.(${encodeURIComponent(list)})`,
+      { headers: authHeaders(target) },
+    );
+    if (!res.ok) throw new Error(`Supabase select failed: HTTP ${res.status} ${await res.text()}`);
+    for (const row of (await res.json()) as { url: string }[]) found.add(row.url);
+  }
+  return found;
+}
+
 /**
  * Upserts rows on the unique `url` column.
  *
@@ -33,8 +57,7 @@ export async function upsertAuctions(
   const res = await fetch(`${target.url}/rest/v1/auctions?on_conflict=url`, {
     method: "POST",
     headers: {
-      // Secret keys are not JWTs, so they go in apikey only, never Authorization.
-      apikey: target.secretKey,
+      ...authHeaders(target),
       "Content-Type": "application/json",
       Prefer: `resolution=${onConflict === "ignore" ? "ignore" : "merge"}-duplicates,return=minimal`,
     },
