@@ -16,6 +16,7 @@ import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
 import { countryOf, eraOf, segmentOf } from "@/lib/carContext";
 import { quantile, type MarketModel } from "@/lib/marketModel";
 import { toInterests, usePreferences } from "@/lib/preferences";
+import { isCollectorCar } from "@/lib/carContext";
 import { rankByRelevance } from "@/lib/relevance";
 import { seriesSwatch } from "@/lib/seriesPalette";
 import {
@@ -72,17 +73,20 @@ const BrandPage = () => {
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
 
-  const brandCars = useMemo(
-    () => models.filter((c) => c.make.toLowerCase() === decodedMake.toLowerCase()),
-    [models, decodedMake],
-  );
+  // A make page lists its collector cars; Honda's page leaves out the dirt bikes. A
+  // make with none (Harley-Davidson, reached by direct URL) lists everything it has.
+  const brandCars = useMemo(() => {
+    const all = models.filter((c) => c.make.toLowerCase() === decodedMake.toLowerCase());
+    const cars = all.filter(isCollectorCar);
+    return cars.length > 0 ? cars : all;
+  }, [models, decodedMake]);
   const displayMake = brandCars[0]?.make;
   const { data: topSales = [], isLoading: topSalesLoading } = useTopSales(displayMake);
 
   // Default order: how liquid and recent each model is, boosted for the makes
   // and eras this user follows.
   const ranked = useMemo(
-    () => rankByRelevance(brandCars, toInterests(preferences)),
+    () => rankByRelevance(brandCars, toInterests(preferences), Date.now(), { includeNonCollector: true }),
     [brandCars, preferences],
   );
 

@@ -33,7 +33,7 @@ export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
           observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0, rootMargin: "0px 0px 15% 0px" },
     );
 
     observer.observe(element);
@@ -45,6 +45,6 @@ export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
 
 /** Transition classes to pair with `useReveal`. */
 export const revealClass = (visible: boolean) =>
-  `transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-    visible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+  `transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+    visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
   }`;

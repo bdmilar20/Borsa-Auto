@@ -1,7 +1,7 @@
 import type { MarketModel } from "@/lib/marketModel";
 import { MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
 import { changeOver } from "@/lib/marketMetrics";
-import { decadesSpanned } from "@/lib/carContext";
+import { decadesSpanned, isCollectorCar } from "@/lib/carContext";
 
 /**
  * What a default list should show first.
@@ -18,6 +18,18 @@ export interface Interests {
   makes: string[];
   eras: string[];
 }
+
+/**
+ * Default lists drop motorcycles, boats and ordinary modern work trucks (see
+ * `isCollectorCar`). Pass `includeNonCollector` where the user asked for the
+ * thing by name: search, a direct make page.
+ */
+export interface ListOptions {
+  includeNonCollector?: boolean;
+}
+
+const keep = (models: MarketModel[], options?: ListOptions) =>
+  options?.includeNonCollector ? models : models.filter(isCollectorCar);
 
 const DAY_MS = 86_400_000;
 /** Sales older than this contribute a floor of recency, not zero: a quiet model is still a model. */
@@ -58,8 +70,13 @@ export function liquidityScore(model: MarketModel, interests?: Interests, now: n
 }
 
 /** Best first. Ties fall back to total sales, then name, so the order is stable. */
-export function rankByRelevance(models: MarketModel[], interests?: Interests, now: number = Date.now()): MarketModel[] {
-  return models
+export function rankByRelevance(
+  models: MarketModel[],
+  interests?: Interests,
+  now: number = Date.now(),
+  options?: ListOptions,
+): MarketModel[] {
+  return keep(models, options)
     .map((m) => ({ m, score: liquidityScore(m, interests, now) }))
     .sort(
       (a, b) =>
@@ -71,9 +88,10 @@ export function rankByRelevance(models: MarketModel[], interests?: Interests, no
 }
 
 /** Models matching any followed make or era. An empty interest set filters nothing. */
-export function filterToInterests(models: MarketModel[], interests?: Interests): MarketModel[] {
-  if (!hasInterests(interests)) return models;
-  return models.filter((m) => matchesMake(m, interests) || matchesEra(m, interests));
+export function filterToInterests(models: MarketModel[], interests?: Interests, options?: ListOptions): MarketModel[] {
+  const pool = keep(models, options);
+  if (!hasInterests(interests)) return pool;
+  return pool.filter((m) => matchesMake(m, interests) || matchesEra(m, interests));
 }
 
 /**
@@ -83,27 +101,36 @@ export function filterToInterests(models: MarketModel[], interests?: Interests):
  */
 const DEEP_MARKET_SALES = 100;
 
+/** Largest believable fall, in percent (negative), for a given window; a slug that merges unlike cars falls as easily as it rises. */
+export function sanityFloorPercent(months: number): number {
+  if (months <= 12) return -50;
+  if (months <= 36) return -65;
+  return -80;
+}
+
 /** Largest believable rise, in percent, for a given window; scaled up for longer windows. */
 export function sanityCapPercent(months: number): number {
-  if (months <= 12) return 300;
-  if (months <= 36) return 600;
+  if (months <= 12) return 200;
+  if (months <= 36) return 400;
   return 1000;
 }
 
 /**
  * Whether a model may appear in gainers/losers over `months`.
  *
- * Three guards, each aimed at a real defect from the baseline dashboard:
+ * Motorcycles and work trucks are not collector cars ("Honda CR & CRF +258%"), so
+ * they are out first. Then four guards, each aimed at a real defect from the baseline dashboard:
  *  1. Volume: fewer than `MIN_SALES_FOR_RANKING` sales in 12 months (24) is too thin; a
  *     rolling median of two sales is just those two sales ("Yugo GV +3746%").
  *  2. Real baseline: the window's starting price must come from an actual month of
  *     sales, not a gap carried forward. A stale carried price compared with today
  *     measures how long the model went unsold, not what the market did.
- *  3. Sanity cap: beyond `sanityCapPercent` the figure is almost always a slug that
+ *  3. Sanity band: beyond `sanityCapPercent` (or below `sanityFloorPercent`) the figure is almost always a slug that
  *     merges unlike cars (a "GT" slug mixing eras, "Ford GT +2898%") unless volume
  *     is deep enough to trust it.
  */
-export function isMoverEligible(model: MarketModel, months: number): boolean {
+export function isMoverEligible(model: MarketModel, months: number, options?: ListOptions): boolean {
+  if (!options?.includeNonCollector && !isCollectorCar(model)) return false;
   if (model.auctionVolume < MIN_SALES_FOR_RANKING) return false;
 
   const history = model.priceHistory;
@@ -111,8 +138,13 @@ export function isMoverEligible(model: MarketModel, months: number): boolean {
 
   const startIndex = Math.max(0, history.length - 1 - months);
   if (model.observed && model.observed[startIndex] === false) return false;
+  // The same holds at the other end: a latest price carried forward from an
+  // older sale is not today's market.
+  if (model.observed && model.observed[history.length - 1] === false) return false;
 
   const change = changeOver(history, months);
-  if (Math.abs(change) > sanityCapPercent(months) && model.auctionVolume < DEEP_MARKET_SALES) return false;
+  if (model.auctionVolume < DEEP_MARKET_SALES) {
+    if (change > sanityCapPercent(months) || change < sanityFloorPercent(months)) return false;
+  }
   return true;
 }

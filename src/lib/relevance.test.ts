@@ -6,6 +6,7 @@ import {
   liquidityScore,
   rankByRelevance,
   sanityCapPercent,
+  sanityFloorPercent,
 } from "@/lib/relevance";
 
 const NOW = new Date("2026-12-09").getTime();
@@ -104,13 +105,61 @@ describe("isMoverEligible", () => {
     expect(isMoverEligible(model({ priceHistory: history, observed: history.map(() => true) }), 12)).toBe(true);
   });
 
+  it("rejects implausible falls too: BMW 2002tii -67%, Buick Roadmaster -63%", () => {
+    const fall = (drop: number) => Array.from({ length: 13 }, (_, i) => (i < 12 ? 100_000 : 100_000 * (1 - drop)));
+    const bmw = model({ id: "bmw/2002tii", make: "BMW", model: "2002tii", auctionVolume: 40, priceHistory: fall(0.67) });
+    expect(isMoverEligible(bmw, 12)).toBe(false);
+    expect(isMoverEligible({ ...bmw, auctionVolume: 150 }, 12)).toBe(true);
+    // A believable fall stays.
+    expect(isMoverEligible({ ...bmw, priceHistory: fall(0.2) }, 12)).toBe(true);
+    expect(sanityFloorPercent(12)).toBe(-50);
+    expect(sanityFloorPercent(60)).toBeLessThan(sanityFloorPercent(12));
+  });
+
+  it("rejects +232% (W140) and +202% (Saab 900) over a year on mid volume", () => {
+    const rise = (pct: number) => Array.from({ length: 13 }, (_, i) => (i < 12 ? 10_000 : 10_000 * (1 + pct / 100)));
+    expect(isMoverEligible(model({ id: "mb/w140", auctionVolume: 60, priceHistory: rise(232) }), 12)).toBe(false);
+    expect(isMoverEligible(model({ id: "saab/900", auctionVolume: 60, priceHistory: rise(202) }), 12)).toBe(false);
+    expect(isMoverEligible(model({ id: "mb/w140", auctionVolume: 60, priceHistory: rise(232) }), 36)).toBe(true);
+  });
+
+  it("requires the window's end month to be observed as well as the start", () => {
+    const history = Array.from({ length: 24 }, (_, i) => 100 + i);
+    const observed = history.map((_, i) => i !== history.length - 1);
+    expect(isMoverEligible(model({ priceHistory: history, observed }), 12)).toBe(false);
+  });
+
+  it("drops motorcycles by default and keeps them on request", () => {
+    const crf = model({ id: "honda/cr-crf", make: "Honda", model: "CR & CRF", yearStart: 1963, yearEnd: 2020 });
+    expect(isMoverEligible(crf, 12)).toBe(false);
+    expect(isMoverEligible(crf, 12, { includeNonCollector: true })).toBe(true);
+  });
+
   it("requires at least 24 sales in the last year", () => {
     expect(isMoverEligible(model({ auctionVolume: 23 }), 12)).toBe(false);
     expect(isMoverEligible(model({ auctionVolume: 24 }), 12)).toBe(true);
   });
 
   it("scales the cap with the window", () => {
-    expect(sanityCapPercent(3)).toBe(300);
+    expect(sanityCapPercent(3)).toBe(200);
     expect(sanityCapPercent(60)).toBeGreaterThan(sanityCapPercent(12));
+  });
+});
+
+describe("collector-car default filter", () => {
+  const crf = model({ id: "honda/cr-crf", make: "Honda", model: "CR & CRF", yearStart: 1963, yearEnd: 2020 });
+  const harley = model({ id: "harley/softail", make: "Harley-Davidson", model: "Softail", auctionVolume: 400 });
+  const s2000 = model({ id: "honda/ap1-s2000", make: "Honda", model: "AP1 S2000", yearStart: 1999, yearEnd: 2003 });
+
+  it("rankByRelevance drops them unless asked", () => {
+    expect(rankByRelevance([crf, harley, s2000], undefined, NOW).map((m) => m.id)).toEqual(["honda/ap1-s2000"]);
+    expect(rankByRelevance([crf, harley, s2000], undefined, NOW, { includeNonCollector: true })).toHaveLength(3);
+  });
+
+  it("filterToInterests drops them even when the make is followed", () => {
+    const interests = { makes: ["Honda"], eras: [] };
+    expect(filterToInterests([crf, s2000], interests).map((m) => m.id)).toEqual(["honda/ap1-s2000"]);
+    expect(filterToInterests([crf, s2000], undefined)).toHaveLength(1);
+    expect(filterToInterests([crf, s2000], interests, { includeNonCollector: true })).toHaveLength(2);
   });
 });

@@ -1,4 +1,5 @@
 import type { MarketModel } from "@/lib/marketModel";
+import { isCollectorCar } from "@/lib/carContext";
 import { filterToInterests, rankByRelevance } from "@/lib/relevance";
 import { bandOf, type Answers } from "./answers";
 
@@ -57,7 +58,7 @@ export function starterWatchlist(
 /** Makes ranked by total sales volume over the last 12 months, for the make chips. */
 export function topMakes(models: MarketModel[], limit = 24): string[] {
   const volume = new Map<string, number>();
-  for (const m of models) volume.set(m.make, (volume.get(m.make) ?? 0) + m.auctionVolume);
+  for (const m of models.filter(isCollectorCar)) volume.set(m.make, (volume.get(m.make) ?? 0) + m.auctionVolume);
   return [...volume.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
