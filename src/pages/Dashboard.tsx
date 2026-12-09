@@ -19,7 +19,8 @@ import { DEFAULT_LAYOUT, PanelId, movePanel, resolveOrder, toggleHidden, visible
  *   < 1280   everything full width, one column
  *   1280+    index 8 / watchlist 4, then movers 7 / indexes 5, then the wide panels
  *   1920+    index 6 / watchlist 3 / indexes 3 in the first row; movers beside the heat map
- *   2560+    movers take the row alone; heat map and screener sit side by side
+ *   2560+    movers take the row alone; heat map and screener sit side by side (the
+ *            screener scrolls inside a panel as tall as the heat map)
  *
  * The grid packs densely: when a panel does not fit the space left in a row, a
  * later, narrower one fills the gap. That is what lifts "indexes" into the first
@@ -32,7 +33,7 @@ const SPANS: Record<PanelId, string> = {
   movers: "col-span-12 xl:col-span-7 min-[1920px]:col-span-6 min-[2560px]:col-span-12",
   indexes: "col-span-12 xl:col-span-5 min-[1920px]:col-span-3",
   heatmap: "col-span-12 min-[1920px]:col-span-6",
-  screener: "col-span-12 min-[2560px]:col-span-6",
+  screener: "col-span-12 min-[2560px]:col-span-6 min-[2560px]:max-h-[700px]",
 };
 
 /** Padding and row height for every panel; the density toggle swaps these two numbers. */

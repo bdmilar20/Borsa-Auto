@@ -236,6 +236,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
       id="screener-heading"
       title="MARKET SCREENER"
       className={className}
+      bodyClassName="min-[2560px]:overflow-y-auto"
       meta={
         isLoading
           ? undefined
@@ -382,15 +383,15 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
           <thead>
             {/* Sticky under the 56px fixed nav — a long screener scrolls past its
                 own headers otherwise. */}
-            <tr className="sticky top-14 z-10 border-b border-border bg-surface">
+            <tr className="sticky top-14 z-10 border-b border-border bg-surface min-[2560px]:top-0">
               {/* Both control columns are narrow on purpose: their contents are
                   hidden until hover, and wide empty columns leave the model
                   names floating a third of the way into the table. */}
-              <th scope="col" className="w-7 pl-3 pr-0" aria-label="Select for comparison" />
+              <th scope="col" className="hidden w-7 pl-3 pr-0 sm:table-cell" aria-label="Select for comparison" />
               <th scope="col" className="w-7 px-0" aria-label="Track" />
               <SortHeader label="Make + Model" k="name" align="left" className="pl-2" />
-              <SortHeader label="Avg Price" k="avgPrice" />
-              <SortHeader label={`Change ${range}`} k="change" />
+              <SortHeader label="Avg Price" k="avgPrice" className="px-2 sm:px-4" />
+              <SortHeader label={`Change ${range}`} k="change" className="px-2 sm:px-4" />
               <SortHeader label="Volume" k="volume" className="hidden md:table-cell" />
               <th
                 scope="col"
@@ -424,7 +425,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                     selected && "bg-surface",
                   )}
                 >
-                  <td className="pl-3 pr-0">
+                  <td className="hidden pl-3 pr-0 sm:table-cell">
                     <button
                       type="button"
                       role="checkbox"
@@ -456,15 +457,15 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                   <td className="px-0">
                     <WatchStar carId={car.id} label={label} revealOnHover />
                   </td>
-                  <td className="max-w-0 py-1.5 pl-2 pr-4">
+                  <td className="w-full max-w-0 py-1.5 pl-2 pr-2 sm:pr-4">
                     <CarIdentity car={car} />
                   </td>
                   {/* Figures right-align so their digits line up column-wise —
                       left-aligned prices of different lengths cannot be scanned. */}
-                  <td className="px-4 py-1.5 text-right font-mono text-[13px] font-medium tabular-nums text-foreground">
+                  <td className="px-2 py-1.5 text-right font-mono text-[13px] font-medium tabular-nums text-foreground sm:px-4">
                     {formatUsd(car.avgPrice)}
                   </td>
-                  <td className="px-4 py-1.5 text-right font-mono text-[13px]">
+                  <td className="px-2 py-1.5 text-right font-mono text-[13px] sm:px-4">
                     <DeltaBadge value={change} />
                   </td>
                   <td className="hidden px-4 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground md:table-cell">

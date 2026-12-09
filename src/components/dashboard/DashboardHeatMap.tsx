@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Panel from "@/components/dashboard/Panel";
 import PanelMessage from "@/components/shared/PanelMessage";
@@ -19,20 +19,22 @@ const GROUPS: { key: HeatGroup; label: string; note: string }[] = [
 const FULL = { w: 120, h: 58 };
 const SHORT = { w: 54, h: 34 };
 
-/** Live size of an element, so the treemap lays out against real pixels. */
+/**
+ * Live size of an element, so the treemap lays out against real pixels. Returns a
+ * callback ref (not a ref object) because the box only mounts once data arrives.
+ */
 function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  const [el, setEl] = useState<T | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  return [ref, size] as const;
+  }, [el]);
+  return [setEl, size] as const;
 }
 
 /**
@@ -111,7 +113,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
       ) : cells.length === 0 ? (
         <PanelMessage className="m-4 border-0">No sales recorded in the last 12 months yet.</PanelMessage>
       ) : (
-        <div ref={boxRef} className="relative h-[440px] w-full bg-background md:h-[540px] min-[1920px]:h-[600px]">
+        <div ref={boxRef} className="relative min-h-[440px] w-full flex-1 bg-background md:min-h-[540px] min-[1920px]:min-h-[600px]">
           {tiles.map((tile) => {
             const full = tile.w >= FULL.w && tile.h >= FULL.h;
             const short = !full && tile.w >= SHORT.w && tile.h >= SHORT.h;

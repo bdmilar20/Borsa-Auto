@@ -65,7 +65,7 @@ const TopNav = () => {
                 to={item.path}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center border-l border-border px-2.5 font-mono text-[11px] tracking-[0.04em] transition-colors last:border-r sm:px-5 sm:text-xs sm:tracking-[0.06em]",
+                  "flex items-center whitespace-nowrap border-l border-border px-2.5 font-mono text-[11px] tracking-[0.04em] transition-colors last:border-r sm:px-5 sm:text-xs sm:tracking-[0.06em]",
                   active
                     ? "text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]"
                     : "text-muted-foreground hover:text-foreground"
@@ -84,7 +84,7 @@ const TopNav = () => {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search models"
-            className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:w-[280px] md:justify-start md:gap-2 md:px-2.5 lg:w-[340px]"
+            className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden font-mono text-xs md:inline">Search models…</span>
@@ -121,14 +121,14 @@ const TopNav = () => {
           ) : (
             <Link
               to="/login"
-              className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
+              className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
             >
               Sign in
             </Link>
           )}
           <button
             onClick={() => setPlansOpen(true)}
-            className="hidden border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:block"
+            className="hidden whitespace-nowrap border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:block"
           >
             Free plan
           </button>

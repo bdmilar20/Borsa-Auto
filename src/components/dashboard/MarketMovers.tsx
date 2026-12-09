@@ -10,8 +10,11 @@ import { useMarketModels } from "@/lib/auctionsQueries";
 import { MIN_SALES_FOR_RANKING, type MarketModel } from "@/lib/marketModel";
 import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { isMoverEligible } from "@/lib/relevance";
+import { cn } from "@/lib/utils";
 
-const PER_SIDE = 5;
+/** Five a side by default; wide screens have the height for ten. Extra rows are display:none below 1920. */
+const PER_SIDE = 10;
+const BASE_ROWS = 5;
 
 interface Mover {
   car: MarketModel;
@@ -41,7 +44,10 @@ const MoverList = ({
         {movers.map(({ car, change }, i) => (
           <li
             key={car.id}
-            className="group flex min-h-[var(--dash-row)] items-center border-b border-border transition-colors last:border-0 hover:bg-surface-hover focus-within:bg-surface-hover"
+            className={cn(
+              "group flex min-h-[var(--dash-row)] items-center border-b border-border transition-colors last:border-0 hover:bg-surface-hover focus-within:bg-surface-hover",
+              i >= BASE_ROWS && "hidden min-[1920px]:flex",
+            )}
           >
             <Link
               to={`/car/${car.id}`}
@@ -128,9 +134,9 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
           No model has {MIN_SALES_FOR_RANKING}+ sales in the last year with a measurable move yet.
         </PanelMessage>
       ) : (
-        <div className="grid md:grid-cols-2 md:divide-x md:divide-border">
+        <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-border">
           <MoverList label="Gainers" empty={`No gainers over ${rangeLabel(range)}`} movers={gainers} months={months} />
-          <div className="border-t border-border md:border-t-0">
+          <div className="min-w-0 border-t border-border md:border-t-0">
             <MoverList label="Decliners" empty={`No decliners over ${rangeLabel(range)}`} movers={losers} months={months} />
           </div>
         </div>
