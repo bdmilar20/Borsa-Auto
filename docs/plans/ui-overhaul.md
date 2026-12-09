@@ -18,6 +18,10 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
   first x label clipped; (4) methodology/landing use a second chart (`IndexChart`) with an
   inverted white active pill — violates Bloomberg's one-convention rule; (5) mock ending-soon and
   news still in the dashboard rail; (6) car page lacks a stat strip and individual sales.
+- Landing reviewed at 1440: one coherent narrative, Linear-style footer with giant wordmark, data
+  credit and disclaimer — good. Open items: product panels crop the stale `product-preview.png`
+  (shows the old Ford GT outlier) → recapture after the dashboard lands; scroll reveals leave
+  sections blank for ~1s on fast scroll → shorten/soften; hero chart is being swapped to StockChart (F).
 - Wave 2 dispatched: D dashboard redesign, E onboarding + Settings prefs + real Garage,
   F chart polish/unification + car and brand pages.
 
