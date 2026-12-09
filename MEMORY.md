@@ -10,6 +10,37 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — UI overhaul, waves 1–2 (branch feat/ui-overhaul, PR #3)
+
+- Spec, reference table (29 sites + browser visual study) and running progress log:
+  `docs/plans/ui-overhaul.md`. Built by an Opus-reviews/Sonnet-writes loop (`ui-overhaul-loop.md`).
+- Charts: one `StockChart` (`src/components/charts/`) behind index, car, brand, compare, landing hero
+  and methodology (`IndexStockChart`). Time axis (`src/lib/timeAxis.ts`), crosshair pills,
+  drag-to-measure/zoom, `volume`, `markers`, `compact`. Recharts `accessibilityLayer` is OFF (it put
+  tabIndex on the svg = the blue box); the wrapper owns keyboard focus. `RangeKey` is now
+  1M|3M|6M|YTD|1Y|3Y|5Y|All; `monthsIn(key, now)`; `changeBetween` added — keep every % on
+  `changeOver`/`changeBetween`.
+- Relevance: `src/lib/relevance.ts` (liquidity ranking, `isMoverEligible`: 24+ sales, real window
+  start, sanity cap). `MIN_SALES_FOR_RANKING` = 24. `MarketModel.observed[]` marks carried-forward
+  months. `src/lib/carContext.ts` (era/segment/country/describe) and `MakeMark` monograms.
+- Per-user data: migration `20261209120000_user_preferences.sql` (user_preferences,
+  user_watchlists, user_garage; RLS, authenticated only) is written but NOT applied. Until it is,
+  `src/lib/preferences.ts` falls back to localStorage (`borsa.prefs.v1` …). Default watchlist stays
+  in `borsa.watchlist.v1` in local mode.
+- Onboarding at `/welcome`; `RequireAuth` redirects when `onboardedAt` is null (fails open).
+  Settings → Preferences edits answers, default range, density. Garage rewritten on real data
+  (`src/lib/garageMath.ts`); market value labelled "not an appraisal".
+- Car page: stat strip (`StatStrip`), individual sales as dots, volume bars, from the new 5-year
+  `src/lib/salesQueries.ts` (pages up to 5000 rows; takes several seconds on busy models).
+  Brand page: real stats, relevance-ranked table, percent chart; `brandMeta` no longer read.
+- Logo per optical size (16/24/32/48/64 grids), regenerated favicons. Landing rebuilt as one
+  narrative with a rich footer; Methodology left the nav ("How the index works") + `AppFooter`.
+- Dev-only `VITE_DEV_AUTH_BYPASS=1` (in gitignored `.env.local`) renders app routes signed out for
+  local visual review; guarded by `import.meta.env.DEV`; Playwright pins it to 0. `/settings`
+  crashes under the bypass (Profile assumes a session).
+- Smoke tests: signed-in tests must stub the three `user_*` tables (PGRST205) and mark onboarded,
+  or the user lands on `/welcome`.
+
 ## 2026-12-09 — Social and email-code sign-in, settings page
 
 - Passwords removed. `/login` offers Google and GitHub first; a 6-digit email code sits under

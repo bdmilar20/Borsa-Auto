@@ -5,6 +5,17 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
 
 ## Progress log (newest first — resume from here after any pause)
 
+### Iteration 4 — 2026-12-09
+- Merged F (chart polish, one chart everywhere, car page stat strip + sale dots + volume, brand
+  page) and E (onboarding, Settings preferences, real Garage). 138 unit + 17 Playwright green.
+  MEMORY.md entry written.
+- Review at 1920: car page now reads like Classic.com + Robinhood (six tiles, dot cloud, volume
+  bars) — good, but tiles/dots take ~8s to appear with no placeholder; brand page solid, one
+  outlier spike dominates the % chart. Waiting on D (dashboard).
+- Next (wave 3): skeletons for slow car-page data; exclude motorcycles/non-collector trucks from
+  defaults (curated list; no vehicle-type field in data); Settings crash under dev bypass; 375
+  pass across pages; recapture `product-preview.png` after D; self design-critique.
+
 ### Iteration 3 — 2026-12-09
 - Merged wave 1: A charts (`StockChart`), B relevance/carContext/MakeMark/preferences + migration
   (not applied), C crisp logo, landing narrative, methodology page + `AppFooter`. Typecheck, 109
