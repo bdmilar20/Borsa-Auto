@@ -6,50 +6,54 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import Sparkline from "@/components/shared/Sparkline";
 import StockChart from "@/components/charts/StockChart";
 import { INDEX_FORMAT } from "@/components/charts/adapters";
-import { useMarketModels } from "@/lib/auctionsQueries";
+import { useIndexSegments } from "@/lib/auctionsQueries";
 import { usePreferences, useUpdatePreferences } from "@/lib/preferences";
-import { INDEX_MIN_SALES_12M, buildMarketIndexes } from "@/lib/marketIndexes";
+import { SEGMENT_METHOD_NOTE, type SegmentIndex } from "@/lib/indexSegments";
 import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
-import { monthLabelToIso } from "@/lib/timeAxis";
+import { isoToMs } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 
 /**
- * Segment indexes as ranked rows: level, change over the window, and a trend
+ * The index family, as ranked rows: level, change over the window, and a trend
  * line each. Click a row to chart it under the list (the same chart as the
- * headline, in compact form, driven by the same range). The pin on each row keeps
- * an index at the top of the list; pins persist as the `pinnedIndexes` preference.
+ * headline, in compact form, driven by the same range). The pin keeps an index
+ * at the top; pins persist as the `pinnedIndexes` preference.
+ *
+ * Every segment here is computed in Postgres by the same method as the headline
+ * index — see `collector_index_segments`. The `Market` segment is deliberately
+ * absent: it *is* the headline, which has its own panel above, so repeating it
+ * would put the same series on screen twice. Rows keep the order in `SEGMENTS`
+ * (price tiers from the top down, then countries) rather than sorting by level,
+ * so a row does not move under the cursor when the window changes.
  */
 const MarketIndexes = ({ range, className }: { range: RangeKey; className?: string }) => {
-  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const months = monthsIn(range);
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: segments = [], isLoading, isError } = useIndexSegments();
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const pinned = preferences.pinnedIndexes;
 
-  // Borsa Auto's own indexes, built from auction results (see marketIndexes.ts).
-  // Never display a third party's index name or values here without a licence.
   const rows = useMemo(() => {
-    const built = buildMarketIndexes(models).map((idx) => {
-      const window = windowOf(idx.series, months);
-      return {
-        ...idx,
-        window,
-        change: changeOver(idx.series, months),
-        level: idx.series[idx.series.length - 1],
-        points: idx.series.map((v, i) => ({ t: monthLabelToIso(idx.labels[i]), v })),
-        pinned: pinned.includes(idx.name),
-      };
-    });
-    // Pinned first; Array.sort is stable, so the sales ranking holds within each group.
+    const built = segments
+      .filter((s: SegmentIndex) => s.kind !== "market")
+      .map((s) => ({
+        ...s,
+        change: changeOver(s.levels, months),
+        window: windowOf(s.levels, months),
+        points: s.points.map((p) => ({ t: p.month, v: p.level })),
+        provisional: new Set(s.points.filter((p) => p.provisional).map((p) => isoToMs(p.month))),
+        pinned: pinned.includes(s.key),
+      }));
+    // Pinned first; Array.sort is stable, so SEGMENTS order holds within each group.
     return [...built].sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  }, [models, months, pinned]);
+  }, [segments, months, pinned]);
 
-  const selected = rows.find((r) => r.name === selectedName) ?? rows[0];
+  const selected = rows.find((r) => r.key === selectedKey) ?? rows[0];
 
-  const togglePin = (name: string) =>
+  const togglePin = (key: string) =>
     updatePreferences.mutate({
-      pinnedIndexes: pinned.includes(name) ? pinned.filter((n) => n !== name) : [...pinned, name],
+      pinnedIndexes: pinned.includes(key) ? pinned.filter((n) => n !== key) : [...pinned, key],
     });
 
   return (
@@ -62,23 +66,20 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
     >
       {isLoading ? (
         <PanelMessage busy className="m-4 border-0">
-          Loading market data…
+          Loading the index family…
         </PanelMessage>
       ) : isError ? (
-        <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
+        <PanelMessage className="m-4 border-0">Index data is unavailable right now.</PanelMessage>
       ) : rows.length === 0 ? (
-        <PanelMessage className="m-4 border-0">
-          Indexes need models with five years of sales history and {INDEX_MIN_SALES_12M}+ sales in the last year. None
-          qualify yet.
-        </PanelMessage>
+        <PanelMessage className="m-4 border-0">No segment index has published yet.</PanelMessage>
       ) : (
         <>
           <ul>
             {rows.map((idx) => {
-              const active = selected?.name === idx.name;
+              const active = selected?.key === idx.key;
               return (
                 <li
-                  key={idx.name}
+                  key={idx.key}
                   className={cn(
                     "group flex items-stretch border-b border-border transition-colors hover:bg-surface-hover focus-within:bg-surface-hover",
                     active && "bg-surface shadow-[inset_2px_0_0_hsl(var(--foreground))]",
@@ -87,14 +88,14 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                   <button
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setSelectedName(idx.name)}
+                    onClick={() => setSelectedKey(idx.key)}
                     className="flex min-h-[calc(var(--dash-row)+8px)] min-w-0 flex-1 items-center gap-3 py-2 pl-[var(--dash-pad)] pr-1 text-left focus-visible:outline-none"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] leading-tight text-foreground">{idx.name}</span>
                       <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
-                        {idx.models} {idx.models === 1 ? "model" : "models"} · {idx.sales12m.toLocaleString("en-US")}{" "}
-                        sales 12 mo
+                        {idx.latest.constituents} {idx.latest.constituents === 1 ? "model" : "models"} ·{" "}
+                        {idx.latest.windowSales.toLocaleString("en-US")} sales
                       </span>
                     </span>
                     <Sparkline
@@ -105,7 +106,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                     />
                     <span className="w-[68px] shrink-0 text-right font-mono tabular-nums">
                       <span className="block text-[13px] font-medium leading-tight text-foreground">
-                        {idx.level.toFixed(2)}
+                        {idx.latest.level.toFixed(2)}
                       </span>
                       <DeltaBadge value={idx.change} showArrow={false} className="block text-[11px] leading-tight" />
                     </span>
@@ -115,7 +116,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                     aria-pressed={idx.pinned}
                     aria-label={idx.pinned ? `Unpin ${idx.name}` : `Pin ${idx.name} to the top`}
                     title={idx.pinned ? "Unpin" : "Pin to top"}
-                    onClick={() => togglePin(idx.name)}
+                    onClick={() => togglePin(idx.key)}
                     className={cn(
                       "flex w-8 shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                       idx.pinned
@@ -132,7 +133,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
           {selected && (
             <div className="flex min-h-0 flex-1 flex-col justify-end bg-surface px-[var(--dash-pad)] py-3">
               <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                {selected.name} · since five years ago
+                {selected.name}
               </p>
               <StockChart
                 points={selected.points}
@@ -144,7 +145,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                 compact
               />
               <p className="mt-1 font-mono text-[10.5px] leading-snug text-muted-foreground">
-                100 = five years ago · sales-weighted change of models with a full five-year history
+                {selected.basis} {SEGMENT_METHOD_NOTE}.
               </p>
             </div>
           )}

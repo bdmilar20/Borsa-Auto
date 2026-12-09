@@ -10,6 +10,56 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Index family (8 segments), monthly-safe ranges, screener sort, drag layout
+
+- **One index method, in Postgres, for every segment.** New migration
+  `20261209150000_index_segments.sql` (applied, version recorded). `index_sales` is the one
+  sales base: sold vehicle lots (`is_vehicle_lot`) of collector cars (new `is_collector_car`,
+  the SQL twin of `carContext.isCollectorCar` — motorcycle/boat/heavy makes, plus the bike
+  lines of Honda, Suzuki, Triumph and BMW). `index_segment_members` maps each slug to
+  `Market`, its country, and one price tier. `collector_index_segments` chains all nine with
+  the headline's method; `collector_car_index` is now a **plain view** over its `Market` rows,
+  same columns and grants, so the frontend and `/methodology` were unaffected. The old
+  `refresh-collector-car-index` cron job is unscheduled; `refresh-collector-index-segments`
+  replaces it at `12 * * * *`.
+- Constituent floor is 10 for `Market`, **6 for segments** (a segment is a smaller basket by
+  construction; 10 left Italian and Blue Chip unpublished in a fifth of months).
+- Live levels, Dec 2026: Italian 128.93 (+28.9% since 2020), Blue Chip 125.84 (+25.8%),
+  Core 118.70, German 108.31, Market 101.00, American 92.08, Japanese 91.12, British 87.23,
+  Attainable 80.60 (−19.4%). Unpublished months: Blue Chip 8, Italian 2, rest 0.
+- **A $1M+ index is not possible on this data** and was rejected after measuring: 22 models and
+  123 sales in twelve years clear $1M; even a $250k floor publishes 19 of 83 months. Don't
+  re-propose it without more sources than BaT.
+- Headline moved only slightly (528 → 503 constituents for Dec 2026, 100.96 → 101.00): the
+  change is that trailers, parts and Harleys are no longer priced as collector cars.
+  `/methodology` → Data now says so.
+- `marketIndexes.ts` is **no longer an index builder** — `buildIndex`/`buildMarketIndexes`/
+  `MarketIndex`/`INDEX_MIN_SALES_12M` are gone with their tests. The file is now only the
+  make→country table that `carContext.countryOf` reads; `index_make_country` is its SQL twin,
+  so add a make to both. New `src/lib/indexSegments.ts` owns segment metadata and row mapping.
+- `MarketIndexes.tsx` reads `useIndexSegments()` and deliberately **omits the `Market` row** —
+  it is the hero panel. Pins are keyed by segment key now ("German"), not the old display name
+  ("German Cars Index"), so existing `pinnedIndexes` prefs silently stop matching. Harmless.
+- **1M is gone from `CHART_RANGES`.** Every series here is monthly, so a 1M window held two
+  points and drew one straight segment. 3M is the shortest; `ChartBody` takes `showDots` and
+  marks each observation at or below `SPARSE_POINTS` (8), so 3M reads as four readings.
+  `WatchlistsPanel`'s own chips lost 1M too.
+- Screener sorting already existed; it was undiscoverable. `group` moved from the sort button to
+  the `<th>`, so hovering anywhere in a header cell reveals the caret, and the cell carries
+  `cursor-pointer` and a title. The active-column-only caret at rest is unchanged.
+- Customize sheet: rows drag by a grip, using native HTML5 DnD (no dependency). New
+  `reorderPanel(order, from, to)` in `dashboardLayout.ts` moves rather than swaps — a sequence
+  of swaps does not leave passed-over rows in order. The up/down buttons stay as the keyboard
+  path; drag is pointer-only and was verified visually, not by a synthetic-event test.
+- **BaT live auctions are feasible and free** (not built yet): `https://bringatrailer.com/auctions/`
+  embeds `var auctionsCurrentInitialData` with **1,169 active listings** in one request — title,
+  year, `current_bid`, `timestamp_end`, `noreserve`, thumbnail, url, country, `keyword_pages`
+  (the model slug, so they link into our model pages) and `pusher` (BaT's live-bid channel).
+  The `listings-filter` POST route only serves completed auctions (`sort` has a short allowlist;
+  `per_page` must be large, 3 returns HTTP 400). The Old Cars Data MCP also has live data but
+  caps the free tier at 20 rows and is a desktop connector, not something Vercel can call.
+- `.env.local` now has `VITE_DEV_AUTH_BYPASS=1` so the dashboard renders signed-out locally.
+
 ## 2026-12-09 — Per-user tables live; Ford GT back; non-vehicle lots out of prices
 
 - Applied to production: `20261209120000_user_preferences.sql` (recorded version matches) and

@@ -85,6 +85,23 @@ const stubIndexRows = [
   },
 ];
 
+/**
+ * The index family. Two segments are enough to prove the panel renders rows and
+ * charts the selected one; `Market` is included because the panel must leave it
+ * out (the headline panel already draws it).
+ */
+const stubSegmentRows = ["Market", "German", "Blue Chip"].flatMap((segment) =>
+  stubIndexRows.map((row, i) => ({
+    segment,
+    month_start: row.month_start,
+    level: (Number(row.level) + (segment === "German" ? 2 : 0) + i).toFixed(2),
+    constituents: row.constituents,
+    window_sales: row.window_sales,
+    published: true,
+    provisional: row.provisional,
+  })),
+);
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -114,6 +131,7 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
   await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
   await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
+  await page.route("**/rest/v1/collector_index_segments**", fulfill(stubSegmentRows));
   // The per-user tables are not migrated yet: answer like PostgREST does for a
   // missing table, so preferences, watchlists and the garage use localStorage.
   const missingTable = (route: Route) =>
@@ -393,6 +411,31 @@ test.describe("signed in", () => {
     await expect(
       page.getByText("11 models priced from 90 sales", { exact: false }),
     ).toBeVisible();
+  });
+
+  test("segment indexes list the family and leave the headline to the hero (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const panel = page.getByRole("region", { name: /market indexes/i });
+    // Both stubbed segments render as rows, in SEGMENTS order: tiers before countries.
+    const rows = panel.getByRole("button", { name: /models ·/ });
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toHaveAccessibleName(/Blue Chip Index/);
+    await expect(rows.last()).toHaveAccessibleName(/German Index/);
+    // `Market` is in the stubbed data but belongs to the hero panel, not this list.
+    await expect(panel.getByRole("button", { name: /Borsa Collector Car Index/ })).toHaveCount(0);
+    // Selecting a row charts it, with the membership rule spelled out under the chart.
+    await rows.last().click();
+    await expect(panel.getByText("Models from German makes.", { exact: false })).toBeVisible();
+  });
+
+  test("the chart offers no window the monthly series cannot fill (stubbed)", async ({ page }) => {
+    await page.goto("/dashboard");
+    const ranges = page.getByRole("group", { name: /time range/i });
+    // A monthly index has no one-month window: it would hold two points.
+    await expect(ranges.getByRole("button", { name: "1 month" })).toHaveCount(0);
+    await expect(ranges.getByRole("button", { name: "3 months" })).toBeVisible();
   });
 
   test("dashboard has one range selector, and the info popover links to the methodology", async ({

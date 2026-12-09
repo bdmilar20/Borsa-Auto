@@ -51,6 +51,21 @@ export function movePanel(order: readonly string[] | undefined, id: PanelId, dir
   return next;
 }
 
+/**
+ * Move the panel at `from` to sit at index `to`, shifting the rest along.
+ *
+ * Distinct from `movePanel`, which swaps neighbours: dragging a panel four
+ * places down should leave the three it passed in their original order, and a
+ * sequence of swaps does not do that.
+ */
+export function reorderPanel(order: readonly string[] | undefined, from: number, to: number): PanelId[] {
+  const next = resolveOrder(order);
+  if (from === to || from < 0 || from >= next.length || to < 0 || to >= next.length) return next;
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 /** Add or remove `id` from the hidden list. Locked panels stay visible. */
 export function toggleHidden(hidden: readonly string[] | undefined, id: PanelId): string[] {
   const current = (hidden ?? []).filter(isPanelId);

@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { usePersistentState } from "@/lib/usePersistentState";
 import { CHART_RANGES, RangeKey, isRangeKey, rangeLabel } from "@/lib/marketMetrics";
 import { DEFAULT_PREFERENCES, usePreferences, useUpdatePreferences } from "@/lib/preferences";
-import { DEFAULT_LAYOUT, PanelId, movePanel, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
+import { DEFAULT_LAYOUT, PanelId, movePanel, reorderPanel, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
 
 /**
  * Grid placement per panel, by viewport width. 12 columns throughout.
@@ -117,6 +117,7 @@ const Dashboard = () => {
           hidden={hidden}
           density={preferences.density}
           onMove={(id, direction) => saveLayout(movePanel(order, id, direction), hidden)}
+          onReorder={(from, to) => saveLayout(reorderPanel(order, from, to), hidden)}
           onToggle={(id) => saveLayout(resolveOrder(order), toggleHidden(hidden, id))}
           onDensity={(density) => updatePreferences.mutate({ density })}
           onReset={() => {

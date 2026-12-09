@@ -47,6 +47,11 @@ export interface ChartBodyProps {
   /** Resolved plot area; edge x labels align inward so none is clipped. */
   plot: PlotRect | null;
   onPlot: (rect: PlotRect) => void;
+  /**
+   * Mark every observation. Set on windows holding only a handful of monthly
+   * points, where a bare line implies a continuous series that is not there.
+   */
+  showDots?: boolean;
 }
 
 /** Room a centred tick label needs on each side of its tick, in px. */
@@ -87,6 +92,7 @@ const ChartBody = memo(function ChartBody({
   layout,
   plot,
   onPlot,
+  showDots = false,
 }: ChartBodyProps) {
   const axisTick = { fontSize: layout.fontSize, fill: "hsl(var(--muted-foreground))" };
   const renderXTick = (p: {
@@ -185,7 +191,7 @@ const ChartBody = memo(function ChartBody({
             stroke={series[0].stroke}
             strokeWidth={1.75}
             fill={`url(#${gradientId})`}
-            dot={false}
+            dot={showDots ? { r: 2.5, fill: series[0].stroke, stroke: "none" } : false}
             activeDot={false}
             isAnimationActive={false}
           />
@@ -198,7 +204,7 @@ const ChartBody = memo(function ChartBody({
               stroke={s.stroke}
               strokeDasharray={s.strokeDasharray}
               strokeWidth={1.6}
-              dot={false}
+              dot={showDots ? { r: 2.5, fill: s.stroke, stroke: "none" } : false}
               activeDot={false}
               isAnimationActive={false}
             />

@@ -1,27 +1,19 @@
-import type { MarketModel } from "@/lib/marketModel";
-
 /**
- * Segment indexes built from model price histories.
+ * Make to country of origin.
  *
- * An index level is the sales-weighted mean of each member model's price
- * rebased to 100 at the start of the five-year window. Rebasing first means a
- * $400k Aston and a $20k Alfa move the index by their percentage change, not by
- * their dollar change. Only models with a full five-year history and a liquid
- * last year qualify, so a model entering the data mid-window cannot jump the
- * index.
+ * This file used to build the regional indexes in the browser, by rebasing each
+ * model to 100 at the start of a fixed five-year window and taking a
+ * sales-weighted mean. That method needed a full 60-month history from every
+ * member, so it covered a fraction of the market, and it could not survive a
+ * model entering or leaving the data mid-window.
+ *
+ * Index construction now lives entirely in Postgres, in
+ * `collector_index_segments` (supabase/migrations/20261209150000_index_segments.sql),
+ * which chains the same month-over-month links as the headline index for every
+ * segment. The table below remains because `carContext.countryOf` uses it for
+ * car and brand pages; `index_make_country` in that migration is its SQL twin,
+ * so add a make to both.
  */
-
-export interface MarketIndex {
-  name: string;
-  /** Monthly levels, oldest first, starting at 100. */
-  series: number[];
-  /** Month labels matching `series`. */
-  labels: string[];
-  models: number;
-  sales12m: number;
-}
-
-export const INDEX_MIN_SALES_12M = 6;
 
 /** Country of origin for the makes BaT lists most. Makes not listed fall outside regional indexes. */
 const REGION_BY_MAKE: Record<string, string> = {
@@ -55,48 +47,3 @@ const REGION_BY_MAKE: Record<string, string> = {
 };
 
 export const regionOf = (make: string): string | undefined => REGION_BY_MAKE[make];
-
-const FULL_HISTORY = 60;
-
-/** Null when no model qualifies — the caller shows an empty state, not a flat line. */
-export function buildIndex(name: string, models: MarketModel[]): MarketIndex | null {
-  const members = models.filter(
-    (m) => m.priceHistory.length === FULL_HISTORY && m.auctionVolume >= INDEX_MIN_SALES_12M,
-  );
-  if (members.length === 0) return null;
-
-  const totalWeight = members.reduce((s, m) => s + m.totalSales, 0);
-  const series = Array.from({ length: FULL_HISTORY }, (_, i) => {
-    const weighted = members.reduce(
-      (s, m) => s + (m.priceHistory[i] / m.priceHistory[0]) * 100 * m.totalSales,
-      0,
-    );
-    return Number((weighted / totalWeight).toFixed(2));
-  });
-
-  return {
-    name,
-    series,
-    labels: members[0].monthLabels,
-    models: members.length,
-    sales12m: members.reduce((s, m) => s + m.auctionVolume, 0),
-  };
-}
-
-/** The whole-market index first, then one per region, largest first. */
-export function buildMarketIndexes(models: MarketModel[]): MarketIndex[] {
-  const byRegion = new Map<string, MarketModel[]>();
-  for (const m of models) {
-    const region = regionOf(m.make);
-    if (!region) continue;
-    byRegion.set(region, [...(byRegion.get(region) ?? []), m]);
-  }
-
-  const regional = [...byRegion.entries()]
-    .map(([region, members]) => buildIndex(`${region} Cars Index`, members))
-    .filter((idx): idx is MarketIndex => idx !== null)
-    .sort((a, b) => b.sales12m - a.sales12m);
-
-  const market = buildIndex("Borsa Market Index", models);
-  return market ? [market, ...regional] : regional;
-}

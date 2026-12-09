@@ -36,8 +36,20 @@ export const RANGES: RangeOption[] = [
   { key: "All", months: ALL_MONTHS, label: "all time" },
 ];
 
-/** The windows the stock chart offers. 3Y stays a valid key but is not a button. */
-export const CHART_RANGES: RangeKey[] = ["1M", "3M", "6M", "YTD", "1Y", "5Y", "All"];
+/**
+ * The windows the stock chart offers. 3Y stays a valid key but is not a button.
+ *
+ * 1M is deliberately absent. Every series in this app is monthly — a rolling
+ * three-month median observed once a month — so a one-month window holds two
+ * points and draws a single straight segment between them. There is no
+ * intramonth movement to show, and a two-point "chart" reads as a broken one.
+ * 3M is the shortest honest window; `ChartBody` draws point markers once a
+ * window is this sparse so the four observations read as data.
+ */
+export const CHART_RANGES: RangeKey[] = ["3M", "6M", "YTD", "1Y", "5Y", "All"];
+
+/** At or below this many visible points, a line alone misreads: mark each observation. */
+export const SPARSE_POINTS = 8;
 
 export const isRangeKey = (value: unknown): value is RangeKey =>
   typeof value === "string" && RANGES.some((r) => r.key === value);
