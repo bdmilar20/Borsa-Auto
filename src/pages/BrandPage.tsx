@@ -13,10 +13,9 @@ import type { ChartSeries } from "@/components/charts/types";
 import WatchStar from "@/components/shared/WatchStar";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
-import { countryOf, eraOf, segmentOf } from "@/lib/carContext";
+import { countryOf, eraOf, isCollectorCar, segmentOf } from "@/lib/carContext";
 import { quantile, type MarketModel } from "@/lib/marketModel";
 import { toInterests, usePreferences } from "@/lib/preferences";
-import { isCollectorCar } from "@/lib/carContext";
 import { rankByRelevance } from "@/lib/relevance";
 import { seriesSwatch } from "@/lib/seriesPalette";
 import {

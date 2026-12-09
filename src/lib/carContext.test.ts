@@ -55,7 +55,7 @@ suite("countryOf and describe", () => {
   });
 });
 
-describe("isCollectorCar", () => {
+suite("isCollectorCar", () => {
   const ok = (make: string, model: string, a = 1970, b = 1975) => isCollectorCar(car(make, model, a, b));
 
   it("drops motorcycle-only makes", () => {
