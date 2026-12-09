@@ -48,8 +48,6 @@ const Login = () => {
       provider,
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-        // Microsoft only returns an email address when asked for it.
-        scopes: provider === "azure" ? "email" : undefined,
       },
     });
     // On success the browser is already leaving for the provider.

@@ -12,8 +12,8 @@ once the change is committed.
 
 ## 2026-12-09 — Social and email-code sign-in, settings page
 
-- Passwords removed. `/login` offers Google and Microsoft (`azure`) first; GitHub and a 6-digit
-  email code sit under "Other ways to sign in". Buttons render only for providers that
+- Passwords removed. `/login` offers Google and GitHub first; a 6-digit email code sits under
+  "Other ways to sign in". Microsoft dropped: Entra's signup loop blocked creating the app. Buttons render only for providers that
   `GET /auth/v1/settings` reports enabled (`src/lib/authProviders.ts`), so an unconfigured
   provider never shows. Apple skipped ($99/yr developer fee); SMS skipped (per-message cost,
   SIM-swap risk).

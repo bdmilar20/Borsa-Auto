@@ -153,7 +153,7 @@ const stubSession = {
 
 // What GET /auth/v1/settings reports once the providers are switched on.
 const authSettings = {
-  external: { google: true, azure: true, github: true, email: true },
+  external: { google: true, github: true, email: true },
 };
 
 async function signIn(page: Page) {
@@ -201,17 +201,12 @@ test.describe("signed out", () => {
       page.getByRole("button", { name: "Continue with Google" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Continue with Microsoft" }),
+      page.getByRole("button", { name: "Continue with GitHub" }),
     ).toBeVisible();
 
-    // GitHub and email sit behind "Other ways to sign in".
-    await expect(
-      page.getByRole("button", { name: "Continue with GitHub" }),
-    ).toBeHidden();
+    // The email code sits behind "Other ways to sign in".
+    await expect(page.getByLabel("Email")).toBeHidden();
     await page.getByRole("button", { name: "Other ways to sign in" }).click();
-    await expect(
-      page.getByRole("button", { name: "Continue with GitHub" }),
-    ).toBeVisible();
 
     await page.getByLabel("Email").fill("driver@example.com");
     await page.getByRole("button", { name: "Email me a code" }).click();
@@ -384,7 +379,7 @@ test.describe("signed in", () => {
     ).toBeVisible();
     await expect(page.getByText("Google", { exact: true })).toBeVisible();
     // Unlinked providers offer Connect; the only linked one can't be removed.
-    await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(
       0,
     );

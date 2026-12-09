@@ -1,16 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 
-/** OAuth providers the sign-in page offers, in display order. Apple is left out on cost. */
+/**
+ * OAuth providers the sign-in page offers, in display order. Apple is left out
+ * on cost (paid developer program); Microsoft for now on setup friction.
+ */
 export const OAUTH_PROVIDERS = [
   { id: "google", label: "Google" },
-  { id: "azure", label: "Microsoft" },
   { id: "github", label: "GitHub" },
 ] as const;
 
 export type OAuthProviderId = (typeof OAUTH_PROVIDERS)[number]["id"];
 
-/** Primary buttons; the rest sit under "Other ways to sign in". */
-export const PRIMARY_PROVIDERS: OAuthProviderId[] = ["google", "azure"];
+/** Primary buttons; anything else sits under "Other ways to sign in" with the email code. */
+export const PRIMARY_PROVIDERS: OAuthProviderId[] = ["google", "github"];
 
 interface AuthSettings {
   external: Partial<Record<OAuthProviderId | "email", boolean>>;

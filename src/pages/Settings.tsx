@@ -102,7 +102,6 @@ const SignInMethods = () => {
       provider,
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
-        scopes: provider === "azure" ? "email" : undefined,
       },
     });
     if (error) {
