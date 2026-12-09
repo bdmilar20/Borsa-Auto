@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 44">
+  <!-- Exploration lockup: live text in Archivo Expanded. Outline the glyphs before shipping. -->
+  <style>@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&amp;display=swap');
+  text{font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:700;font-size:22px;letter-spacing:.02em;fill:currentColor}</style>
+  <g transform="translate(0 4) scale(.82)" fill="none" stroke="currentColor">
+    <rect x="2" y="2" width="60" height="40" rx="7" stroke-width="3"/>
+    <g stroke-width="4" stroke-linejoin="round"><path d="M12 12h11.5a4.75 4.75 0 0 1 0 9.5H12m0 0h12.5a5.25 5.25 0 0 1 0 10.5H12V12"/><path d="M34 32l6.5-20h5L52 32M37 25.5h12"/></g>
+  </g>
+  <text x="66" y="30">BORSA AUTO</text>
+</svg>

@@ -18,47 +18,49 @@ const TopNav = () => {
 
   return (
     <>
-      {/* Was a hardcoded #0C0C0E — a blue-tinted near-black from the old
-          palette. A translucent background over the token colour keeps the bar
-          legible while making it obvious that content is passing beneath it. */}
-      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b border-border bg-background/80 px-6 backdrop-blur-xl">
-        {/* Left: Logo */}
-        <Link to="/dashboard" className="flex items-center gap-2 mr-8">
-          <BrandLogo />
+      {/* Direction A app bar: true black, 1px rules between tabs, mono labels,
+          and a 2px inset rule under the active tab instead of a pill. */}
+      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-stretch border-b border-border bg-background/90 px-6 backdrop-blur-xl">
+        <Link to="/dashboard" className="mr-10 flex items-center">
+          <BrandLogo wordmarkClassName="text-[12px]" markClassName="h-[18px] w-[18px]" />
         </Link>
 
-        {/* Center: Nav links */}
-        <nav className="flex items-center gap-1 flex-1 justify-center">
+        <nav className="flex items-stretch" aria-label="Primary">
           {navItems.map((item) => {
             const active = location.pathname === item.path || (item.path === "/dashboard" && location.pathname === "/");
             return (
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative px-4 py-1.5 rounded-md text-sm font-medium transition-colors",
+                  "flex items-center border-l border-border px-5 font-mono text-xs tracking-[0.06em] transition-colors last:border-r",
                   active
-                    ? "text-foreground bg-surface"
+                    ? "text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {active && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[2px] rounded-full bg-highlight" />}
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        {/* Right: Bell + Avatar + Plan */}
-        <div className="flex items-center gap-3">
-          <button className="h-8 w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition-colors">
+        <div className="ml-auto flex items-center gap-4">
+          <button
+            aria-label="Notifications"
+            className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+          >
             <Bell className="h-4 w-4" />
           </button>
-          <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+          <div className="flex h-8 w-8 items-center justify-center border border-border">
             <User className="h-4 w-4 text-muted-foreground" />
           </div>
-          <button onClick={() => setPlansOpen(true)} className="text-xs font-medium text-highlight hover:underline">
-            Free Plan
+          <button
+            onClick={() => setPlansOpen(true)}
+            className="font-mono text-[11px] uppercase tracking-[0.1em] text-highlight transition-colors hover:text-foreground"
+          >
+            Free plan
           </button>
         </div>
       </header>

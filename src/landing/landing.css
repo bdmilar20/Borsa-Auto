@@ -2,11 +2,10 @@
    the app and this site share one monotone system, so there is nothing to
    override here.
 
-   Three type roles, and the contrast between them is the brand:
-     Instrument Serif — display headlines, editorial (auction-catalogue) voice
-     Inter            — UI and body copy
-     JetBrains Mono   — figures and anything that should read as data */
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap");
+   Direction A "Terminal": two roles from one family, loaded in ../index.css.
+     Geist      — headlines, UI and body copy
+     Geist Mono — figures, labels, buttons and the wordmark: anything that
+                  should read as data */
 @import "../index.css";
 
 @layer base {
@@ -26,21 +25,25 @@
 
 @layer utilities {
   .font-mono-num {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
 
   /* `.font-display` lives in ../index.css — the app uses it too. */
 
-  /* Editorial display type. Instrument Serif ships a single weight, which is
-     correct here — size and contrast carry the emphasis, not bolding. Serifs
-     need looser tracking than the sans did; the old -0.035em closed it up. */
+  /* Display type: Geist 500, tracked tight. The weight is set once in
+     `.font-display`; size and the grey second line carry the emphasis. */
   .display-xl {
-    @apply font-display text-[clamp(2.9rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.015em];
+    @apply font-display text-[clamp(2.75rem,7vw,5.25rem)] leading-[1] tracking-[-0.045em];
   }
 
   .display-lg {
-    @apply font-display text-[clamp(2.1rem,4.4vw,3.4rem)] leading-[1.05] tracking-[-0.01em];
+    @apply font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.04] tracking-[-0.035em];
+  }
+
+  /* Mono uppercase label for buttons and eyebrows. */
+  .label-mono {
+    @apply font-mono text-xs uppercase tracking-[0.1em];
   }
 
   .text-gradient-fade {

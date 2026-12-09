@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 44">
+  <!-- Exploration lockup: live text in Newsreader. Outline the glyphs before shipping. -->
+  <style>@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap');
+  text{font-family:'Newsreader',serif;font-size:30px;fill:currentColor} .i{font-style:italic}</style>
+  <g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 15v14M43 15v14M3 22h40"/></g>
+  <circle cx="33" cy="22" r="4.4" fill="currentColor"/>
+  <text x="58" y="32">Borsa <tspan class="i">Auto</tspan></text>
+</svg>

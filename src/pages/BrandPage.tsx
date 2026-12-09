@@ -228,7 +228,7 @@ const BrandPage = () => {
           </div>
         </div>
         {hasTrend ? (
-          <div className="h-[320px] rounded-xl border border-border bg-card p-4">
+          <div className="h-[320px] rounded-xl border border-border bg-card p-4 2xl:h-[400px] min-[2200px]:h-[460px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 {/* Axis labels read from the token rather than the hardcoded
@@ -282,7 +282,7 @@ const BrandPage = () => {
             </ResponsiveContainer>
           </div>
         ) : (
-          <PanelMessage className="flex h-[320px] items-center justify-center">
+          <PanelMessage className="flex h-[320px] items-center 2xl:h-[400px] min-[2200px]:h-[460px] justify-center">
             Only one month of {displayMake} sales so far. A price chart needs at least two.
           </PanelMessage>
         )}
@@ -310,7 +310,7 @@ const BrandPage = () => {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 min-[1800px]:grid-cols-3 min-[2400px]:grid-cols-4">
           {(showAll ? sortedCars : sortedCars.slice(0, MODEL_PAGE)).map((c) => {
             const change = changeFor(c.id, c.priceHistory);
             return (

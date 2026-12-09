@@ -65,7 +65,7 @@ const MarketIndexes = ({ range }: { range: RangeKey }) => {
           {INDEX_MIN_SALES_12M}+ sales in the last year. None qualify yet.
         </PanelMessage>
       ) : (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {cards.map((idx) => (
             <div
               key={idx.name}

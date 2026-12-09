@@ -10,6 +10,34 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — App layout fills wide screens
+
+- `AppLayout` dropped the `max-w-[1400px]` column; it now fills the viewport (2560px ceiling),
+  with responsive side padding and a right rail that widens at 2xl and 2200px.
+- Market movers rank up to 6. The 5th and 6th appear as extra columns at a viewport width of
+  1800px and 2200px (`display:none` below, so they aren't focusable). Index cards are 2 columns,
+  then 4 from `lg`. The brand-page model grid and the car-page similar-cars grid add columns as
+  the window grows. Car and brand charts get taller at 2xl.
+- Breakpoints are viewport widths, not container widths (no container-query plugin), so they
+  assume the 300–380px right rail is present.
+
+## 2026-12-09 — Ship brand Direction A (Terminal) with the Twill mark
+
+- App and landing now use Direction A from `docs/brand/`: true-black ground, radius 0, Geist
+  for UI/headlines, Geist Mono for figures, labels, buttons and the wordmark. Owner picked the
+  A3 Twill mark (4x4 woven grid, `docs/brand/directions/a-terminal-mark-twill.svg`).
+- `src/components/brand/BrandLogo.tsx` draws the mark from geometry; `variant="small"` flattens
+  stripes to 40% grey for 16–20px use (the favicon uses it). Wordmark is live text, uppercase
+  via CSS, so the DOM text stays "Borsa Auto" (the smoke test matches on it).
+- Tokens in `src/index.css`; `--radius` is 0 and `tailwind.config.ts` maps `rounded`, `xl`,
+  `2xl` to it, so hand-written rounded corners go square without touching pages.
+  `rounded-full` still rounds. `.font-display` is now Geist 500, not Instrument Serif;
+  `.section-label` and `.hero-number*` are Geist Mono.
+- Regenerated `public/favicon.svg`, `favicon.ico`, `brand/mark-{dark,light}.svg` and
+  `product-preview.png` (dashboard, 1440x900 @1.5).
+- Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
+  (shared Vite dep cache). Restart the landing server.
+
 ## 2026-12-08 — Headline collector car index and /methodology
 
 - Migration `supabase/migrations/20261209030157_collector_car_index.sql`: materialized view

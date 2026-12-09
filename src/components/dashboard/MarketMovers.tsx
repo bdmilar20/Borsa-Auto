@@ -25,6 +25,12 @@ interface MarketMoversProps {
  * Only models with a sale a month on average qualify: a model with three sales
  * a year can swing 40% on one car and would own this panel permanently.
  */
+/* Four movers by default; wide windows reveal the 5th and 6th as extra columns
+   rather than stretching four cards. Hidden cards are display:none, so they are
+   not focusable. */
+const MAX_MOVERS = 6;
+const moverVisibility = ["", "", "", "", "hidden min-[1800px]:flex", "hidden min-[2200px]:flex"];
+
 const MarketMovers = ({ range }: MarketMoversProps) => {
   const navigate = useNavigate();
   const months = monthsIn(range);
@@ -36,7 +42,7 @@ const MarketMovers = ({ range }: MarketMoversProps) => {
         .filter((car) => car.auctionVolume >= MIN_SALES_FOR_RANKING)
         .map((car) => ({ car, change: changeOver(car.priceHistory, months) }))
         .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-        .slice(0, 4),
+        .slice(0, MAX_MOVERS),
     [models, months],
   );
 
@@ -58,8 +64,8 @@ const MarketMovers = ({ range }: MarketMoversProps) => {
           No model has {MIN_SALES_FOR_RANKING}+ sales in the last year yet.
         </PanelMessage>
       ) : (
-        <div className="grid grid-cols-4 gap-3">
-          {movers.map(({ car, change }) => (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 min-[1800px]:grid-cols-5 min-[2200px]:grid-cols-6">
+          {movers.map(({ car, change }, i) => (
             <div
               key={car.id}
               role="link"
@@ -71,7 +77,7 @@ const MarketMovers = ({ range }: MarketMoversProps) => {
                   navigate(`/car/${car.id}`);
                 }
               }}
-              className="group relative flex cursor-pointer flex-col rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className={`group relative flex cursor-pointer flex-col ${moverVisibility[i]} rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
             >
               <WatchStar
                 carId={car.id}

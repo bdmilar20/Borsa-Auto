@@ -1,6 +1,7 @@
-/* Inter carries UI and body copy; Instrument Serif is the display face shared
-   by the app and the marketing site. One request for both. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+/* Direction A "Terminal" (docs/brand/README.md). Geist carries headlines, UI
+   and body copy; Geist Mono carries every figure, label, code and the wordmark.
+   One family, so the app and the marketing site never disagree. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -15,55 +16,56 @@
    emphasis — use `--highlight` (a light neutral) for emphasis instead. */
 @layer base {
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 98%;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 96%;
 
-    --card: 0 0% 7%;
+    --card: 0 0% 4%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 0 0% 7%;
+    --popover: 0 0% 4%;
     --popover-foreground: 0 0% 98%;
 
     --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 4%;
+    --primary-foreground: 0 0% 0%;
 
-    --secondary: 0 0% 14%;
+    --secondary: 0 0% 11%;
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 56%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 0 0% 48%;
 
-    --accent: 0 0% 14%;
+    --accent: 0 0% 11%;
     --accent-foreground: 0 0% 98%;
 
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 13%;
-    --input: 0 0% 13%;
+    --border: 0 0% 11%;
+    --input: 0 0% 16%;
     --ring: 0 0% 55%;
 
-    --radius: 0.75rem;
+    /* Square corners everywhere: rules, not cards. */
+    --radius: 0rem;
 
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 0 0% 56%;
+    --sidebar-background: 0 0% 2%;
+    --sidebar-foreground: 0 0% 48%;
     --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 0 0% 4%;
-    --sidebar-accent: 0 0% 13%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 11%;
     --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 13%;
+    --sidebar-border: 0 0% 11%;
     --sidebar-ring: 0 0% 55%;
 
-    --up: 142 64% 42%;
-    --down: 0 72% 55%;
+    --up: 142 71% 45%;
+    --down: 0 84% 60%;
 
     /* Emphasis tier: brighter than muted-foreground, below foreground.
        Formerly `--amber`; renamed when the accent stopped being a colour. */
     --highlight: 0 0% 82%;
 
-    --surface: 0 0% 7%;
-    --surface-hover: 0 0% 10%;
-    --border-hover: 0 0% 21%;
+    --surface: 0 0% 4%;
+    --surface-hover: 0 0% 8%;
+    --border-hover: 0 0% 16%;
   }
 }
 
@@ -74,33 +76,35 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
 @layer utilities {
-  /* Editorial display face. Instrument Serif ships a single weight — do not
-     pair this with `font-semibold`/`font-bold`, which would synthesise a fake
-     bold. Size carries the emphasis. */
+  /* Display headlines. Was Instrument Serif; Direction A sets headlines in
+     Geist 500 with tight tracking. Kept as a utility so page titles keep one
+     hook for the display voice. */
   .font-display {
-    font-family: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
-    font-weight: 400;
+    font-family: 'Geist', system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.03em;
   }
 
   .section-label {
-    @apply text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground;
+    @apply font-mono text-[11px] font-normal uppercase tracking-[0.14em] text-muted-foreground;
   }
 
   .hero-number {
-    @apply text-[32px] font-semibold text-foreground tabular-nums;
+    @apply text-[32px] font-mono font-normal tracking-[-0.03em] text-foreground tabular-nums;
   }
 
   .hero-number-lg {
-    @apply text-[40px] font-semibold text-foreground tabular-nums;
+    @apply text-[40px] font-mono font-normal tracking-[-0.03em] text-foreground tabular-nums;
   }
 
   .hero-number-xl {
-    @apply text-[48px] font-semibold text-foreground tabular-nums;
+    @apply text-[48px] font-mono font-normal tracking-[-0.03em] text-foreground tabular-nums;
   }
 }
 

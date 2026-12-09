@@ -13,7 +13,7 @@ const NotFound = () => (
       </p>
       <Link
         to="/"
-        className="mt-9 inline-flex w-fit items-center justify-center rounded-md border border-border px-6 py-3 text-sm font-medium text-foreground transition-colors hover:border-border-hover hover:bg-surface"
+        className="mt-9 inline-flex w-fit items-center justify-center label-mono border border-border px-6 py-3 text-foreground transition-colors hover:border-border-hover hover:bg-surface"
       >
         Back to Borsa Auto
       </Link>

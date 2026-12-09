@@ -41,7 +41,7 @@ const ProductPreview = () => (
             width={PREVIEW_WIDTH}
             height={PREVIEW_HEIGHT}
             alt="A glimpse of the Borsa Auto dashboard: market movers, indexes, and a screener of collector car models with price movement."
-            className="w-full rounded-xl border border-border"
+            className="w-full border border-border"
           />
         </div>
       </div>
@@ -55,7 +55,8 @@ const Hero = () => (
 
     <div className="relative mx-auto max-w-6xl px-6 pt-36 md:pt-44">
       <div className="mx-auto max-w-3xl text-center">
-        <h1 className="display-xl animate-rise-in" style={{ animationDelay: "0.1s" }}>
+        <p className="section-label animate-rise-in">Collector car market data</p>
+        <h1 className="display-xl mt-6 animate-rise-in" style={{ animationDelay: "0.1s" }}>
           {/* Block spans rather than a hard <br> so the first line can wrap
               naturally on narrow screens instead of orphaning a word. */}
           <span className="block text-foreground">Market intelligence</span>
@@ -73,7 +74,7 @@ const Hero = () => (
         <div className="mt-10 animate-rise-in" style={{ animationDelay: "0.3s" }}>
           <a
             href="#access"
-            className="inline-flex items-center justify-center rounded-md bg-foreground px-7 py-3.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+            className="label-mono inline-flex items-center justify-center bg-foreground px-7 py-3.5 text-background transition-opacity hover:opacity-90"
           >
             Request access
           </a>

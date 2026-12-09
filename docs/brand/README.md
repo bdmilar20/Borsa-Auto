@@ -41,3 +41,19 @@ Both HTML entry points declare the SVG favicon.
 The mark and lockups are original code-native redraws inspired by the chosen concept board, not
 traced raster output. If changing the mark's geometry, update the React component and the three
 SVG/ICO assets together. The concept boards remain exploration references, not shippable logos.
+
+## 2026-12 directions (`directions/`)
+
+Three candidate replacements for the valuation stamp, each with a mark SVG, a lockup SVG
+(live text, outline before shipping), a static preview page and a 2x PNG of it. All keep the
+monotone palette; green/red appear only on change values. Figures in the previews are illustrative.
+
+- **A — Terminal** (`a-terminal.*`): key-cap mark with a stepped price line; Geist + Geist Mono.
+- **B — Catalogue** (`b-catalogue.*`): estimate bracket with a hammer dot, reused as the result
+  chart; Newsreader + Inter Tight.
+- **C — Plate** (`c-plate.*`): registration-plate BA; Archivo Expanded + JetBrains Mono; light
+  marketing site, dark app.
+
+Later rounds on Terminal: `a-terminal-marks.*` (flap, matrix, twill) and `a-terminal-round3.*` (step, twill, notch, hallmark, hub). See `research.md`.
+
+PNGs are regenerated with Playwright at 1440px wide, deviceScaleFactor 2, full page.
