@@ -1,113 +1,141 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import RangeBar from "@/components/shared/RangeBar";
+import { Link } from "react-router-dom";
+import Panel from "@/components/dashboard/Panel";
+import CarIdentity from "@/components/dashboard/CarIdentity";
 import DeltaBadge from "@/components/shared/DeltaBadge";
-import SectionLabel from "@/components/shared/SectionLabel";
-import WatchStar from "@/components/shared/WatchStar";
 import PanelMessage from "@/components/shared/PanelMessage";
+import Sparkline from "@/components/shared/Sparkline";
+import WatchStar from "@/components/shared/WatchStar";
 import { useMarketModels } from "@/lib/auctionsQueries";
-import { MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
-import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel } from "@/lib/marketMetrics";
+import { MIN_SALES_FOR_RANKING, type MarketModel } from "@/lib/marketModel";
+import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { isMoverEligible } from "@/lib/relevance";
 
-interface MarketMoversProps {
-  range: RangeKey;
+const PER_SIDE = 5;
+
+interface Mover {
+  car: MarketModel;
+  change: number;
 }
 
-/**
- * The four largest moves over the selected window, in either direction.
- *
- * This panel used to be `cars.slice(0, 4)` — the first four rows of the source
- * array, which is not a ranking of anything. It claimed to show movers while
- * omitting the actual leaders. Ranking by absolute change is what "mover" means
- * on a trading desk, and it lets a sharp decline earn a slot on merit rather
- * than reserving one for it.
- *
- * Only models with a sale a month on average qualify: a model with three sales
- * a year can swing 40% on one car and would own this panel permanently.
- */
-/* Four movers by default; wide windows reveal the 5th and 6th as extra columns
-   rather than stretching four cards. Hidden cards are display:none, so they are
-   not focusable. */
-const MAX_MOVERS = 6;
-const moverVisibility = ["", "", "", "", "hidden min-[1800px]:flex", "hidden min-[2200px]:flex"];
+const MoverList = ({
+  label,
+  empty,
+  movers,
+  months,
+}: {
+  label: string;
+  empty: string;
+  movers: Mover[];
+  months: number;
+}) => (
+  <div className="min-w-0">
+    <div className="flex h-7 items-center justify-between border-b border-border bg-surface px-[var(--dash-pad)]">
+      <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{label}</h3>
+      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Price · Chg</span>
+    </div>
+    {movers.length === 0 ? (
+      <p className="px-[var(--dash-pad)] py-6 text-center text-xs text-muted-foreground">{empty}</p>
+    ) : (
+      <ol>
+        {movers.map(({ car, change }, i) => (
+          <li
+            key={car.id}
+            className="group flex min-h-[var(--dash-row)] items-center border-b border-border transition-colors last:border-0 hover:bg-surface-hover focus-within:bg-surface-hover"
+          >
+            <Link
+              to={`/car/${car.id}`}
+              className="flex min-w-0 flex-1 items-center gap-3 py-1.5 pl-[var(--dash-pad)] pr-1 focus-visible:outline-none"
+            >
+              <span className="w-3 shrink-0 text-right font-mono text-[10.5px] tabular-nums text-muted-foreground">
+                {i + 1}
+              </span>
+              <CarIdentity car={car} />
+              <span className="ml-auto flex shrink-0 items-center gap-3">
+                {/* Only where a column is wide enough to keep the name readable. */}
+                <span className="hidden lg:max-xl:block min-[1920px]:block">
+                  <Sparkline
+                    data={toPercentChange(windowOf(car.priceHistory, months))}
+                    positive={change >= 0}
+                    width={48}
+                    height={20}
+                  />
+                </span>
+                <span className="w-[76px] text-right font-mono tabular-nums">
+                  <span className="block text-[13px] font-medium leading-tight text-foreground">
+                    {formatUsd(car.avgPrice)}
+                  </span>
+                  <DeltaBadge value={change} showArrow={false} className="block text-[11px] leading-tight" />
+                </span>
+              </span>
+            </Link>
+            <WatchStar
+              carId={car.id}
+              label={`${car.make} ${car.model}`}
+              revealOnHover
+              className="mr-[calc(var(--dash-pad)/2)] shrink-0"
+            />
+          </li>
+        ))}
+      </ol>
+    )}
+  </div>
+);
 
-const MarketMovers = ({ range }: MarketMoversProps) => {
-  const navigate = useNavigate();
+/**
+ * Gainers and decliners over the selected window, side by side.
+ *
+ * Eligibility is `isMoverEligible`: enough sales (MIN_SALES_FOR_RANKING) in the
+ * last year, a real month of sales at the window's start rather than a carried
+ * price, and a sanity cap on thin markets. That is what keeps a two-sale model's
+ * +3000% and a mixed-up slug off a panel that claims to show the market's moves.
+ */
+const MarketMovers = ({ range, className }: { range: RangeKey; className?: string }) => {
   const months = monthsIn(range);
   const { data: models = [], isLoading, isError } = useMarketModels();
 
-  const movers = useMemo(
-    () =>
-      models
-        .filter((car) => car.auctionVolume >= MIN_SALES_FOR_RANKING)
-        .map((car) => ({ car, change: changeOver(car.priceHistory, months) }))
-        .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-        .slice(0, MAX_MOVERS),
-    [models, months],
-  );
+  const { gainers, losers } = useMemo(() => {
+    const ranked: Mover[] = models
+      .filter((car) => isMoverEligible(car, months))
+      .map((car) => ({ car, change: changeOver(car.priceHistory, months) }));
+    return {
+      gainers: ranked
+        .filter((m) => m.change > 0)
+        .sort((a, b) => b.change - a.change)
+        .slice(0, PER_SIDE),
+      losers: ranked
+        .filter((m) => m.change < 0)
+        .sort((a, b) => a.change - b.change)
+        .slice(0, PER_SIDE),
+    };
+  }, [models, months]);
 
   return (
-    <section aria-labelledby="movers-heading">
-      <div className="mb-3 flex items-baseline justify-between">
-        <SectionLabel id="movers-heading">MARKET MOVERS</SectionLabel>
-        <p className="text-[11px] text-muted-foreground">
-          Largest moves over {rangeLabel(range)}
-        </p>
-      </div>
-
+    <Panel
+      id="movers-heading"
+      title="MARKET MOVERS"
+      meta={`${rangeLabel(range)} · ${MIN_SALES_FOR_RANKING}+ sales in 12 mo`}
+      className={className}
+    >
       {isLoading ? (
-        <PanelMessage busy>Loading market data…</PanelMessage>
+        <PanelMessage busy className="m-4 border-0">
+          Loading market data…
+        </PanelMessage>
       ) : isError ? (
-        <PanelMessage>Market data is unavailable right now.</PanelMessage>
-      ) : movers.length === 0 ? (
-        <PanelMessage>
-          No model has {MIN_SALES_FOR_RANKING}+ sales in the last year yet.
+        <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
+      ) : gainers.length === 0 && losers.length === 0 ? (
+        <PanelMessage className="m-4 border-0">
+          No model has {MIN_SALES_FOR_RANKING}+ sales in the last year with a measurable move yet.
         </PanelMessage>
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 min-[1800px]:grid-cols-5 min-[2200px]:grid-cols-6">
-          {movers.map(({ car, change }, i) => (
-            <div
-              key={car.id}
-              role="link"
-              tabIndex={0}
-              onClick={() => navigate(`/car/${car.id}`)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  navigate(`/car/${car.id}`);
-                }
-              }}
-              className={`group relative flex cursor-pointer flex-col ${moverVisibility[i]} rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
-            >
-              <WatchStar
-                carId={car.id}
-                label={`${car.make} ${car.model}`}
-                revealOnHover
-                className="absolute right-3 top-3"
-              />
-
-              {/* Exactly two lines, always: "Mercedes-Benz W123 300D" wraps and
-                  its neighbours do not, and a row of cards whose prices sit at
-                  different heights looks broken. `leading-snug` is 1.375, so two
-                  lines is 2.75em — a min-height any smaller still lets the wrapped
-                  card grow past the others. */}
-              <p className="mb-1 line-clamp-2 h-[2.75em] pr-7 text-[15px] leading-snug text-foreground">
-                {car.make} {car.model}
-              </p>
-              <div className="flex items-baseline gap-2.5">
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {formatUsd(car.avgPrice)}
-                </p>
-                <DeltaBadge value={change} className="text-[13px]" />
-              </div>
-              {/* `mt-auto` keeps the range bars on one line across the row even if
-                  a card ends up taller than its neighbours. */}
-              <RangeBar history={car.priceHistory} current={car.avgPrice} className="mt-auto pt-4" />
-            </div>
-          ))}
+        <div className="grid md:grid-cols-2 md:divide-x md:divide-border">
+          <MoverList label="Gainers" empty={`No gainers over ${rangeLabel(range)}`} movers={gainers} months={months} />
+          <div className="border-t border-border md:border-t-0">
+            <MoverList label="Decliners" empty={`No decliners over ${rangeLabel(range)}`} movers={losers} months={months} />
+          </div>
         </div>
       )}
-    </section>
+    </Panel>
   );
 };
 

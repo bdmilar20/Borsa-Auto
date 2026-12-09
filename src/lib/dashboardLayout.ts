@@ -57,3 +57,6 @@ export function toggleHidden(hidden: readonly string[] | undefined, id: PanelId)
   if (isLocked(id)) return current.filter((h) => h !== id);
   return current.includes(id) ? current.filter((h) => h !== id) : [...current, id];
 }
+
+/** The stored shape of "never customised". */
+export const DEFAULT_LAYOUT = { order: [] as string[], hidden: [] as string[] };
