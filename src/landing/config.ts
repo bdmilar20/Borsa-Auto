@@ -23,3 +23,13 @@ export const APP_URL = (import.meta.env.VITE_APP_URL as string | undefined) ?? "
 export const LOGIN_URL = `${APP_URL}/login`;
 export const SIGNUP_URL = `${APP_URL}/login?mode=signup`;
 export const METHODOLOGY_URL = `${APP_URL}/methodology`;
+export const DASHBOARD_URL = `${APP_URL}/dashboard`;
+
+/** The marketing site's own origin: the app links here for Privacy and Terms. */
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://www.borsaauto.com";
+export const PRIVACY_URL = `${SITE_URL}/privacy`;
+export const TERMS_URL = `${SITE_URL}/terms`;
+
+/** Where the index's raw results come from; credited in the footer and methodology. */
+export const DATA_SOURCE_NAME = "Bring a Trailer";
+export const DATA_SOURCE_URL = "https://bringatrailer.com/auctions/results/";

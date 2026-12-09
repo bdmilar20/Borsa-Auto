@@ -46,7 +46,7 @@ const SOLID = new Set(["3,0", "2,1", "3,1", "1,2", "2,2", "0,3", "1,3"]);
 const CELLS = Array.from({ length: 16 }, (_, i) => ({ col: i % 4, row: Math.floor(i / 4) }));
 
 /** Nearest optical size for a requested pixel size. */
-export const gridFor = (px: number): Grid => {
+const gridFor = (px: number): Grid => {
   if (px <= 20) return GRIDS[0];
   if (px <= 28) return GRIDS[1];
   if (px <= 40) return GRIDS[2];

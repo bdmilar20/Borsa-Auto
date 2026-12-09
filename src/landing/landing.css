@@ -1,11 +1,7 @@
-/* Marketing-site typography. The palette itself now lives in ../index.css —
-   the app and this site share one monotone system, so there is nothing to
-   override here.
-
-   Direction A "Terminal": two roles from one family, loaded in ../index.css.
-     Geist      — headlines, UI and body copy
-     Geist Mono — figures, labels, buttons and the wordmark: anything that
-                  should read as data */
+/* Marketing-site layer on top of the app's design system (../index.css): the
+   same black, greys and type stack, so nothing here redefines a token.
+     Geist      headlines, UI, prose
+     Geist Mono labels, buttons, the wordmark, every figure */
 @import "../index.css";
 
 @layer base {
@@ -24,21 +20,22 @@
 }
 
 @layer utilities {
+  /* Content column: 1280 up to 1920, 1440 beyond. Footer and rules run full-bleed. */
+  .shell {
+    @apply mx-auto w-full max-w-[1280px] px-6 lg:px-10 min-[1920px]:max-w-[1440px];
+  }
+
   .font-mono-num {
     font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
 
-  /* `.font-display` lives in ../index.css — the app uses it too. */
-
-  /* Display type: Geist 500, tracked tight. The weight is set once in
-     `.font-display`; size and the grey second line carry the emphasis. */
   .display-xl {
-    @apply font-display text-[clamp(2.75rem,7vw,5.25rem)] leading-[1] tracking-[-0.045em];
+    @apply font-display text-[clamp(2.5rem,6.2vw,5rem)] leading-[1] tracking-[-0.045em];
   }
 
   .display-lg {
-    @apply font-display text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.04] tracking-[-0.035em];
+    @apply font-display text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.05] tracking-[-0.035em];
   }
 
   /* Mono uppercase label for buttons and eyebrows. */
@@ -46,35 +43,12 @@
     @apply font-mono text-xs uppercase tracking-[0.1em];
   }
 
-  .text-gradient-fade {
-    background: linear-gradient(180deg, hsl(var(--foreground)) 0%, hsl(var(--foreground) / 0.72) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  .btn-primary {
+    @apply label-mono inline-flex items-center justify-center whitespace-nowrap bg-foreground px-6 py-3.5 text-background transition-opacity hover:opacity-90;
   }
-}
 
-/* ---------------------------------------------------------------------------
-   Hero backdrop animation keyframes.
-   Consumed only by src/landing/components/HeroBackdrop.tsx. If that component
-   is replaced wholesale, these can go with it.
-   --------------------------------------------------------------------------- */
-
-@keyframes grid-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -60px, 0);
-  }
-}
-
-@keyframes ticker-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
+  .btn-secondary {
+    @apply label-mono inline-flex items-center justify-center whitespace-nowrap border border-border-hover px-6 py-3.5 text-foreground transition-colors hover:bg-surface-hover;
   }
 }
 
@@ -93,17 +67,12 @@
   animation: rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.animate-ticker {
-  animation: ticker-scroll 40s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
   .animate-rise-in,
-  .animate-ticker,
   [class*="animate-"] {
     animation: none !important;
   }
