@@ -12,7 +12,7 @@ once the change is committed.
 
 ## 2026-12-08 — Dashboard, car and brand pages read live BaT data
 
-- New materialized view `model_market_stats` (migration `20261209100000_model_market_stats.sql`):
+- New materialized view `model_price_stats` (migration `20261209100000_model_price_stats.sql`):
   per-model 60-month rolling 3-month median USD price, refreshed hourly by pg_cron. A plain
   view took ~1s at 8.5k rows and would time out for anon at 278k. **Not yet applied to
   production** at time of writing: auto-mode blocked `apply_migration`, so it needs the
@@ -28,7 +28,7 @@ once the change is committed.
   value band. Cost-of-ownership and value-impact cards stay, labelled illustrative.
 - Movers require 12+ sales in 12 months; indexes need a full 60-month history and 6+ recent
   sales. Screener renders 50 rows at a time, heat map the top 16 makes, brand chart the top 6.
-- Smoke tests stub `model_market_stats` and Content-Range counts; 2 new page tests.
+- Smoke tests stub `model_price_stats` and Content-Range counts; 2 new page tests.
 
 ## 2026-12-08 — Real typecheck; ingest uses the new secret key
 

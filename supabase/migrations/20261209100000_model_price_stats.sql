@@ -8,8 +8,11 @@
 -- before it: single-month medians for most models rest on one or two sales and
 -- swing wildly. Months with no sales in the window are null; the client
 -- carries the last price forward and never invents a value.
+--
+-- Not to be confused with public.model_market_stats, the older taxonomy view
+-- keyed on auctions.model_id, which the BaT ingest does not populate.
 
-create materialized view public.model_market_stats as
+create materialized view public.model_price_stats as
 with grid as (
   select g as idx,
          (date_trunc('month', current_date)::date - make_interval(months => 59 - g))::date as month_start
@@ -62,10 +65,10 @@ select m.slug, m.make, m.model, m.year_min, m.year_max,
 from models m
 join series s using (slug);
 
-create unique index model_market_stats_slug_idx on public.model_market_stats (slug);
-create index model_market_stats_make_idx on public.model_market_stats (make);
+create unique index model_price_stats_slug_idx on public.model_price_stats (slug);
+create index model_price_stats_make_idx on public.model_price_stats (make);
 
-comment on materialized view public.model_market_stats is
+comment on materialized view public.model_price_stats is
   'Per-model sales stats and 60-month rolling 3-month median USD price. Refreshed hourly.';
 
 -- Per-model comps on the car page filter by slug and sort by date.
@@ -73,10 +76,10 @@ create index auctions_bat_model_slug_sold_date_idx
   on public.auctions (bat_model_slug, sold_date desc);
 
 -- Same exposure as auctions, which anon can already read in full.
-grant select on public.model_market_stats to anon, authenticated;
+grant select on public.model_price_stats to anon, authenticated;
 
 select cron.schedule(
-  'refresh-model-market-stats',
+  'refresh-model-price-stats',
   '7 * * * *',
-  $$refresh materialized view concurrently public.model_market_stats$$
+  $$refresh materialized view concurrently public.model_price_stats$$
 );

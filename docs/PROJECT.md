@@ -79,20 +79,20 @@ Shared client: `src/integrations/supabase/client.ts`.
 - `similar_cars` — similarity relationships
 - `value_impact_factors` — condition/spec price factors
 
-#### `model_market_stats` (materialized view)
+#### `model_price_stats` (materialized view)
 
 One row per `bat_model_slug`: modal make/model, year range, `sales_total`, `sales_12m`,
 `last_sale_date`, `first_month`, and `monthly_median` (60 nullable points ending this month;
 each is the median `sold_price_usd` of sold auctions in that month and the two before).
-Refreshed at :07 every hour by pg_cron job `refresh-model-market-stats` (concurrently, so reads
+Refreshed at :07 every hour by pg_cron job `refresh-model-price-stats` (concurrently, so reads
 never block). Granted SELECT to anon. Defined in
-`supabase/migrations/20261209100000_model_market_stats.sql`, which also adds the
+`supabase/migrations/20261209100000_model_price_stats.sql`, which also adds the
 `(bat_model_slug, sold_date desc)` index the car page's comps query needs.
 
 ### RLS
 
 - `auctions`: public SELECT enabled (anon key can read)
-- `model_market_stats`: materialized views have no RLS; exposure is the anon SELECT grant
+- `model_price_stats`: materialized views have no RLS; exposure is the anon SELECT grant
 - All other tables: RLS enabled, **no read policies** → anon key silently returns zero rows
 
 ### Landing page interest notifications

@@ -27,7 +27,7 @@ const stubAuctionRow = {
   condition_notes: null,
 };
 
-// One model in `model_market_stats`: 60 monthly medians from $60k up to $90k,
+// One model in `model_price_stats`: 60 monthly medians from $60k up to $90k,
 // with a gap the client must carry forward. Enough sales to rank as a mover.
 const firstMonth = new Date();
 firstMonth.setUTCDate(1);
@@ -73,7 +73,7 @@ async function stubSupabase(page: Page) {
     });
   };
   await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
-  await page.route("**/rest/v1/model_market_stats**", fulfill([stubModelRow]));
+  await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
 }
 
 test.beforeEach(async ({ page }) => {

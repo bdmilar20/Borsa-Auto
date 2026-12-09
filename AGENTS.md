@@ -32,7 +32,7 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
 
 - **Live:** Dashboard (movers, indexes, screener, heat map, search, snapshot, watchlist rail),
   car page (`/car/:make/:model`, the BaT model slug), brand page, and the results tab of
-  `LiveAuctions.tsx`. Model prices come from the `model_market_stats` materialized view through
+  `LiveAuctions.tsx`. Model prices come from the `model_price_stats` materialized view through
   `src/lib/auctionsQueries.ts`; mapping lives in `src/lib/marketModel.ts`, indexes in
   `src/lib/marketIndexes.ts`. Monthly price = rolling 3-month median USD hammer price; gaps
   carry forward, nothing is interpolated. The view refreshes hourly via pg_cron, so new

@@ -11,8 +11,8 @@ import {
 /**
  * Live market data from Supabase.
  *
- * Model-level prices come from the `model_market_stats` materialized view (see
- * `supabase/migrations/20261209100000_model_market_stats.sql`), which aggregates every sold
+ * Model-level prices come from the `model_price_stats` materialized view (see
+ * `supabase/migrations/20261209100000_model_price_stats.sql`), which aggregates every sold
  * BaT auction into a 60-month series of rolling three-month medians. Individual
  * sales come straight from `auctions`. Pages never call Supabase directly; they
  * use the hooks at the bottom of this file.
@@ -68,7 +68,7 @@ export async function fetchMarketModels(): Promise<MarketModel[]> {
   const rows: ModelStatsRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
-      .from("model_market_stats")
+      .from("model_price_stats")
       .select(STATS_COLUMNS)
       .order("slug")
       .range(from, from + PAGE_SIZE - 1);
