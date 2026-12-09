@@ -1,4 +1,5 @@
 import AppLayout from "@/components/layout/AppLayout";
+import HeadlineIndex from "@/components/dashboard/HeadlineIndex";
 import MarketSnapshot from "@/components/dashboard/MarketSnapshot";
 import MarketMovers from "@/components/dashboard/MarketMovers";
 import MarketIndexes from "@/components/dashboard/MarketIndexes";
@@ -37,6 +38,7 @@ const Dashboard = () => {
       </div>
 
       <MarketSnapshot />
+      <HeadlineIndex range={range} />
       <MarketMovers range={range} />
       <MarketIndexes range={range} />
       <ScreenerTable range={range} onRangeChange={setRange} />

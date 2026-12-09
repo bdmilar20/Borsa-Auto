@@ -10,6 +10,22 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Headline collector car index and /methodology
+
+- Migration `supabase/migrations/20261209060000_collector_car_index.sql` (**not applied**;
+  needs owner approval): materialized view `collector_car_index` + pg_cron refresh at :12.
+  Chained, sales-weighted geometric mean of per-model rolling 3-month median relatives,
+  100 = Jan 2020; thresholds are per-model/per-month rules, not tied to row counts. ~0.5 s on
+  36k sold rows; tested read-only against production with a plain SELECT.
+- Before it is applied the dashboard hero shows "The index is unavailable right now." (the
+  query 404s); nothing else breaks.
+- `src/lib/collectorIndex.ts` mirrors the SQL `params` CTE in `INDEX_PARAMS`; the methodology
+  page quotes those values, so change both together.
+- `HeadlineIndex.tsx` is the dashboard hero above movers; change via `changeOver`. New
+  `/methodology` route and nav item. Regional `MarketIndexes` cards are unchanged and use a
+  different (client-side, fixed 5-year) method; the methodology page covers only the headline.
+- Smoke tests stub `collector_car_index`; 2 new page tests, 3 unit tests.
+
 ## 2026-12-08 — Dashboard, car and brand pages read live BaT data
 
 - New materialized view `model_price_stats` (migration `20261209024200_model_price_stats.sql`):

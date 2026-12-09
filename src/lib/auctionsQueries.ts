@@ -7,6 +7,7 @@ import {
   type MarketSnapshot,
   type ModelStatsRow,
 } from "@/lib/marketModel";
+import { toCollectorIndex, type CollectorIndex, type CollectorIndexRow } from "@/lib/collectorIndex";
 
 /**
  * Live market data from Supabase.
@@ -137,6 +138,16 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   };
 }
 
+/** The headline index: one row per month since the base month, under a hundred rows. */
+export async function fetchCollectorIndex(): Promise<CollectorIndex | null> {
+  const { data, error } = await supabase
+    .from("collector_car_index")
+    .select("month_start, level, constituents, window_sales, max_weight_share, published, provisional")
+    .order("month_start");
+  if (error) throw error;
+  return toCollectorIndex((data ?? []) as CollectorIndexRow[]);
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -165,3 +176,6 @@ export const useTopSales = (make: string | undefined) =>
 
 export const useMarketSnapshot = () =>
   useQuery({ queryKey: ["market-snapshot"], queryFn: fetchMarketSnapshot, staleTime: STALE_MS });
+
+export const useCollectorIndex = () =>
+  useQuery({ queryKey: ["collector-index"], queryFn: fetchCollectorIndex, staleTime: STALE_MS });
