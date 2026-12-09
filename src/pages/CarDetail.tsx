@@ -8,14 +8,19 @@ import StockChart from "@/components/charts/StockChart";
 import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
 import type { ChartReadout } from "@/components/charts/types";
 import PanelMessage from "@/components/shared/PanelMessage";
+import MakeMark from "@/components/shared/MakeMark";
+import { describe } from "@/lib/carContext";
+import { useModelSalesHistory } from "@/lib/salesQueries";
+import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
 import { useMarketModels, useModelSales } from "@/lib/auctionsQueries";
 import { quantile, type MarketModel } from "@/lib/marketModel";
-import { Star } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
 import {
   RangeKey,
   changeOver,
   formatUsd,
+  formatUsdCompact,
   monthsIn,
   toPercentChange,
   windowOf,
@@ -61,9 +66,81 @@ const CarDetail = () => {
   );
 };
 
+const Stat = ({ label, value, note }: { label: string; value: string; note?: string }) => (
+  <div className="min-w-[140px] flex-1 basis-[140px] border-l border-t border-border px-4 py-3 first:pl-4">
+    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+    <p className="mt-1 font-mono text-lg font-medium tabular-nums text-foreground">{value}</p>
+    {note && <p className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-muted-foreground">{note}</p>}
+  </div>
+);
+
+/**
+ * Six facts above the chart, separated by 1px rules rather than cards. Tiles that
+ * need individual sales (volume, lowest, top, latest) appear only once those
+ * sales have loaded and contain something; none is estimated.
+ */
+const StatStrip = ({
+  car,
+  stats,
+  loading,
+}: {
+  car: MarketModel;
+  stats: ReturnType<typeof summarizeSales> | null;
+  loading: boolean;
+}) => {
+  const tiles: { label: string; value: string; note?: string }[] = [
+    { label: "Median", value: formatUsd(car.avgPrice), note: "rolling 3 months" },
+    { label: "Sales · 12 mo", value: car.auctionVolume.toLocaleString("en-US") },
+  ];
+  if (stats && stats.count > 0) {
+    tiles.push(
+      { label: "Volume · 12 mo", value: formatUsdCompact(stats.dollarVolume) },
+      { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDate(stats.lowest!.soldDate) },
+      { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDate(stats.top!.soldDate) },
+    );
+  }
+  if (stats?.mostRecent) {
+    tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDate(stats.mostRecent.soldDate) });
+  }
+  return (
+    <div className="mt-5 overflow-hidden border-b border-border" aria-busy={loading}>
+      <div className="-ml-px flex flex-wrap">
+        {tiles.map((t) => (
+          <Stat key={t.label} {...t} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; hasBids: boolean; hasVolume: boolean }) =>
+  hasMarkers || hasVolume ? (
+    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-muted-foreground">
+      {hasMarkers && (
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" aria-hidden><circle cx="5" cy="5" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.25" /></svg>
+          Individual sale
+        </span>
+      )}
+      {hasMarkers && hasBids && (
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" aria-hidden><path d="M5 1L9 5L5 9L1 5Z" fill="none" stroke="currentColor" strokeWidth="1.25" opacity="0.7" /></svg>
+          Bid to, reserve not met
+        </span>
+      )}
+      {hasVolume && (
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" aria-hidden><rect x="2" y="3" width="6" height="7" fill="currentColor" opacity="0.4" /></svg>
+          Sales per month
+        </span>
+      )}
+    </p>
+  ) : null;
+
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
   const navigate = useNavigate();
   const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
+  const { data: history, isLoading: historyLoading } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   const months = monthsIn(range);
@@ -79,7 +156,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
    */
   const band = useMemo(() => {
     const cutoff = new Date(Date.now() - BAND_DAYS * 86_400_000).toISOString().slice(0, 10);
-    const prices = sales
+    const prices = (history?.sales ?? sales)
       .filter((s) => s.outcome === "sold" && s.soldDate >= cutoff)
       .map((s) => s.soldPrice);
     if (prices.length < MIN_BAND_SALES) return null;
@@ -90,7 +167,12 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       p75: quantile(prices, 0.75),
       p90: quantile(prices, 0.9),
     };
-  }, [sales]);
+  }, [sales, history]);
+
+  const stats = useMemo(() => (history ? summarizeSales(history.sales) : null), [history]);
+  const markers = useMemo(() => (history ? salesToMarkers(history.sales) : undefined), [history]);
+  const volume = useMemo(() => (history ? monthlySalesCounts(history.sales) : undefined), [history]);
+  const hasBids = Boolean(history?.sales.some((x) => x.outcome === "bid_to"));
 
   // Clamped so the marker cannot hang off the rounded ends of the track.
   const valuePosition = band
@@ -160,55 +242,6 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         )}
       </div>
 
-      {/* Cost of Ownership */}
-      <div className="rounded-xl border border-border bg-card p-5">
-        <SectionLabel className="mb-3">COST OF OWNERSHIP / YR</SectionLabel>
-        <div className="space-y-2 text-sm">
-          {[["Insurance est.", "$3,200"], ["Maintenance", "$4,500"], ["Storage (opt.)", "$1,800"]].map(([l, v]) => (
-            <div key={l} className="flex justify-between">
-              <span className="text-muted-foreground">{l}</span>
-              <span className="text-muted-foreground tabular-nums">{v}</span>
-            </div>
-          ))}
-          <div className="border-t border-border pt-2 flex justify-between font-medium">
-            <span className="text-foreground">Total</span>
-            <span className="text-foreground tabular-nums">$9,500</span>
-          </div>
-        </div>
-        <p className="mt-3 text-[11px] text-muted-foreground/60">Illustrative. Not yet derived from data.</p>
-      </div>
-
-      {/* Value Factors */}
-      <div className="rounded-xl border border-border bg-card p-5">
-        <SectionLabel className="mb-3">VALUE IMPACT</SectionLabel>
-        <div className="space-y-2.5">
-          {[
-            { label: "Matching numbers", value: 18, positive: true },
-            { label: "Original engine", value: 14, positive: true },
-            { label: "Full history docs", value: 9, positive: true },
-            { label: "Repaint", value: 12, positive: false },
-            { label: "Modifications", value: 15, positive: false },
-            { label: "High mileage", value: 8, positive: false },
-          ].map((f) => (
-            <div key={f.label} className="space-y-1">
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">{f.label}</span>
-                <span className={f.positive ? "text-up" : "text-down"}>
-                  {f.positive ? "+" : "–"}{f.value}%
-                </span>
-              </div>
-              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${f.positive ? 'bg-up' : 'bg-down'}`}
-                  style={{ width: `${f.value * 3}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[11px] text-muted-foreground/60">Illustrative. Not yet derived from data.</p>
-      </div>
-
       <button className="h-11 w-full rounded-lg bg-highlight text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
         Add to My Garage
       </button>
@@ -232,22 +265,77 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       <button className="h-11 w-full rounded-lg border border-highlight text-sm font-semibold text-highlight transition-colors hover:bg-highlight/10">
         Set Price Alert
       </button>
+
+      {/* Not derived from data yet, so it stays out of the way and collapsed. */}
+      <details className="group rounded-md border border-border px-4 py-3 text-xs text-muted-foreground open:pb-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] marker:hidden hover:text-foreground [&::-webkit-details-marker]:hidden">
+          Illustrative: ownership cost, value factors
+          <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" strokeWidth={1.5} />
+        </summary>
+        <div className="mt-4 space-y-5">
+      {/* Cost of Ownership */}
+      <div className="border-t border-border pt-4">
+        <SectionLabel className="mb-3">Cost of ownership / yr</SectionLabel>
+        <div className="space-y-2 text-sm">
+          {[["Insurance est.", "$3,200"], ["Maintenance", "$4,500"], ["Storage (opt.)", "$1,800"]].map(([l, v]) => (
+            <div key={l} className="flex justify-between">
+              <span className="text-muted-foreground">{l}</span>
+              <span className="text-muted-foreground tabular-nums">{v}</span>
+            </div>
+          ))}
+          <div className="border-t border-border pt-2 flex justify-between font-medium">
+            <span className="text-foreground">Total</span>
+            <span className="text-foreground tabular-nums">$9,500</span>
+          </div>
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground/70">Illustrative. Not yet derived from data.</p>
+      </div>
+
+      {/* Value Factors */}
+      <div className="border-t border-border pt-4">
+        <SectionLabel className="mb-3">Value impact</SectionLabel>
+        <div className="space-y-2.5">
+          {[
+            { label: "Matching numbers", value: 18, positive: true },
+            { label: "Original engine", value: 14, positive: true },
+            { label: "Full history docs", value: 9, positive: true },
+            { label: "Repaint", value: 12, positive: false },
+            { label: "Modifications", value: 15, positive: false },
+            { label: "High mileage", value: 8, positive: false },
+          ].map((f) => (
+            <div key={f.label} className="space-y-1">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">{f.label}</span>
+                <span className={f.positive ? "text-muted-foreground" : "text-muted-foreground"}>
+                  {f.positive ? "+" : "–"}{f.value}%
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${f.positive ? 'bg-muted-foreground/50' : 'bg-muted-foreground/30'}`}
+                  style={{ width: `${f.value * 3}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground/70">Illustrative. Not yet derived from data.</p>
+      </div>
+
+        </div>
+      </details>
     </div>
   );
 
   return (
     <AppLayout rightPanel={rightPanel}>
-      {/* Back link + Breadcrumb */}
-      <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-highlight transition-colors mb-4">
-        ← Back to Screener
-      </Link>
-      <div className="text-xs text-muted-foreground mb-4">
-        <Link to="/dashboard" className="hover:text-foreground">Dashboard</Link>
-        {" / "}
-        <Link to={`/brand/${encodeURIComponent(car.make)}`} className="hover:text-foreground">{car.make}</Link>
-        {" / "}
-        <span className="text-foreground">{car.model}</span>
-      </div>
+      <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+        <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
+        <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+        <Link to={`/brand/${encodeURIComponent(car.make)}`} className="transition-colors hover:text-foreground">{car.make}</Link>
+        <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
+        <span aria-current="page" className="text-foreground">{car.model}</span>
+      </nav>
 
       {/* The chart owns the readout: hovering or dragging rewrites the price and
           change beside the title, and falls back to the window's close. */}
@@ -256,31 +344,54 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         format={USD_FORMAT}
         range={range}
         onRangeChange={setRange}
+        volume={volume}
+        volumeLabel="sales"
+        markers={markers}
         label={`${car.make} ${car.model} price history`}
         height="h-[300px] 2xl:h-[380px] min-[2200px]:h-[440px]"
-        className="mb-8"
+        className="mb-3"
         header={(r: ChartReadout) => (
-          <div className="flex items-start justify-between">
-            <div>
-              <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
-              <p className="text-sm text-muted-foreground">
-                {car.yearStart}–{car.yearEnd} · {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
-                {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="hero-number-lg tabular-nums">{formatUsd(r.value ?? car.avgPrice)}</p>
-              <div className="flex items-baseline justify-end gap-2">
-                {r.change != null && <DeltaBadge value={r.change} className="text-base" />}
-                <span className="font-mono text-xs text-muted-foreground">{r.date}</span>
+          <div>
+            <div className="flex items-start justify-between gap-6">
+              <div className="flex min-w-0 items-start gap-4">
+                <MakeMark make={car.make} size="lg" className="mt-1" />
+                <div className="min-w-0">
+                  <h1 className="font-display text-[32px] leading-tight text-foreground">{car.make} {car.model}</h1>
+                  <p className="text-sm text-muted-foreground">{describe(car)}</p>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
+                    {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
+                  </p>
+                </div>
               </div>
+              <div className="shrink-0 text-right">
+                <p className="hero-number-lg tabular-nums">{formatUsd(r.value ?? car.avgPrice)}</p>
+                <div className="flex items-baseline justify-end gap-2">
+                  {r.change != null && <DeltaBadge value={r.change} className="text-base" />}
+                  <span className="font-mono text-xs text-muted-foreground">{r.date}</span>
+                </div>
+              </div>
+            </div>
+
+            <StatStrip car={car} stats={stats} loading={historyLoading} />
+
+            <div className="mt-3 flex min-h-[20px] flex-wrap items-center justify-end gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+              {r.marker && (
+                <span className="text-foreground">
+                  {r.marker.variant === "bid" ? "Bid to" : "Sold"} {formatUsd(r.marker.v)} · {formatDate(r.marker.t.slice(0, 10))}
+                  {r.marker.label ? ` · ${r.marker.label}` : ""}
+                </span>
+              )}
+              {r.volume != null && <span>{r.volume.toLocaleString("en-US")} sales that month</span>}
             </div>
           </div>
         )}
       />
 
+      <ChartLegend hasMarkers={Boolean(markers?.length)} hasBids={hasBids} hasVolume={Boolean(volume?.length)} />
+
       {/* Content tabs */}
-      <div className="flex gap-1 border-b border-border mb-6">
+      <div className="mt-6 flex gap-1 border-b border-border mb-6">
         {tabs.map((t, i) => (
           <button
             key={t}

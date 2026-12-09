@@ -41,8 +41,8 @@ const HAIRLINE = "hsl(var(--muted-foreground) / 0.5)";
 const DRAG_THRESHOLD = 4;
 /** Pointer distance, in px, within which a sale marker is "hovered". */
 const MARKER_REACH = 12;
-/** A sale outside this band around the line's range is left off, not allowed to flatten the line. */
-const MARKER_BAND: [number, number] = [0.6, 1.6];
+/** Headroom for sale dots above and below the line, as a share of the line's own span. */
+const MARKER_PAD = 0.7;
 const DAY_MS = 86_400_000;
 const NEUTRAL = "hsl(var(--foreground))";
 
@@ -250,19 +250,24 @@ const StockChart = (props: StockChartProps) => {
     let lo = percent ? Math.min(0, ...all) : Math.min(...all);
     let hi = percent ? Math.max(0, ...all) : Math.max(...all);
 
-    // Sales near the line stretch the axis to hold them; wild outliers are
-    // dropped instead of flattening the line.
-    const lineLo = lo;
-    const lineHi = hi;
+    // The axis follows the line, with headroom for the dots: sales inside the
+    // padded band are drawn, the rest (a $260k outlier on a $90k model) are left
+    // off rather than allowed to flatten the line. Volume bars take the bottom
+    // of the plot, so the floor drops to keep the line clear of them.
     const dots: Dot[] = [];
     if (!isMulti) {
+      const span = hi - lo || Math.abs(hi) * 0.1 || 1;
+      const floor = lo - span * MARKER_PAD - (volume ? span * VOLUME_SHARE * 1.5 : 0);
+      const ceil = hi + span * MARKER_PAD;
       const monthEnd = to + 31 * DAY_MS;
       for (const m of markerRows) {
         if (m.ms < from || m.ms >= monthEnd) continue;
-        if (m.v < lineLo * MARKER_BAND[0] || m.v > lineHi * MARKER_BAND[1]) continue;
+        if (m.v < floor || m.v > ceil) continue;
         dots.push({ ...m, ms: Math.min(m.ms, to) });
-        lo = Math.min(lo, m.v);
-        hi = Math.max(hi, m.v);
+      }
+      if (dots.length > 0 || volume) {
+        lo = floor;
+        hi = ceil;
       }
     }
     const yTicks = niceTicks(lo, hi, compact ? 4 : 5);
@@ -288,7 +293,7 @@ const StockChart = (props: StockChartProps) => {
       xDomain: [times[0], times[times.length - 1]] as [number, number],
       up,
     };
-  }, [allTimes, months, zoom, prepared, inputs, percent, isMulti, markerRows, compact]);
+  }, [allTimes, months, zoom, prepared, inputs, percent, isMulti, markerRows, compact, volume]);
 
   const defs = useMemo<SeriesDef[]>(
     () =>
