@@ -56,7 +56,7 @@ const TopNav = () => {
       {/* Direction A app bar: true black, 1px rules between tabs, mono labels,
           and a 2px inset rule under the active tab instead of a pill. */}
       <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-stretch border-b border-border bg-background/90 px-3 backdrop-blur-xl sm:px-6">
-        <Link to="/dashboard" className="mr-3 flex items-center sm:mr-10">
+        <Link to="/dashboard" className="mr-2 flex items-center sm:mr-10">
           <BrandLogo wordmarkClassName="hidden text-[12px] md:inline" markClassName="h-[18px] w-[18px]" />
         </Link>
 
@@ -69,7 +69,7 @@ const TopNav = () => {
                 to={item.path}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center whitespace-nowrap border-l border-border px-2.5 font-mono text-[11px] tracking-[0.04em] transition-colors last:border-r sm:px-5 sm:text-xs sm:tracking-[0.06em]",
+                  "flex items-center whitespace-nowrap border-l border-border px-2 font-mono text-[11px] tracking-[0.04em] transition-colors last:border-r sm:px-5 sm:text-xs sm:tracking-[0.06em]",
                   active
                     ? "text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]"
                     : "text-muted-foreground hover:text-foreground"
@@ -82,13 +82,13 @@ const TopNav = () => {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <div className="ml-auto flex items-center gap-1 sm:gap-4">
           {/* A command field, not a button: Bloomberg's command line, reached with ⌘K. */}
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search models"
-            className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
+            className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8 md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden font-mono text-xs md:inline">Search models…</span>
@@ -106,7 +106,7 @@ const TopNav = () => {
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Account"
-                className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground"
+                className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8"
               >
                 <User className="h-4 w-4" />
               </DropdownMenuTrigger>
@@ -119,13 +119,14 @@ const TopNav = () => {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate("/settings")}>Settings</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPlansOpen(true)}>Plans</DropdownMenuItem>
                 <DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <Link
               to="/login"
-              className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
+              className="flex min-h-10 items-center whitespace-nowrap px-1 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
             >
               Sign in
             </Link>
