@@ -61,7 +61,6 @@ export interface ChartReadout {
   /** The sale nearest the pointer, when hovering close to one. */
   marker: ChartMarker | null;
   range: RangeKey;
-  zoomed: boolean;
 }
 
 export type ChartHeader = (readout: ChartReadout) => ReactNode;
