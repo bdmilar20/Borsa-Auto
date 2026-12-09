@@ -5,6 +5,21 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
 
 ## Progress log (newest first — resume from here after any pause)
 
+### Iteration 3 — 2026-12-09
+- Merged wave 1: A charts (`StockChart`), B relevance/carContext/MakeMark/preferences + migration
+  (not applied), C crisp logo, landing narrative, methodology page + `AppFooter`. Typecheck, 109
+  unit tests, 12 Playwright tests green. Playwright now pins `VITE_DEV_AUTH_BYPASS=0`.
+- Visual study done in the built-in browser (takeaways in "Visual study" below). TradingView
+  needed a site approval nobody could give overnight; skipped (text research covers it).
+- Review of merged work at 1440 (ranked defects): (1) movers still led by a motorcycle ("Honda
+  CR & CRF" +258%) — relevance helpers exist but aren't wired; (2) two range selectors on the
+  dashboard; (3) y-axis ticks collapse to duplicates on small spans after zoom ("104, 104");
+  first x label clipped; (4) methodology/landing use a second chart (`IndexChart`) with an
+  inverted white active pill — violates Bloomberg's one-convention rule; (5) mock ending-soon and
+  news still in the dashboard rail; (6) car page lacks a stat strip and individual sales.
+- Wave 2 dispatched: D dashboard redesign, E onboarding + Settings prefs + real Garage,
+  F chart polish/unification + car and brand pages.
+
 ### Iteration 2 — 2026-12-09 (after usage reset)
 - Wave 1 agents hit the 5-hour limit mid-slice; resumed (work was uncommitted in their worktrees
   `agent-ad4bcc36…` charts, `agent-a3b7927c…` data, `agent-a1fc21e1…` brand).
@@ -133,6 +148,19 @@ index on the dashboard.
 
 Natural-language screener ("air-cooled 911s under $100k rising this year"), per-model explainer
 ("why the E30 M3 moved"), comps summary on the car page. Header search box is sized to host it.
+
+## Visual study (built-in browser, 2026-12-09)
+
+| Reference | Visual takeaway applied |
+|---|---|
+| Robinhood Legend (chart widget) | Legend row top-left in small mono (symbol, value, change); right y-axis labels; x labels every ~2–4 weeks; range buttons bottom-left in tiny text (1D 5D 1M 3M YTD 1Y 5Y All); volume bars along the bottom of the plot → Borsa: monthly sales-count bars under price |
+| Koyfin (dashboard image grid) | Dense multi-panel grid, 11–12px table text, thin 1px dividers instead of cards, watchlist as a full-height left/right column, tiny sparklines in rows |
+| Bloomberg Terminal (image grid) | Black canvas, panels separated by rules not shadows, amber replaced here by our light neutral; command line at top → ⌘K |
+| Classic.com (993 market page) | Six-tile stat strip above the chart: Average, Sales count, Dollar volume, Lowest, Top, Most recent — mono numerals; tabs Sales / Mileage / Years / Volume under it; "Follow" as the primary action |
+| Hagerty valuation tools | Make → Model → Year breadcrumb drill-down; informational-purposes disclaimer right above the footer |
+| Linear (home + footer) | Footer: logo left, five quiet link columns ~13px grey, generous top padding, tiny legal row; hero sits on near-black with product UI as the art |
+| Ramp (home + footer) | Left-aligned oversized H1, small mono eyebrow with a live counter chip ("payments processed: $…") → Borsa: "Sales tracked" live chip; one email/CTA row; footer carries dense legal/disclosure text |
+| Koyfin (marketing) | Centered serif-free H1 at ~64px, single dark CTA, product frame below — confirms "one CTA, product as hero" |
 
 ## References — fintech and AI-native products
 Evidence note: fetched pages return text only (no pixels). Sites that blocked fetch (Bloomberg, Classic.com, BaT, Hagerty, Perplexity, Fiscal.ai, Carta, Robinhood product page) are covered from search results, marked (search). Visual claims are limited to what the text revealed.
