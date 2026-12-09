@@ -23,7 +23,7 @@ const ABBREVIATIONS: Record<string, string> = {
 };
 
 /** Curated abbreviation, else initials of the first two words, else the first two letters. */
-export function makeAbbreviation(make: string): string {
+function makeAbbreviation(make: string): string {
   const known = ABBREVIATIONS[make];
   if (known) return known;
   const words = make.split(/[\s-]+/).filter(Boolean);
