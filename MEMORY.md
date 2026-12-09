@@ -12,8 +12,8 @@ once the change is committed.
 
 ## 2026-12-08 — Headline collector car index and /methodology
 
-- Migration `supabase/migrations/20261209030157_collector_car_index.sql` (**not applied**;
-  needs owner approval): materialized view `collector_car_index` + pg_cron refresh at :12.
+- Migration `supabase/migrations/20261209030157_collector_car_index.sql`: materialized view
+  `collector_car_index` + pg_cron refresh at :12.
   Chained, sales-weighted geometric mean of per-model rolling 3-month median relatives,
   100 = Jan 2020; thresholds are per-model/per-month rules, not tied to row counts. ~0.5 s on
   36k sold rows; tested read-only against production with a plain SELECT.
