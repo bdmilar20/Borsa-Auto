@@ -9,6 +9,7 @@ import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
 import type { ChartReadout } from "@/components/charts/types";
 import PanelMessage from "@/components/shared/PanelMessage";
 import MakeMark from "@/components/shared/MakeMark";
+import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
@@ -66,20 +67,12 @@ const CarDetail = () => {
   );
 };
 
-const Stat = ({ label, value, note }: { label: string; value: string; note?: string }) => (
-  <div className="min-w-[140px] flex-1 basis-[140px] border-l border-t border-border px-4 py-3 first:pl-4">
-    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
-    <p className="mt-1 font-mono text-lg font-medium tabular-nums text-foreground">{value}</p>
-    {note && <p className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-muted-foreground">{note}</p>}
-  </div>
-);
-
 /**
  * Six facts above the chart, separated by 1px rules rather than cards. Tiles that
  * need individual sales (volume, lowest, top, latest) appear only once those
  * sales have loaded and contain something; none is estimated.
  */
-const StatStrip = ({
+const CarStatStrip = ({
   car,
   stats,
   loading,
@@ -88,7 +81,7 @@ const StatStrip = ({
   stats: ReturnType<typeof summarizeSales> | null;
   loading: boolean;
 }) => {
-  const tiles: { label: string; value: string; note?: string }[] = [
+  const tiles: StatTile[] = [
     { label: "Median", value: formatUsd(car.avgPrice), note: "rolling 3 months" },
     { label: "Sales · 12 mo", value: car.auctionVolume.toLocaleString("en-US") },
   ];
@@ -102,15 +95,7 @@ const StatStrip = ({
   if (stats?.mostRecent) {
     tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDate(stats.mostRecent.soldDate) });
   }
-  return (
-    <div className="mt-5 overflow-hidden border-b border-border" aria-busy={loading}>
-      <div className="-ml-px flex flex-wrap">
-        {tiles.map((t) => (
-          <Stat key={t.label} {...t} />
-        ))}
-      </div>
-    </div>
-  );
+  return <StatStrip tiles={tiles} busy={loading} className="mt-5" />;
 };
 
 const ChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; hasBids: boolean; hasVolume: boolean }) =>
@@ -373,7 +358,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
               </div>
             </div>
 
-            <StatStrip car={car} stats={stats} loading={historyLoading} />
+            <CarStatStrip car={car} stats={stats} loading={historyLoading} />
 
             <div className="mt-3 flex min-h-[20px] flex-wrap items-center justify-end gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
               {r.marker && (

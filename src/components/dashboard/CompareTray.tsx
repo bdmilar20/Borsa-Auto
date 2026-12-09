@@ -108,8 +108,8 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
             </DialogTitle>
           </DialogHeader>
 
-          <p className="mt-1 text-xs text-muted-foreground">
-            Indexed to 0% at the start of the window — {rangeLabel(range)}
+          <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            Percent change from the start of the window · {rangeLabel(range)} · hover for each model
           </p>
 
           <div className="mt-3">
