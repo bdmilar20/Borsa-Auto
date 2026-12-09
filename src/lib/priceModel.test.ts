@@ -142,9 +142,16 @@ describe("display helpers", () => {
   });
 
   it("offers a toggle only for an attribute that varies within the model", () => {
-    expect(varies(0.6)).toBe(true);
-    expect(varies(1)).toBe(false);
-    expect(varies(0)).toBe(false);
+    expect(varies(0.6, 100)).toBe(true);
+    expect(varies(1, 100)).toBe(false);
+    expect(varies(0, 100)).toBe(false);
+  });
+
+  it("needs five sales on each side, so one misfiled car cannot add a toggle", () => {
+    // One manual car among 50 paddle-shift sales.
+    expect(varies(1 / 50, 50)).toBe(false);
+    expect(varies(5 / 50, 50)).toBe(true);
+    expect(varies(0.9, 20)).toBe(false);
   });
 
   it("formats effects with a real minus sign", () => {

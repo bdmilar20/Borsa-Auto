@@ -30,7 +30,7 @@ import {
  */
 
 const STATS_COLUMNS =
-  "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median, monthly_count";
+  "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median, monthly_count, parent_slug";
 const SALE_COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
 
 /** PostgREST's default `max-rows`; larger reads are paged. */
@@ -95,7 +95,7 @@ export async function fetchModelSales(slug: string, limit = 50): Promise<Auction
   const { data, error } = await supabase
     .from("auctions")
     .select(SALE_COLUMNS)
-    .eq("bat_model_slug", slug)
+    .eq("model_slug", slug)
     .not("sold_price_usd", "is", null)
     .order("sold_date", { ascending: false })
     .limit(limit);

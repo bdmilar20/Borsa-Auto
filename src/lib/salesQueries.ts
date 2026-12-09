@@ -9,6 +9,10 @@ import type { AuctionSale } from "@/lib/marketModel";
  * `useModelSales` (auctionsQueries) returns only the latest 50 results, which for
  * a busy model covers a few months. This reads up to five years, paged like
  * `fetchMarketModels`, so the strip's dollar volume is a true 12-month total.
+ *
+ * Only priced sales (`is_priced`): the ones the model's median is computed from.
+ * A restomod or a parts lot filed under the model would otherwise sit far off
+ * the line it is drawn against, and become the strip's "top" sale.
  */
 
 const COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
@@ -46,7 +50,8 @@ export async function fetchModelSalesHistory(slug: string): Promise<ModelSalesHi
     const { data, error } = await supabase
       .from("auctions")
       .select(COLUMNS)
-      .eq("bat_model_slug", slug)
+      .eq("model_slug", slug)
+      .eq("is_priced", true)
       .not("sold_price_usd", "is", null)
       .gte("sold_date", since)
       .order("sold_date", { ascending: false })

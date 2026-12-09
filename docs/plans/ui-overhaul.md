@@ -197,6 +197,7 @@ Natural-language screener ("air-cooled 911s under $100k rising this year"), per-
 | Mercury (dashboard images) | One huge balance figure top-left with a soft area chart directly beneath, quiet sidebar nav, everything else secondary → hero number + chart pairing on the dashboard and Garage portfolio header |
 | Hebbia Matrix (product images) | Dense spreadsheet grid, every cell a fact with a source; column headers small caps → screener as a sourced grid (sales count per row as the "citation") |
 | Koyfin (marketing) | Centered serif-free H1 at ~64px, single dark CTA, product frame below — confirms "one CTA, product as hero" |
+| Classic.com markets (glossary + API), Auto Care VCdb | A market is at least make + model + generation, optionally split by variant (Make → Model → Generation → Series → Trim); VCdb is Year/Make/Model/Submodel → Borsa: make → model (BaT page) → variant via `model_slug_rules`; car page shows the family as chips and runs the breadcrumb through the parent |
 
 ## References — fintech and AI-native products
 Evidence note: fetched pages return text only (no pixels). Sites that blocked fetch (Bloomberg, Classic.com, BaT, Hagerty, Perplexity, Fiscal.ai, Carta, Robinhood product page) are covered from search results, marked (search). Visual claims are limited to what the text revealed.
