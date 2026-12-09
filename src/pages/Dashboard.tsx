@@ -10,7 +10,7 @@ import DashboardSearch from "@/components/dashboard/DashboardSearch";
 import WatchlistRail from "@/components/dashboard/WatchlistRail";
 import RangeChips from "@/components/shared/RangeChips";
 import { usePersistentState } from "@/lib/usePersistentState";
-import { RangeKey } from "@/lib/marketMetrics";
+import { RangeKey, isRangeKey } from "@/lib/marketMetrics";
 
 /**
  * The dashboard owns one piece of state: the time window.
@@ -21,7 +21,9 @@ import { RangeKey } from "@/lib/marketMetrics";
  * map — and no two numbers on the page were comparable.
  */
 const Dashboard = () => {
-  const [range, setRange] = usePersistentState<RangeKey>("borsa.dashboard.range", "1Y");
+  const [storedRange, setRange] = usePersistentState<RangeKey>("borsa.dashboard.range", "1Y");
+  // A persisted key from an older build may no longer exist.
+  const range: RangeKey = isRangeKey(storedRange) ? storedRange : "1Y";
 
   return (
     <AppLayout
@@ -38,7 +40,7 @@ const Dashboard = () => {
       </div>
 
       <MarketSnapshot />
-      <HeadlineIndex range={range} />
+      <HeadlineIndex range={range} onRangeChange={setRange} />
       <MarketMovers range={range} />
       <MarketIndexes range={range} />
       <ScreenerTable range={range} onRangeChange={setRange} />
