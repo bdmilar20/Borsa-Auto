@@ -65,7 +65,7 @@ const PAGE_SIZE = 50;
 const FilterButton = ({ label, active }: { label: string; active: boolean }) => (
   <span
     className={cn(
-      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors duration-150",
+      "inline-flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors duration-150",
       active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
     )}
   >
@@ -303,7 +303,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
       <div>
         {/* Filter bar, attached to the table rather than floating above it so the
             two read as one instrument. */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-border px-[var(--dash-pad)] py-2">
           <div className="relative mr-1 flex min-w-[11rem] items-center">
             <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground" />
             <input
@@ -312,12 +312,12 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter models"
               aria-label="Filter models by name"
-              className="h-7 w-full rounded-md bg-transparent pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 w-full rounded-none bg-transparent pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <Popover>
-            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md">
+            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-none">
               <FilterButton
                 label={prefs.makes.length ? `Make · ${prefs.makes.length}` : "Make"}
                 active={prefs.makes.length > 0}
@@ -338,7 +338,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                             : [...prefs.makes, make],
                         })
                       }
-                      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-surface-hover"
+                      className="flex w-full items-center gap-2.5 rounded-none px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-surface-hover"
                     >
                       <span
                         className={cn(
@@ -357,7 +357,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
           </Popover>
 
           <Popover>
-            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md">
+            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-none">
               <FilterButton
                 label={PRICE_BANDS.find((b) => b.key === prefs.price)?.label ?? "Any price"}
                 active={prefs.price !== "any"}
@@ -370,7 +370,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                   type="button"
                   onClick={() => update({ price: band.key })}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover",
+                    "flex w-full items-center justify-between rounded-none px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover",
                     prefs.price === band.key ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -387,7 +387,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
             aria-pressed={prefs.sortKey === "relevance"}
             title="Rank by how actively a model trades and how recently, boosted for the makes and eras you follow"
             className={cn(
-              "rounded-md px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              "rounded-none px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
               prefs.sortKey === "relevance" ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -408,7 +408,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                 onClick={() => update({ direction: key })}
                 aria-pressed={prefs.direction === key}
                 className={cn(
-                  "rounded-md px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "rounded-none px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   prefs.direction === key
                     ? "bg-secondary text-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -427,7 +427,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                 setQuery("");
                 update({ makes: [], price: "any", direction: "all" });
               }}
-              className="ml-auto rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="ml-auto rounded-none px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Reset
             </button>
@@ -511,7 +511,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                   <td className="px-0">
                     <WatchStar carId={car.id} label={label} revealOnHover />
                   </td>
-                  <td className="w-full max-w-0 py-1.5 pl-2 pr-2 sm:pr-4">
+                  <td className="w-full max-w-0 py-1.5 pl-2 pr-2 sm:pr-4 xl:w-[26%]">
                     <CarIdentity car={car} />
                   </td>
                   <td className="hidden whitespace-nowrap px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground xl:table-cell">
@@ -563,7 +563,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
             <button
               type="button"
               onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="rounded-none px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Show {Math.min(PAGE_SIZE, sorted.length - visible)} more of{" "}
               {(sorted.length - visible).toLocaleString("en-US")}

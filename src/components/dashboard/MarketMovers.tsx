@@ -58,7 +58,7 @@ const MoverList = ({
               <span className="w-3 shrink-0 text-right font-mono text-[10.5px] tabular-nums text-muted-foreground">
                 {i + 1}
               </span>
-              <CarIdentity car={car} />
+              <CarIdentity car={car} wrapName />
               <span className="ml-auto flex shrink-0 items-center gap-3">
                 {/* Only where a column is wide enough to keep the name readable. */}
                 <span className="hidden lg:max-xl:block min-[1920px]:block">

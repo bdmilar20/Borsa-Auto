@@ -412,9 +412,9 @@ test.describe("signed in", () => {
     // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
     await page.locator("[data-testid='headline-index-level']").click();
     await page.keyboard.press("Meta+k");
-    await expect(page.getByPlaceholder(/search models/i)).toBeVisible();
+    await expect(page.getByRole("dialog").getByPlaceholder(/search models/i)).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByPlaceholder(/search models/i)).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("customize hides a panel and the choice survives a reload (stubbed)", async ({
