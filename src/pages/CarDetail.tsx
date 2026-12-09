@@ -297,45 +297,50 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         </div>
       </div>
 
-      {/* Chart with annotations */}
-      <div className="relative mb-4 h-[280px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={chartData}
-            margin={{ top: 24, right: 4, bottom: 0, left: 0 }}
-            onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
-            onMouseLeave={() => setHoverIndex(null)}
-          >
-            <defs>
-              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity={0.12} />
-                <stop offset="100%" stopColor={color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="label" hide />
-            {/* Padding the domain keeps the line off the frame's edges without
-                a visible axis. */}
-            <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 8, bottom: 8 }} />
-            {/* No tooltip box: the header above is the readout, so all this
-                needs to draw is the crosshair. */}
-            <Tooltip
-              content={() => null}
-              cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
-              isAnimationActive={false}
-            />
-            <Area
-              type="monotone"
-              dataKey="price"
-              stroke={color}
-              strokeWidth={2}
-              fill="url(#areaGrad)"
-              dot={false}
-              activeDot={{ r: 3.5, fill: color, stroke: "hsl(var(--background))", strokeWidth: 2 }}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      {chartData.length < 2 ? (
+        <PanelMessage className="mb-4 flex h-[280px] items-center justify-center">
+          Only one month of sales so far. A price chart needs at least two.
+        </PanelMessage>
+      ) : (
+        <div className="relative mb-4 h-[280px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={chartData}
+              margin={{ top: 24, right: 4, bottom: 0, left: 0 }}
+              onMouseMove={(state) => setHoverIndex(hoveredIndex(state))}
+              onMouseLeave={() => setHoverIndex(null)}
+            >
+              <defs>
+                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity={0.12} />
+                  <stop offset="100%" stopColor={color} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="label" hide />
+              {/* Padding the domain keeps the line off the frame's edges without
+                  a visible axis. */}
+              <YAxis hide domain={["dataMin", "dataMax"]} padding={{ top: 8, bottom: 8 }} />
+              {/* No tooltip box: the header above is the readout, so all this
+                  needs to draw is the crosshair. */}
+              <Tooltip
+                content={() => null}
+                cursor={{ stroke: "hsl(var(--border-hover))", strokeDasharray: "3 3" }}
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="price"
+                stroke={color}
+                strokeWidth={2}
+                fill="url(#areaGrad)"
+                dot={false}
+                activeDot={{ r: 3.5, fill: color, stroke: "hsl(var(--background))", strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       <div className="mb-8 flex items-center justify-between">
         <RangeChips value={range} onChange={setRange} label="Price chart time range" />

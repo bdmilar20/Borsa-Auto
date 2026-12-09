@@ -112,11 +112,16 @@ const BrandPage = () => {
   }
 
   const modelsTracked = brandCars.length;
+  // A model with a single month of sales has no change to report; averaging in
+  // its 0% would drag the brand figure toward flat.
+  const measurable = brandCars.filter((c) => c.priceHistory.length >= 2);
   const avgChange =
-    brandCars.reduce((s, c) => s + changeOver(c.priceHistory, months), 0) / brandCars.length;
-  const bestPerformer = [...brandCars].sort(
+    measurable.reduce((s, c) => s + changeOver(c.priceHistory, months), 0) /
+    (measurable.length || 1);
+  const bestPerformer = [...measurable].sort(
     (a, b) => changeOver(b.priceHistory, months) - changeOver(a.priceHistory, months),
   )[0];
+  const hasTrend = chartData.length >= 2;
 
   const insightPanel = (
     <div className="space-y-6">
@@ -166,17 +171,21 @@ const BrandPage = () => {
         )}
         <div className="mt-4 flex items-center gap-6">
           <span className="text-sm text-muted-foreground">{modelsTracked} {modelsTracked === 1 ? "model" : "models"}</span>
-          <DeltaBadge value={avgChange} prefix="" className="text-sm" />
-          <span className="text-sm text-muted-foreground">
-            average over {rangeLabel(range)}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            Best: <span className="text-foreground">{bestPerformer.model}</span>{" "}
-            <span className="tabular-nums text-foreground">
-              {changeOver(bestPerformer.priceHistory, months) >= 0 ? "+" : "−"}
-              {Math.abs(changeOver(bestPerformer.priceHistory, months)).toFixed(1)}%
-            </span>
-          </span>
+          {bestPerformer && (
+            <>
+              <DeltaBadge value={avgChange} prefix="" className="text-sm" />
+              <span className="text-sm text-muted-foreground">
+                average over {rangeLabel(range)}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                Best: <span className="text-foreground">{bestPerformer.model}</span>{" "}
+                <span className="tabular-nums text-foreground">
+                  {changeOver(bestPerformer.priceHistory, months) >= 0 ? "+" : "−"}
+                  {Math.abs(changeOver(bestPerformer.priceHistory, months)).toFixed(1)}%
+                </span>
+              </span>
+            </>
+          )}
         </div>
       </div>
 
@@ -218,67 +227,75 @@ const BrandPage = () => {
             <RangeChips value={range} onChange={setRange} label="Brand chart time range" />
           </div>
         </div>
-        <div className="h-[320px] rounded-xl border border-border bg-card p-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-              {/* Axis labels read from the token rather than the hardcoded
-                  `hsl(240, 5%, 47%)` they used to carry — a blue-tinted grey
-                  left over from the pre-monotone palette. */}
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-                interval={Math.max(0, Math.floor(chartData.length / 6))}
-                minTickGap={24}
-              />
-              <YAxis
-                tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-                // `auto` rather than Recharts' default zero baseline: anchoring a
-                // $118k series to $0 wastes half the frame and flattens the shape.
-                domain={["auto", "auto"]}
-                tickFormatter={(v: number) =>
-                  mode === "indexed" ? `${v > 0 ? "+" : ""}${Math.round(v)}%` : formatUsdCompact(v)
-                }
-                width={52}
-              />
-              <Tooltip
-                content={mode === "indexed" ? <PercentSeriesTooltip /> : <SeriesTooltip />}
-                cursor={{ stroke: "hsl(var(--border-hover))" }}
-              />
-              {/* Identity by luminance and dash pattern. These lines were
-                  amber/green/blue/red/purple, which both broke the monotone
-                  palette and made a red line mean "the 944" here and "a loss"
-                  everywhere else in the app. */}
-              {chartCars.map((c, i) => {
-                const style = seriesStyle(i);
-                return (
-                  <Line
-                    key={c.id}
-                    type="monotone"
-                    dataKey={c.id}
-                    name={c.model}
-                    stroke={style.stroke}
-                    strokeDasharray={style.strokeDasharray}
-                    strokeWidth={1.75}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                );
-              })}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-4">
-          {chartCars.map((c, i) => (
-            <div key={c.id} className="flex items-center gap-2 text-xs">
-              <span aria-hidden className="h-[2px] w-4 rounded-full" style={seriesSwatch(i)} />
-              <span className="text-muted-foreground">{c.model}</span>
-            </div>
-          ))}
-        </div>
+        {hasTrend ? (
+          <div className="h-[320px] rounded-xl border border-border bg-card p-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                {/* Axis labels read from the token rather than the hardcoded
+                    `hsl(240, 5%, 47%)` they used to carry — a blue-tinted grey
+                    left over from the pre-monotone palette. */}
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={false}
+                  interval={Math.max(0, Math.floor(chartData.length / 6))}
+                  minTickGap={24}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={false}
+                  // `auto` rather than Recharts' default zero baseline: anchoring a
+                  // $118k series to $0 wastes half the frame and flattens the shape.
+                  domain={["auto", "auto"]}
+                  tickFormatter={(v: number) =>
+                    mode === "indexed" ? `${v > 0 ? "+" : ""}${Math.round(v)}%` : formatUsdCompact(v)
+                  }
+                  width={52}
+                />
+                <Tooltip
+                  content={mode === "indexed" ? <PercentSeriesTooltip /> : <SeriesTooltip />}
+                  cursor={{ stroke: "hsl(var(--border-hover))" }}
+                />
+                {/* Identity by luminance and dash pattern. These lines were
+                    amber/green/blue/red/purple, which both broke the monotone
+                    palette and made a red line mean "the 944" here and "a loss"
+                    everywhere else in the app. */}
+                {chartCars.map((c, i) => {
+                  const style = seriesStyle(i);
+                  return (
+                    <Line
+                      key={c.id}
+                      type="monotone"
+                      dataKey={c.id}
+                      name={c.model}
+                      stroke={style.stroke}
+                      strokeDasharray={style.strokeDasharray}
+                      strokeWidth={1.75}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  );
+                })}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <PanelMessage className="flex h-[320px] items-center justify-center">
+            Only one month of {displayMake} sales so far. A price chart needs at least two.
+          </PanelMessage>
+        )}
+        {hasTrend && (
+          <div className="mt-3 flex flex-wrap gap-4">
+            {chartCars.map((c, i) => (
+              <div key={c.id} className="flex items-center gap-2 text-xs">
+                <span aria-hidden className="h-[2px] w-4 rounded-full" style={seriesSwatch(i)} />
+                <span className="text-muted-foreground">{c.model}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mb-8">
