@@ -10,6 +10,26 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Dashboard, car and brand pages read live BaT data
+
+- New materialized view `model_market_stats` (migration `20261209100000_model_market_stats.sql`):
+  per-model 60-month rolling 3-month median USD price, refreshed hourly by pg_cron. A plain
+  view took ~1s at 8.5k rows and would time out for anon at 278k. **Not yet applied to
+  production** at time of writing: auto-mode blocked `apply_migration`, so it needs the
+  owner's OK. Until it is applied every live panel shows its "unavailable" state.
+- `src/lib/marketModel.ts` (types, `fillHistory`, `alignedChartRows`, `quantile`),
+  `src/lib/auctionsQueries.ts` (queries + React Query hooks), `src/lib/marketIndexes.ts`
+  (sales-weighted rebased indexes by region). Pure modules are split from the Supabase client
+  so vitest can import them without env vars.
+- Car route is now `/car/:make/:model` and the id is the BaT slug, so existing
+  `/car/${car.id}` links work unchanged. Old mock ids in localStorage watchlists drop out.
+- Removed fabricated content with no data behind it: chart annotations, sentiment,
+  descriptions, brand insight copy, placeholder index anchors, hardcoded snapshot stats and
+  value band. Cost-of-ownership and value-impact cards stay, labelled illustrative.
+- Movers require 12+ sales in 12 months; indexes need a full 60-month history and 6+ recent
+  sales. Screener renders 50 rows at a time, heat map the top 16 makes, brand chart the top 6.
+- Smoke tests stub `model_market_stats` and Content-Range counts; 2 new page tests.
+
 ## 2026-12-08 — Real typecheck; ingest uses the new secret key
 
 - `npx tsc --noEmit` checked nothing (root tsconfig is references only). New `npm run typecheck`

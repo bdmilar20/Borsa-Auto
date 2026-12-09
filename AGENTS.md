@@ -30,9 +30,18 @@ Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
 
 ## Current state
 
-- Only `src/pages/LiveAuctions.tsx` (results section) reads live Supabase data. Every other
-  page/component still imports `src/data/mockData.ts`. Replacing mock with live data is the
-  active milestone — update this section as pages get wired.
+- **Live:** Dashboard (movers, indexes, screener, heat map, search, snapshot, watchlist rail),
+  car page (`/car/:make/:model`, the BaT model slug), brand page, and the results tab of
+  `LiveAuctions.tsx`. Model prices come from the `model_market_stats` materialized view through
+  `src/lib/auctionsQueries.ts`; mapping lives in `src/lib/marketModel.ts`, indexes in
+  `src/lib/marketIndexes.ts`. Monthly price = rolling 3-month median USD hammer price; gaps
+  carry forward, nothing is interpolated. The view refreshes hourly via pg_cron, so new
+  ingests take up to an hour to show.
+- **Still mock (no real data exists):** live/ending-soon auctions (`EndingSoonPanel`, LIVE and
+  ENDING SOON tabs), Garage (owned cars and saved watchlists), the AppLayout market-news and
+  upcoming-auctions sidebar, plans, and the car page's cost-of-ownership and value-impact cards
+  (labelled illustrative). Brand pages use `brandMeta` only for country/founded/segment.
+  Garage watchlist links use old mock ids and land on "Model not found".
 - `auctions` is filled by `scripts/ingest/` from BaT's results endpoint; see `docs/PROJECT.md`
   → Data pipeline. Ingest needs `SUPABASE_SECRET_KEY` (an `sb_secret_` key) in `.env.local`
   (gitignored); it bypasses RLS and must never reach client code or a `VITE_` variable.
