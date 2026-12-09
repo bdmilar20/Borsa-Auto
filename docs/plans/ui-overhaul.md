@@ -10,7 +10,14 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
   `agent-ad4bcc36…` charts, `agent-a3b7927c…` data, `agent-a1fc21e1…` brand).
 - New requirement (loop doc updated): study 20–30+ fintech/AI-native sites and add a reference
   table; every major screen must trace to named references. Research agent running → notes
-  `fintech-references.md`; fold into the "References" section below when it lands.
+  `fintech-references.md` — folded into "References" below (29 sites, screen mapping).
+- Decisions from references: car page plots individual hammer prices as dots under the median
+  line (Classic.com); dashboard panels behave as widgets with saved layouts (Koyfin, Robinhood
+  Legend, Sentry); ⌘K model search in the shell (Bloomberg command line); landing hero shows the
+  live index, no stock art (Ramp, Stripe, Linear); footer carries data-source credit and a
+  "not an appraisal" disclaimer (TradingView, Mercury); onboarding is goal-first, 4 questions,
+  pre-builds the watchlist (Betterment, Appcues); Garage shows cost basis vs estimated value as a
+  range (Carta, Hagerty).
 
 ### Iteration 1 — 2026-12-09
 - Done: research digest (sources below), this spec, baseline screenshots at 1440.
@@ -126,6 +133,66 @@ index on the dashboard.
 
 Natural-language screener ("air-cooled 911s under $100k rising this year"), per-model explainer
 ("why the E30 M3 moved"), comps summary on the car page. Header search box is sized to host it.
+
+## References — fintech and AI-native products
+Evidence note: fetched pages return text only (no pixels). Sites that blocked fetch (Bloomberg, Classic.com, BaT, Hagerty, Perplexity, Fiscal.ai, Carta, Robinhood product page) are covered from search results, marked (search). Visual claims are limited to what the text revealed.
+
+### 1. Reference table
+
+| Site | Screen studied | What to borrow | Link |
+|---|---|---|---|
+| Ramp | Homepage | One-line declarative H1 ("Time is money. Save both."), email field plus single CTA in hero, customer-logo row under it, footer with disclosures block | https://ramp.com |
+| Mercury | Homepage | Mega-menu nav grouped by product; "Launch demo" beside "Open account" (try-before-signup); plain-language compliance disclaimer in footer | https://mercury.com |
+| Brex | Homepage | Proof-point line ("35,000+ companies") directly under H1; segment links (startup / mid-size / enterprise) as the only navigation after hero | https://www.brex.com |
+| Rogo | Homepage | Mockups show real work objects (deal tables, credit-usage chart) rather than abstract art; footer certification badge strip (SOC 2, ISO) | https://rogo.com/ |
+| Hebbia | Homepage, Matrix | Spreadsheet grid as hero: rows = entities, columns = fields, each cell links to its source; dark-mode toggle above grid. Map to Borsa: rows = models, columns = metrics, cells cite auction counts | https://www.hebbia.com |
+| AlphaSense | Homepage | Footer with Trust Center link and legal row (cookie prefs, privacy, terms); "Take the Tour" secondary CTA. Negative: stock video imagery, no UI | https://www.alpha-sense.com |
+| Koyfin | Homepage / dashboards | Watchlist sidebar to drag tickers into a dashboard; one-click add of dashboard elements; color-theme switch; "vs Bloomberg/FactSet" comparison pages in footer | https://www.koyfin.com |
+| TradingView | Homepage | Market modules stacked (indices, stocks, crypto) each with quote list and "See all"; footer data-provider credits (source attribution); "$0 forever, no credit card" under CTA | https://www.tradingview.com |
+| Robinhood Legend | Layouts and widgets help | Drag-and-drop widgets, up to 8 saved layouts, templates, widget linking (change symbol in one, all update) | https://robinhood.com/us/en/support/articles/layouts-on-legend |
+| Public | Homepage | Specific numbers in hero chips (rates, funding time ~5 min); onboarding promise stated up front; regulatory disclosure footer | https://public.com |
+| Carta | Investor dashboard (search) | Portfolio dropdown, estimated value, latest transactions; sticky table headers on scroll; one-page exportable company report | https://carta.com/product-updates/unified-portfolio-view/ |
+| Addepar | Homepage | Product cards with a one-line outcome ("Turn portfolio questions into trusted insights"). Negative: stat counters rendering as 0 | https://addepar.com |
+| Perplexity Finance | Dashboard (search) | Market overview, S&P sector heatmap, gainers/losers, short AI "why it moved" notes with sources; stock tabs Overview / Financials / Earnings / Historical; named data providers | https://coldiq.com/university/perplexity/perplexity-finance |
+| Fiscal.ai (FinChat) | Charts/dashboards (search) | Peer benchmarking, event markers over price chart, separate-Y-axis toggle, "Add to dashboard" button on every chart | https://www.wallstreetzen.com/blog/finchat-io-fiscal-ai-review/ |
+| Stripe | Homepage | Oversized stat anchors ($1.9T, 99.999%); dashboard-card mockups (billing card, usage meter); region selector in footer | https://stripe.com |
+| Linear | Homepage | "Fig" captions on mockups; real issue/backlog UI as the hero art; monospace for IDs; testimonial block as page closer | https://linear.app |
+| Vercel | Homepage (thin text) | Low-evidence row: copy is terse, product-first, docs-style "Start here" structure | https://vercel.com |
+| Anthropic | Homepage | Dated announcement cards with small tags; sentence-case headlines; quiet footer with mission line; editorial, not marketing, tone | https://www.anthropic.com |
+| Cursor | Homepage | Single dominant "Download" CTA; footer certification row; dense but ordered mega-menu | https://cursor.com |
+| Bloomberg | Terminal UX posts (search) | Command line on every window; Launchpad as persistent workspace; consistency rule (same conventions everywhere); gradual change over redesign | https://www.bloomberg.com/ux/2020/08/11/consistency-more-than-just-a-buzzword/ |
+| Daloopa | Homepage (search) | Cited, traceable figures as the pitch; "data your AI can trust" framing; coverage count as proof | https://daloopa.com |
+| Wealthfront / Betterment | Onboarding (search) | Wealthfront: risk questionnaire yielding a 1-10 score; Betterment: goal-first, short quiz that suggests goals. Borrow goal-first, 4-6 questions | https://support.wealthfront.com/hc/en-us/articles/209353586-How-did-you-create-the-questionnaire-to-determine-my-risk-score |
+| Raycast | First-run flow (search) | Import existing setup; progressive disclosure; permission asks only when relevant | https://www.raycast.com/changelog/macos/0-59 |
+| Arc | Onboarding (search) | Guided demo of the AI feature rather than a cold drop; game-pacing; counter-example: forced account step | https://www.deceptive.design/articles/arc-browser-s-pushy-account-requirements |
+| Sentry | Dashboards docs | Widget library plus builder; Big Number / Table / Line / Markdown widget types; global filters; clone built-in dashboards | https://docs.sentry.io/product/dashboards/widget-builder/ |
+| PostHog | Dashboards docs | Named tile groups, text-card annotations, save dashboard as template | https://posthog.com/docs/product-analytics/dashboards.md |
+| Hagerty Valuation Tools | Price guide (search) | Four condition grades (#1 Concours to #4 Fair) as the core valuation vocabulary; published methodology; show value per grade, not one number | https://www.hagerty.com/valuation-tools/classic-car-collector |
+| Classic.com | Market charts (search) | Sales History chart with 50-day SMA and zoom slider; Year and Mileage breakdown charts; summary stats (avg, count, volume, low/top); "Follow Market"; embeds | https://www.classic.com/blog/using-market-charts/ |
+| Bring a Trailer | Results page (search; site blocks fetch) | Results page filters: search, sold-only, year range, time frame; bid count, reserve status, mileage as row fields. Known pipeline source | https://apify.com/jongoose/bring-a-trailer-scraper |
+
+### 2. Screen-to-reference mapping
+
+- **Landing hero**: Ramp (one declarative H1, email + one CTA), Stripe (oversized stat anchors), Hebbia (real data grid as hero art), Linear ("Fig" captions on real UI). Show the live index number and a real chart; no stock video.
+- **Landing footer**: AlphaSense (legal row, Trust Center), TradingView (data-source credits), Mercury (plain disclaimer: not an appraiser), Cursor (compact link groups). Add "Data: Bring a Trailer results, hourly refresh".
+- **App shell / top nav**: Bloomberg (command line, same conventions on every screen), Koyfin (watchlist rail), Robinhood Legend (symbol linking), Hebbia (dark-mode toggle). Add a Cmd-K search that jumps to any model.
+- **Dashboard grid**: Koyfin (drag from sidebar), Sentry (Big Number, Table, Line widgets), PostHog (named tile groups), Perplexity Finance (movers, sector heat map, sourced one-line "why").
+- **Stock chart**: Classic.com (sales scatter plus 50-day SMA, zoom slider), Fiscal.ai (event markers, axis toggle), Robinhood Legend (multi-chart linking). Plot hammer prices as dots, median as line.
+- **Movers / screener table**: Hebbia Matrix (cells cite sources), Carta (sticky headers), TradingView ("See all" modules). Dense rows, tabular numerals, only the change column colored.
+- **Car detail page**: Classic.com (summary stats row, sold listings), Hagerty (value per condition grade), Perplexity (tabs: Overview / Financials / Historical). Add "Follow model".
+- **Brand page**: Carta (portfolio-style roll-up table), Koyfin (comparison view), Classic.com (market = make + model + generation).
+- **Methodology page**: Hagerty (published method and grade definitions), Daloopa (traceability pitch), Perplexity (named providers), Bloomberg (consistency principle). Worked example with real numbers.
+- **Onboarding questionnaire**: Betterment (goal-first, short), Wealthfront (score output), Raycast (import, progressive), Arc (guided demo; avoid forced steps). Ask: which makes, buy or sell or hold, budget band; then pre-build the watchlist.
+- **Settings / customization**: Sentry (widget library), Robinhood Legend (saved layouts and templates), PostHog (save as template), Koyfin (themes).
+- **Garage (value tracking)**: Carta (holdings, estimated value, latest transactions), Addepar (portfolio outcome cards), Hagerty (value by condition grade), Classic.com ("Follow Market"). Show cost basis vs estimated value with a range, not a point.
+
+### 3. Anti-patterns that read as "mock app" / AI template
+
+1. Placeholder or zero stats (Addepar counters show 0; round fake totals). Use only real, dated figures.
+2. Stock video or abstract gradient hero with no product UI (AlphaSense, Hebbia background video). Show the real chart.
+3. Unsourced AI blurbs and sentiment chips with no citation. Every claim needs a source link and timestamp (Perplexity, Hebbia cite).
+4. Colored status/sentiment badges and green/red used for non-price meaning. Breaks the monotone rule.
+5. Uniform rounded-card grids with one icon, one number and a lorem-style caption per card; identical card height regardless of data density. Use dense tables and mixed-size tiles instead.
 
 ## Sources
 
