@@ -26,7 +26,7 @@ npm test       npm run typecheck       # unit tests are vitest; typecheck is tsc
 npx playwright test                    # browser smoke tests — hermetic, boots vite itself
 ```
 
-Use **npm**, not bun — the `bun.lock*` files are stale leftovers from Lovable.
+Use **npm**; `package-lock.json` is the only lockfile.
 
 ## Current state
 

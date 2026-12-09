@@ -10,6 +10,21 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Daily ingest, CI, README
+
+- `scripts/ingest/daily.ts` reads the unfiltered results feed back `--days` (default 3), skips
+  stored URLs, and fetches each new listing page to find its model page link so naming matches
+  the backfill. One day ≈ 200 listings ≈ 4.5 minutes. Rows with no model link get make/model
+  from the URL-slug trigger.
+- `.github/workflows/ingest.yml` runs it daily at 06:17 UTC and needs repo secrets
+  `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (not set yet; owner adds them). It also keeps the
+  free Supabase project from auto-pausing.
+- `.github/workflows/ci.yml`: typecheck, tests, lint of owned dirs (generated shadcn still fails
+  full lint), both builds, Playwright.
+- Replaced the Lovable README; added `.env.example`. Removed stale `bun.lock*`. Vercel
+  picks bun when `bun.lockb` exists, so production installs now use npm with `package-lock.json`.
+  Both builds verified locally with npm.
+
 ## 2026-12-08 — Real typecheck; ingest uses the new secret key
 
 - `npx tsc --noEmit` checked nothing (root tsconfig is references only). New `npm run typecheck`
