@@ -405,6 +405,18 @@ test.describe("signed in", () => {
     await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
   });
 
+  test("command palette opens with Cmd+K, even from inside the chart (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
+    await page.locator("[data-testid='headline-index-level']").click();
+    await page.keyboard.press("Meta+k");
+    await expect(page.getByPlaceholder(/search models/i)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByPlaceholder(/search models/i)).toHaveCount(0);
+  });
+
   test("customize hides a panel and the choice survives a reload (stubbed)", async ({
     page,
   }) => {

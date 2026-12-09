@@ -15,6 +15,13 @@ const GROUPS: { key: HeatGroup; label: string; note: string }[] = [
   { key: "era", label: "Era", note: "Cars grouped by the decade of their production run" },
 ];
 
+/**
+ * Opacity of the up/down token over the page surface, one value per step of
+ * |change| / cap. Four steps, capped at 50%: large tiles stay legible and the
+ * map reads as a quiet field with a few louder cells, not a wall of solid colour.
+ */
+const STEPS = [0.14, 0.26, 0.38, 0.5] as const;
+
 /** Content tiers by tile size: a name and figures, a short label and change, or colour alone. */
 const FULL = { w: 120, h: 58 };
 const SHORT = { w: 54, h: 34 };
@@ -59,23 +66,23 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
   const tiles = useMemo(() => squarify(cells.map((c) => ({ ...c, value: c.volume })), size.w, size.h), [cells, size]);
 
   const tint = (change: number) => {
-    const t = Math.min(1, Math.abs(change) / cap);
-    return `hsl(var(--${change >= 0 ? "up" : "down"}) / ${(0.1 + t * 0.62).toFixed(3)})`;
+    const step = Math.min(STEPS.length - 1, Math.floor((Math.abs(change) / cap) * STEPS.length));
+    return `hsl(var(--${change >= 0 ? "up" : "down"}) / ${STEPS[step]})`;
   };
 
   const activeGroup = GROUPS.find((g) => g.key === group) ?? GROUPS[0];
 
+  const swatch = (dir: "up" | "down", step: number) => (
+    <span key={`${dir}${step}`} className="h-2 w-4" style={{ backgroundColor: `hsl(var(--${dir}) / ${STEPS[step]})` }} />
+  );
   const legend = (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-1.5" aria-label="Colour scale: price change, from decline to rise">
       <span>{formatPct(-cap)}</span>
-      <span
-        aria-hidden
-        className="h-1 w-24"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, hsl(var(--down) / 0.72), hsl(var(--down) / 0.1), hsl(var(--up) / 0.1), hsl(var(--up) / 0.72))",
-        }}
-      />
+      <span aria-hidden className="flex items-center gap-px">
+        {[3, 2, 1, 0].map((i) => swatch("down", i))}
+        <span className="mx-0.5 h-2 w-px bg-border-hover" />
+        {[0, 1, 2, 3].map((i) => swatch("up", i))}
+      </span>
       <span>{formatPct(cap)}</span>
     </span>
   );
@@ -118,13 +125,12 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
             const full = tile.w >= FULL.w && tile.h >= FULL.h;
             const short = !full && tile.w >= SHORT.w && tile.h >= SHORT.h;
             const style = {
-              left: tile.x,
-              top: tile.y,
-              width: tile.w,
-              height: tile.h,
+              // Half a pixel off every edge leaves a 1px background-coloured gap between tiles.
+              left: tile.x + 0.5,
+              top: tile.y + 0.5,
+              width: Math.max(0, tile.w - 1),
+              height: Math.max(0, tile.h - 1),
               backgroundColor: tint(tile.change),
-              // A 1px background-coloured inset is the rule between tiles.
-              boxShadow: "inset 0 0 0 1px hsl(var(--background))",
             };
             const body = (
               <>
@@ -151,7 +157,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
                 )}
               </>
             );
-            const base = "absolute flex flex-col justify-end overflow-hidden p-2 text-left";
+            const base = "absolute flex flex-col justify-start overflow-hidden p-2 text-left";
             return group === "make" ? (
               <button
                 key={tile.id}
@@ -174,7 +180,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
       )}
       <p className="border-t border-border px-[var(--dash-pad)] py-2 font-mono text-[10.5px] leading-relaxed text-muted-foreground">
         {activeGroup.note}. Area is sales in the last 12 months; colour is the volume-weighted price change over{" "}
-        {rangeLabel(range)}, scaled to the 90th percentile.
+        {rangeLabel(range)}, in four steps up to the 90th percentile.
       </p>
     </Panel>
   );

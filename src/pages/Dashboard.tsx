@@ -8,6 +8,7 @@ import ScreenerTable from "@/components/dashboard/ScreenerTable";
 import DashboardHeatMap from "@/components/dashboard/DashboardHeatMap";
 import WatchlistPanel from "@/components/dashboard/WatchlistPanel";
 import CustomizeSheet from "@/components/dashboard/CustomizeSheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { CHART_RANGES, RangeKey, isRangeKey, rangeLabel } from "@/lib/marketMetrics";
 import { DEFAULT_PREFERENCES, usePreferences, useUpdatePreferences } from "@/lib/preferences";
@@ -96,11 +97,21 @@ const Dashboard = () => {
   return (
     <AppLayout>
       <h1 className="sr-only">Dashboard</h1>
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-          Window <span className="text-foreground">{rangeLabel(range)}</span>
-          <span className="hidden sm:inline"> · set with the index chart, applies to every panel</span>
-        </p>
+      <div className="mb-3 flex items-center justify-end gap-3">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              data-testid="window-chip"
+              className="inline-flex h-7 cursor-default items-center border border-border px-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              Window <span className="ml-1.5 text-foreground">{rangeLabel(range)}</span>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-[260px] rounded-none font-mono text-[11px] leading-snug">
+            The time window for every panel. Change it with the range buttons on the index chart.
+          </TooltipContent>
+        </Tooltip>
         <CustomizeSheet
           order={order}
           hidden={hidden}
