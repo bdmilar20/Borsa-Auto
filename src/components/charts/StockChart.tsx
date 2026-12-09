@@ -821,7 +821,7 @@ const StockChart = (props: StockChartProps) => {
             <button
               type="button"
               onClick={() => setZoom(null)}
-              className="rounded font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="rounded px-1 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground max-md:min-h-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Reset zoom
             </button>

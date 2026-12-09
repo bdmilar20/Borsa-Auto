@@ -16,6 +16,7 @@ import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
 import { countryOf, eraOf, isCollectorCar, segmentOf } from "@/lib/carContext";
 import { quantile, type MarketModel } from "@/lib/marketModel";
 import { toInterests, usePreferences } from "@/lib/preferences";
+import { useIsWide } from "@/hooks/use-wide";
 import { rankByRelevance } from "@/lib/relevance";
 import { seriesSwatch } from "@/lib/seriesPalette";
 import {
@@ -156,6 +157,7 @@ const BrandPage = () => {
   const mostTraded = chartCars[0];
   const hasTrend = chartCars.some((c) => c.priceHistory.length >= 2);
 
+  const wide = useIsWide();
   const insightPanel = (
     <div className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5">
@@ -190,7 +192,7 @@ const BrandPage = () => {
   );
 
   return (
-    <AppLayout rightPanel={insightPanel}>
+    <AppLayout rightPanel={wide ? insightPanel : undefined}>
       <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
         <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
         <ChevronRight className="h-3 w-3" strokeWidth={1.5} aria-hidden />
@@ -396,6 +398,7 @@ const BrandPage = () => {
           </button>
         )}
       </div>
+      {!wide && <div className="mt-8">{insightPanel}</div>}
     </AppLayout>
   );
 };

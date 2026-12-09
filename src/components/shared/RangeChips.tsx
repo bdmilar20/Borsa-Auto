@@ -48,7 +48,7 @@ const RangeChips = ({
             disabled={disabled}
             aria-label={rangeLabel(range.key)}
             className={cn(
-              "rounded-md px-2.5 py-1 text-xs tabular-nums transition-colors duration-150",
+              "rounded-md px-2.5 py-1 text-xs tabular-nums transition-colors duration-150 max-md:min-h-10 max-md:px-2",
               "disabled:pointer-events-none disabled:opacity-30",
               "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
               active
