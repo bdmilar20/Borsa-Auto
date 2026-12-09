@@ -15,7 +15,10 @@ const stubAuctionRow = {
   make: "Porsche",
   model: "911 SC",
   year: 1981,
+  title: "1981 Porsche 911 SC Coupe",
   sold_price: 85000,
+  sold_price_usd: 85000,
+  outcome: "sold",
   sold_date: recentDate,
   bid_count: 42,
   has_reserve: false,
@@ -103,6 +106,9 @@ test("car page renders a model's live price and results (stubbed)", async ({ pag
   await page.goto("/car/porsche/911-sc");
   await expect(page.getByRole("heading", { level: 1, name: "Porsche 911 SC" })).toBeVisible();
   await expect(page.getByText("$89,500").first()).toBeVisible();
+  await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
+  await expect(page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
 });
 
 test("brand page renders for a known make", async ({ page }) => {
