@@ -13,7 +13,12 @@ once the change is committed.
 ## 2026-12-09 — Social and email-code sign-in, settings page
 
 - Passwords removed. `/login` offers Google and GitHub first; a 6-digit email code sits under
-  "Other ways to sign in". Microsoft dropped: Entra's signup loop blocked creating the app. Buttons render only for providers that
+  "Other ways to sign in". Microsoft dropped: Entra's signup loop blocked creating the app.
+- Provider config (2026-12-09): Google OAuth client in GCP project `borsa-auto` (published to production);
+  GitHub OAuth App "Borsa Auto" under bdmilar20; Supabase auth email goes through Resend SMTP
+  (`notifications@borsaauto.com`, sending-only key `supabase-auth-smtp`). Redirect allow-list covers
+  prod, `borsa-auto-*-bdmilar20s-projects.vercel.app` previews and localhost. Google's chooser says
+  "continue to <ref>.supabase.co" until a Supabase custom domain (paid) is added. Buttons render only for providers that
   `GET /auth/v1/settings` reports enabled (`src/lib/authProviders.ts`), so an unconfigured
   provider never shows. Apple skipped ($99/yr developer fee); SMS skipped (per-message cost,
   SIM-swap risk).
