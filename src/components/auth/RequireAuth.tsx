@@ -1,10 +1,37 @@
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
+import MfaChallenge from "./MfaChallenge";
 
-/** Gate for the app's routes. Signed-out visitors go to /login and come back after. */
+/**
+ * Gate for the app's routes. Signed-out visitors go to /login and come back
+ * after; accounts with two-factor on must pass it before any page renders.
+ */
 const RequireAuth = () => {
   const { session, loading } = useAuth();
   const location = useLocation();
+  const [needsMfa, setNeedsMfa] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    // Fails open: the UI only reads public market data, and the one sensitive
+    // server action (delete_own_account) checks the aal claim itself.
+    supabase.auth.mfa
+      .getAuthenticatorAssuranceLevel()
+      .then(
+        ({ data }) =>
+          live &&
+          setNeedsMfa(
+            data?.nextLevel === "aal2" && data.currentLevel !== "aal2",
+          ),
+      )
+      .catch(() => live && setNeedsMfa(false));
+    return () => {
+      live = false;
+    };
+  }, [session]);
 
   // Render nothing while the stored session loads: a redirect here would bounce
   // every signed-in user through /login on a hard refresh.
@@ -14,6 +41,9 @@ const RequireAuth = () => {
     const next = location.pathname + location.search;
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
   }
+
+  if (needsMfa === null) return null;
+  if (needsMfa) return <MfaChallenge />;
 
   return <Outlet />;
 };

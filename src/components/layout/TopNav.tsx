@@ -79,10 +79,14 @@ const TopNav = () => {
                 <User className="h-4 w-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 rounded-none">
-                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
-                  {session.user.email}
+                <DropdownMenuLabel className="font-normal">
+                  {session.user.user_metadata?.full_name && (
+                    <span className="block truncate text-foreground">{session.user.user_metadata.full_name}</span>
+                  )}
+                  <span className="block truncate text-muted-foreground">{session.user.email}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => navigate("/settings")}>Settings</DropdownMenuItem>
                 <DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -10,6 +10,22 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Social and email-code sign-in, settings page
+
+- Passwords removed. `/login` offers Google and Microsoft (`azure`) first; GitHub and a 6-digit
+  email code sit under "Other ways to sign in". Buttons render only for providers that
+  `GET /auth/v1/settings` reports enabled (`src/lib/authProviders.ts`), so an unconfigured
+  provider never shows. Apple skipped ($99/yr developer fee); SMS skipped (per-message cost,
+  SIM-swap risk).
+- supabase-js uses `flowType: "pkce"`. OAuth returns to `/auth/callback?next=`; `safeNext`
+  rejects off-site targets.
+- `RequireAuth` shows `MfaChallenge` when the account has a verified TOTP factor and the session
+  is aal1. Note `getAuthenticatorAssuranceLevel` calls `GET /auth/v1/user`; tests stub it and
+  use a JWT-shaped fake token.
+- `/settings`: name, linked sign-in methods (link/unlink needs "manual linking" on in the
+  dashboard), TOTP setup, sign out everywhere, delete account via `delete_own_account()`
+  (migration 20261209060155, applied; security definer, refuses aal1 when MFA is on).
+
 ## 2026-12-09 — Login replaces the waitlist; landing shows the live index
 
 - Merged `claude/brand-refresh-bfd108` (brand + wide-screen layout) into this branch; conflicts

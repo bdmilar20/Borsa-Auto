@@ -1,4 +1,4 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page, Route } from "@playwright/test";
 
 // Smoke tests are hermetic: the dev server runs with dummy Supabase env vars
 // (see playwright.config.ts) and every Supabase REST call is stubbed here, so
@@ -128,13 +128,32 @@ const stubUser = {
   user_metadata: {},
   created_at: "2026-01-01T00:00:00Z",
 };
+// supabase-js decodes the access token's claims (for the MFA level), so it has
+// to be JWT-shaped. The signature is never checked client-side.
+const b64url = (o: object) =>
+  Buffer.from(JSON.stringify(o)).toString("base64url");
+const stubAccessToken = [
+  b64url({ alg: "HS256", typ: "JWT" }),
+  b64url({
+    sub: "00000000-0000-0000-0000-000000000001",
+    aal: "aal1",
+    amr: [{ method: "otp", timestamp: 0 }],
+    exp: 4102444800,
+  }),
+  "sig",
+].join(".");
 const stubSession = {
-  access_token: "test-access-token",
+  access_token: stubAccessToken,
   refresh_token: "test-refresh-token",
   token_type: "bearer",
   expires_in: 3600,
   expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
   user: stubUser,
+};
+
+// What GET /auth/v1/settings reports once the providers are switched on.
+const authSettings = {
+  external: { google: true, azure: true, github: true, email: true },
 };
 
 async function signIn(page: Page) {
@@ -148,29 +167,56 @@ async function signIn(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page);
+  // GET /auth/v1/user: no MFA factors, so no second step.
+  await page.route("**/auth/v1/user**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: corsHeaders,
+      contentType: "application/json",
+      body: JSON.stringify({ ...stubUser, factors: [] }),
+    }),
+  );
 });
 
 test.describe("signed out", () => {
-  test("app routes redirect to sign-in and come back after", async ({
+  test("app routes redirect to sign-in, and an email code signs in", async ({
     page,
   }) => {
-    await page.route("**/auth/v1/token**", (route) =>
-      route.fulfill({
-        status: 200,
-        headers: corsHeaders,
-        contentType: "application/json",
-        body: JSON.stringify(stubSession),
-      }),
-    );
+    const json = (body: object) => (route: Route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({
+            status: 200,
+            headers: corsHeaders,
+            contentType: "application/json",
+            body: JSON.stringify(body),
+          });
+    await page.route("**/auth/v1/settings**", json(authSettings));
+    await page.route("**/auth/v1/otp**", json({}));
+    await page.route("**/auth/v1/verify**", json(stubSession));
+
     await page.goto("/car/porsche/911-sc");
     await expect(page).toHaveURL(/\/login\?next=%2Fcar%2Fporsche%2F911-sc$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Sign in" }),
+      page.getByRole("button", { name: "Continue with Google" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continue with Microsoft" }),
+    ).toBeVisible();
+
+    // GitHub and email sit behind "Other ways to sign in".
+    await expect(
+      page.getByRole("button", { name: "Continue with GitHub" }),
+    ).toBeHidden();
+    await page.getByRole("button", { name: "Other ways to sign in" }).click();
+    await expect(
+      page.getByRole("button", { name: "Continue with GitHub" }),
     ).toBeVisible();
 
     await page.getByLabel("Email").fill("driver@example.com");
-    await page.getByLabel("Password").fill("correct horse battery");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await page.getByLabel("Code").fill("123456");
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
     await expect(
       page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
@@ -297,5 +343,54 @@ test.describe("signed in", () => {
     // "$85,000" also appears in the summary stats (avg price of the single
     // stub row), so target the table cell specifically.
     await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("settings shows profile, sign-in methods and two-factor", async ({
+    page,
+  }) => {
+    const user = {
+      ...stubUser,
+      user_metadata: { full_name: "Ada Driver" },
+      identities: [
+        {
+          identity_id: "i1",
+          id: "g1",
+          user_id: stubUser.id,
+          provider: "google",
+          identity_data: { email: "driver@example.com" },
+        },
+      ],
+      factors: [],
+    };
+    await page.route("**/auth/v1/user**", (route) =>
+      route.fulfill({
+        status: 200,
+        headers: corsHeaders,
+        contentType: "application/json",
+        body: JSON.stringify(user),
+      }),
+    );
+    await page.route("**/auth/v1/settings**", (route) =>
+      route.fulfill({
+        status: 200,
+        headers: corsHeaders,
+        contentType: "application/json",
+        body: JSON.stringify(authSettings),
+      }),
+    );
+    await page.goto("/settings");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeVisible();
+    await expect(page.getByText("Google", { exact: true })).toBeVisible();
+    // Unlinked providers offer Connect; the only linked one can't be removed.
+    await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("button", { name: "Set up" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Delete my account" }),
+    ).toBeDisabled();
   });
 });

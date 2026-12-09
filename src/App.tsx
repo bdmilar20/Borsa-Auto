@@ -11,7 +11,8 @@ import LiveAuctions from "./pages/LiveAuctions";
 import Methodology from "./pages/Methodology";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
-import UpdatePassword from "./pages/UpdatePassword";
+import AuthCallback from "./pages/AuthCallback";
+import Settings from "./pages/Settings";
 import RequireAuth from "./components/auth/RequireAuth";
 import { AuthProvider } from "./lib/auth";
 
@@ -27,7 +28,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/update-password" element={<UpdatePassword />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
             {/* Public so the marketing site can link to it. */}
             <Route path="/methodology" element={<Methodology />} />
             <Route element={<RequireAuth />}>
@@ -36,6 +37,7 @@ const App = () => (
               <Route path="/car/:make/:model" element={<CarDetail />} />
               <Route path="/garage" element={<Garage />} />
               <Route path="/auctions" element={<LiveAuctions />} />
+              <Route path="/settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
