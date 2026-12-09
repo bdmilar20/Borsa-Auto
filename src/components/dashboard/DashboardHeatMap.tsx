@@ -1,13 +1,16 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { cars } from "@/data/mockData";
+import PanelMessage from "@/components/shared/PanelMessage";
+import { useMarketModels } from "@/lib/auctionsQueries";
 import { RangeKey, changeOver, formatPct, monthsIn, rangeLabel } from "@/lib/marketMetrics";
 
 const TILES_PER_ROW = 4;
 const GRID_HEIGHT = 460;
 const MIN_ROW_HEIGHT = 88;
 const MIN_TILE_WIDTH = 92;
+/** The full dataset has well over a hundred makes; past this the tiles are unreadable slivers. */
+const MAX_MAKES = 16;
 
 interface MakeCell {
   make: string;
@@ -39,7 +42,7 @@ function chunkEvenly<T>(items: T[], perRow: number): T[][] {
 /**
  * Market heat by marque.
  *
- * Two things changed here. The data is aggregated from `cars` instead of a
+ * Two things changed here. The data is aggregated from the model list instead of a
  * parallel hand-written table that disagreed with the screener, so the map now
  * answers to the page's time range. And colour is continuous rather than
  * four buckets — the old scale put everything above +15% in one shade, which
@@ -49,10 +52,11 @@ function chunkEvenly<T>(items: T[], perRow: number): T[][] {
 const DashboardHeatMap = ({ range }: { range: RangeKey }) => {
   const navigate = useNavigate();
   const months = monthsIn(range);
+  const { data: models = [], isLoading, isError } = useMarketModels();
 
   const cells = useMemo<MakeCell[]>(() => {
     const byMake = new Map<string, { volume: number; weighted: number; models: number }>();
-    cars.forEach((car) => {
+    models.forEach((car) => {
       const entry = byMake.get(car.make) ?? { volume: 0, weighted: 0, models: 0 };
       const change = changeOver(car.priceHistory, months);
       entry.volume += car.auctionVolume;
@@ -69,8 +73,10 @@ const DashboardHeatMap = ({ range }: { range: RangeKey }) => {
         change: e.volume > 0 ? e.weighted / e.volume : 0,
         models: e.models,
       }))
-      .sort((a, b) => b.volume - a.volume);
-  }, [months]);
+      .filter((cell) => cell.volume > 0)
+      .sort((a, b) => b.volume - a.volume)
+      .slice(0, MAX_MAKES);
+  }, [models, months]);
 
   const maxAbs = Math.max(...cells.map((c) => Math.abs(c.change)), 1);
   const rows = chunkEvenly(cells, TILES_PER_ROW);
@@ -107,58 +113,67 @@ const DashboardHeatMap = ({ range }: { range: RangeKey }) => {
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5" style={{ height: GRID_HEIGHT }}>
-        {rows.map((row, rowIndex) => {
-          const rowVolume = row.reduce((sum, c) => sum + c.volume, 0);
-          return (
-            <div
-              key={rowIndex}
-              className="flex gap-1.5"
-              style={{
-                // Row height carries the marque group's share of total volume;
-                // tile width carries each marque's share within the row. Together
-                // that is area ≈ volume, without the ragged holes a span-based
-                // grid leaves behind.
-                flexGrow: rowVolume,
-                flexBasis: 0,
-                minHeight: MIN_ROW_HEIGHT,
-              }}
-            >
-              {row.map((cell) => (
-                <button
-                  key={cell.make}
-                  type="button"
-                  onClick={() => navigate(`/brand/${encodeURIComponent(cell.make)}`)}
-                  aria-label={`${cell.make}, ${formatPct(cell.change)} over ${rangeLabel(range)}, ${cell.volume} auctions tracked`}
-                  className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-150 hover:z-10 hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  style={{
-                    backgroundColor: tint(cell.change),
-                    flexGrow: cell.volume,
-                    flexBasis: 0,
-                    minWidth: MIN_TILE_WIDTH,
-                  }}
-                >
-                  {/* A hairline that only appears on hover — a border on every
-                      tile would fight the colour scale it sits inside. */}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-foreground/0 transition-colors duration-150 group-hover:ring-foreground/25"
-                  />
-                  <p className="truncate text-sm font-medium text-foreground">{cell.make}</p>
-                  <p className="tabular-nums text-xs text-foreground/75">{formatPct(cell.change)}</p>
-                  <p className="truncate text-[11px] tabular-nums text-foreground/45">
-                    {cell.volume} sales · {Math.round((cell.volume / totalVolume) * 100)}%
-                  </p>
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </div>
+      {isLoading ? (
+        <PanelMessage busy>Loading market data…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage>Market data is unavailable right now.</PanelMessage>
+      ) : cells.length === 0 ? (
+        <PanelMessage>No sales recorded in the last 12 months yet.</PanelMessage>
+      ) : (
+        <div className="flex flex-col gap-1.5" style={{ height: GRID_HEIGHT }}>
+          {rows.map((row, rowIndex) => {
+            const rowVolume = row.reduce((sum, c) => sum + c.volume, 0);
+            return (
+              <div
+                key={rowIndex}
+                className="flex gap-1.5"
+                style={{
+                  // Row height carries the marque group's share of total volume;
+                  // tile width carries each marque's share within the row. Together
+                  // that is area ≈ volume, without the ragged holes a span-based
+                  // grid leaves behind.
+                  flexGrow: rowVolume,
+                  flexBasis: 0,
+                  minHeight: MIN_ROW_HEIGHT,
+                }}
+              >
+                {row.map((cell) => (
+                  <button
+                    key={cell.make}
+                    type="button"
+                    onClick={() => navigate(`/brand/${encodeURIComponent(cell.make)}`)}
+                    aria-label={`${cell.make}, ${formatPct(cell.change)} over ${rangeLabel(range)}, ${cell.volume} auctions tracked`}
+                    className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-150 hover:z-10 hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    style={{
+                      backgroundColor: tint(cell.change),
+                      flexGrow: cell.volume,
+                      flexBasis: 0,
+                      minWidth: MIN_TILE_WIDTH,
+                    }}
+                  >
+                    {/* A hairline that only appears on hover — a border on every
+                        tile would fight the colour scale it sits inside. */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-foreground/0 transition-colors duration-150 group-hover:ring-foreground/25"
+                    />
+                    <p className="truncate text-sm font-medium text-foreground">{cell.make}</p>
+                    <p className="tabular-nums text-xs text-foreground/75">{formatPct(cell.change)}</p>
+                    <p className="truncate text-[11px] tabular-nums text-foreground/45">
+                      {cell.volume} sales · {Math.round((cell.volume / totalVolume) * 100)}%
+                    </p>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <p className="mt-3 text-[11px] text-muted-foreground/60">
-        Area is each marque's share of tracked auction volume. Colour is the
-        volume-weighted price change over {rangeLabel(range)}.
+        The {MAX_MAKES} most-traded marques by sales in the last 12 months. Area is
+        each marque's share of that volume; colour is the volume-weighted price
+        change over {rangeLabel(range)}.
       </p>
     </section>
   );
