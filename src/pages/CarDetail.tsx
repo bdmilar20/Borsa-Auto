@@ -85,14 +85,20 @@ const CarStatStrip = ({
     { label: "Median", value: formatUsd(car.avgPrice), note: "rolling 3 months" },
     { label: "Sales · 12 mo", value: car.auctionVolume.toLocaleString("en-US") },
   ];
-  if (stats && stats.count > 0) {
+  if (loading) {
+    // Placeholders for the tiles that need individual sales, so the strip keeps
+    // its shape (and the chart below does not jump) when they arrive.
+    for (const label of ["Volume · 12 mo", "Lowest · 12 mo", "Top · 12 mo", "Most recent"]) {
+      tiles.push({ label, value: "", note: " ", loading: true });
+    }
+  } else if (stats && stats.count > 0) {
     tiles.push(
       { label: "Volume · 12 mo", value: formatUsdCompact(stats.dollarVolume) },
       { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDate(stats.lowest!.soldDate) },
       { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDate(stats.top!.soldDate) },
     );
   }
-  if (stats?.mostRecent) {
+  if (!loading && stats?.mostRecent) {
     tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDate(stats.mostRecent.soldDate) });
   }
   return <StatStrip tiles={tiles} busy={loading} className="mt-5" />;
@@ -366,6 +372,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
                   {r.marker.variant === "bid" ? "Bid to" : "Sold"} {formatUsd(r.marker.v)} · {formatDate(r.marker.t.slice(0, 10))}
                   {r.marker.label ? ` · ${r.marker.label}` : ""}
                 </span>
+              )}
+              {historyLoading && !r.marker && (
+                <span role="status" className="mr-auto animate-pulse motion-reduce:animate-none">Loading individual sales…</span>
               )}
               {r.volume != null && <span>{r.volume.toLocaleString("en-US")} sales that month</span>}
             </div>

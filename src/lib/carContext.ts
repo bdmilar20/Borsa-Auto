@@ -71,6 +71,7 @@ const SUV_WORDS = [
 const TRUCK_WORDS = [
   "truck", "pickup", "f-?[1-9]\\d\\d", "c-?[123]0", "k-?[123]0", "ranger", "tacoma", "hilux",
   "power wagon", "sierra", "silverado", "el camino", "ram", "dually", "ranchero", "t-?100",
+  "f-series", "c/k", "d-series",
 ];
 const EXOTIC_MAKES = ["Ferrari", "Lamborghini", "McLaren", "Pagani", "Bugatti", "Koenigsegg", "Maybach"];
 const EXOTIC_WORDS = [
@@ -206,7 +207,7 @@ const COLLECTIBLE_TRUCK_WORDS = [
  * trucks. Toyota's cut-off is later: the 1990s Tacoma and Hilux are cult classics.
  */
 const MODERN_TRUCK_FROM = 1990;
-const MODERN_TRUCK_FROM_BY_MAKE: Record<string, number> = { toyota: 2000 };
+const MODERN_TRUCK_FROM_BY_MAKE: Record<string, number> = { toyota: 2003 };
 
 export function isCollectorCar(model: CarLike): boolean {
   const make = model.make.toLowerCase();
