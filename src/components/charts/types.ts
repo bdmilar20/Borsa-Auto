@@ -7,6 +7,25 @@ export interface ChartPoint {
   v: number;
 }
 
+/** A monthly count (sales) drawn as thin bars along the bottom of the plot. */
+export interface VolumePoint {
+  /** ISO date; any day in the month matches that month's bar. */
+  t: string;
+  v: number;
+}
+
+/** One individual sale, drawn as a hollow dot behind the line. */
+export interface ChartMarker {
+  /** ISO date of the sale. */
+  t: string;
+  v: number;
+  label?: string;
+  /** Carried into the readout; markers themselves are never click targets. */
+  href?: string;
+  /** `sold` is a hollow circle, `bid` (a reserve not met) a hollow diamond. */
+  variant?: "sold" | "bid";
+}
+
 export interface ChartSeries {
   id: string;
   name: string;
@@ -16,6 +35,11 @@ export interface ChartSeries {
 export interface ValueFormat {
   /** Compact, for the y axis. */
   axis: (v: number) => string;
+  /**
+   * Axis label given the tick step, so a zoomed span prints enough decimals
+   * for neighbouring ticks to stay distinct. Preferred over `axis` when set.
+   */
+  axisAt?: (v: number, step: number) => string;
   /** Full, for the readout and the value pill. */
   value: (v: number) => string;
 }
@@ -32,6 +56,10 @@ export interface ChartReadout {
   t: number | null;
   isHover: boolean;
   isMeasuring: boolean;
+  /** Count for the hovered (or latest) month when `volume` is supplied. */
+  volume: number | null;
+  /** The sale nearest the pointer, when hovering close to one. */
+  marker: ChartMarker | null;
   range: RangeKey;
   zoomed: boolean;
 }
