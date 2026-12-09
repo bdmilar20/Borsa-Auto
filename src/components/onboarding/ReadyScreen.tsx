@@ -21,7 +21,7 @@ interface ReadyScreenProps {
 const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading }: ReadyScreenProps) => {
   const bySlug = new Map(models.map((m) => [m.id, m]));
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
       <section aria-labelledby="starter-heading">
         <h2 id="starter-heading" className="section-label mb-3">
           Your watchlist
