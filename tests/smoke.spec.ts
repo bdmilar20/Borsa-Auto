@@ -114,6 +114,19 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
   await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
   await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
+  // The per-user tables are not migrated yet: answer like PostgREST does for a
+  // missing table, so preferences, watchlists and the garage use localStorage.
+  const missingTable = (route: Route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 200, headers: corsHeaders })
+      : route.fulfill({
+          status: 404,
+          headers: { ...corsHeaders, "content-type": "application/json" },
+          body: JSON.stringify({ code: "PGRST205", message: "Could not find the table in the schema cache" }),
+        });
+  for (const table of ["user_preferences", "user_watchlists", "user_garage"]) {
+    await page.route(`**/rest/v1/${table}**`, missingTable);
+  }
 }
 
 // A signed-in session, written where supabase-js looks for it:
@@ -165,6 +178,14 @@ async function signIn(page: Page) {
   }, stubSession);
 }
 
+// Preferences as the app stores them without the migration. Most tests are
+// about other pages, so their user has already been through onboarding.
+async function markOnboarded(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("borsa.prefs.v1", JSON.stringify({ onboardedAt: "2026-01-01T00:00:00Z" }));
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page);
   // GET /auth/v1/user: no MFA factors, so no second step.
@@ -194,6 +215,7 @@ test.describe("signed out", () => {
     await page.route("**/auth/v1/settings**", json(authSettings));
     await page.route("**/auth/v1/otp**", json({}));
     await page.route("**/auth/v1/verify**", json(stubSession));
+    await markOnboarded(page);
 
     await page.goto("/car/porsche/911-sc");
     await expect(page).toHaveURL(/\/login\?next=%2Fcar%2Fporsche%2F911-sc$/);
@@ -229,9 +251,77 @@ test.describe("signed out", () => {
   });
 });
 
+test.describe("first sign-in", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
+  test("a fresh user lands on the welcome questions, can skip through, and reaches the dashboard", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page.getByRole("heading", { level: 1, name: "What do you use Borsa for?" })).toBeFocused();
+
+    for (const question of [
+      "Which makes and eras do you follow?",
+      "Do you own a collector car?",
+      "Typical budget per car?",
+      "Your dashboard is ready",
+    ]) {
+      await page.getByRole("button", { name: "Skip", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: question })).toBeFocused();
+    }
+    await page.getByRole("button", { name: "Open my dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Skipping still marks the user onboarded: no bounce back, even on reload.
+    await page.reload();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test("answers build a watchlist and a garage car", async ({ page }) => {
+    await page.goto("/welcome");
+    await page.getByRole("button", { name: "Buying" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "Porsche", exact: true }).click();
+    await page.getByRole("button", { name: "1980s" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "Yes", exact: true }).click();
+    await page.getByRole("combobox", { name: "Search for a car you own" }).fill("911");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "$75–200k" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Your dashboard is ready" })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /Porsche 911 SC/ })).toBeChecked();
+    await page.getByRole("button", { name: "Open my dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto("/garage");
+    await expect(page.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
+    await expect(page.getByText("$89,500").first()).toBeVisible();
+  });
+
+  test("Skip for now finishes immediately", async ({ page }) => {
+    await page.goto("/welcome");
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test("settings stays reachable before onboarding", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
+  });
+});
+
 test.describe("signed in", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
+    await markOnboarded(page);
   });
 
   test("root redirects to the dashboard and it renders", async ({ page }) => {
@@ -348,9 +438,38 @@ test.describe("signed in", () => {
     ).toBeVisible();
   });
 
-  test("garage page renders", async ({ page }) => {
+  test("garage: add, value and remove a car (stubbed)", async ({ page }) => {
     await page.goto("/garage");
-    await expect(page.getByText("Borsa Auto")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();
+    await expect(page.getByText("Add the first car you own")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add a car" }).click();
+    await page.getByRole("combobox", { name: "Search for your car's model" }).fill("911");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await page.getByLabel("Purchase price").fill("70000");
+    await page.getByRole("button", { name: "Add to garage" }).click();
+
+    const row = page.getByRole("listitem").filter({ hasText: "Porsche 911 SC" });
+    await expect(row.getByText("$70,000")).toBeVisible();
+    await expect(row.getByText("$89,500")).toBeVisible();
+    await expect(row.getByText("+$19,500")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Remove .*911 SC/ }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Add the first car you own")).toBeVisible();
+  });
+
+  test("garage: watchlists can be created and renamed (stubbed)", async ({ page }) => {
+    await page.goto("/garage");
+    await page.getByRole("tab", { name: "Saved watchlists" }).click();
+    await page.getByRole("button", { name: "New watchlist" }).click();
+    await page.getByLabel("Watchlist name").fill("Air-cooled");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Air-cooled/ })).toBeVisible();
+    await page.getByRole("button", { name: "Rename Air-cooled" }).click();
+    await page.getByLabel("New watchlist name").fill("Aircooled 911s");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Aircooled 911s/ })).toBeVisible();
   });
 
   test("auctions page shows live Supabase results (stubbed)", async ({

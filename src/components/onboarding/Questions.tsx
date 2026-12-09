@@ -63,7 +63,10 @@ export const InterestsQuestion = ({ answers, onChange, models }: WithModels) => 
 
   const makeChip = (make: string) => (
     <ChipToggle key={make} selected={answers.makes.includes(make)} onToggle={() => onChange({ makes: toggleIn(answers.makes, make) })}>
-      <MakeMark make={make} size="sm" className="border-transparent bg-transparent" />
+      {/* Decorative here: the make's name is the button's text. */}
+      <span aria-hidden="true">
+        <MakeMark make={make} size="sm" className="border-transparent bg-transparent" />
+      </span>
       {make}
     </ChipToggle>
   );
