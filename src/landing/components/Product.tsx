@@ -80,7 +80,7 @@ const Product = () => {
             <p className="section-label">What you get</p>
             <h2 className="display-lg mt-4 max-w-2xl text-foreground">The collector car market, in one terminal.</h2>
           </div>
-          <a href={DASHBOARD_URL} className="label-mono text-foreground underline-offset-4 hover:underline">
+          <a href={DASHBOARD_URL} className="label-mono inline-flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
             Open the dashboard →
           </a>
         </div>

@@ -65,7 +65,7 @@ const Garage = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-6xl">
+      <div className="max-w-6xl 2xl:max-w-7xl min-[2200px]:max-w-[1600px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-[32px] leading-tight text-foreground">Garage</h1>

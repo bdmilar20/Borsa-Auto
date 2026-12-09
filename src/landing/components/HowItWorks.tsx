@@ -30,7 +30,7 @@ const HowItWorks = () => {
             <p className="section-label">How the index works</p>
             <h2 className="display-lg mt-4 max-w-2xl text-foreground">One number, built from real sales.</h2>
           </div>
-          <a href={METHODOLOGY_URL} className="label-mono text-foreground underline-offset-4 hover:underline">
+          <a href={METHODOLOGY_URL} className="label-mono inline-flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
             Read the full methodology →
           </a>
         </div>

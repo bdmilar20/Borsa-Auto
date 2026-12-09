@@ -451,7 +451,7 @@ const Settings = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-5xl">
+      <div className="mx-auto max-w-5xl">
         <h1 className="font-display text-[32px] leading-tight text-foreground">
           Settings
         </h1>

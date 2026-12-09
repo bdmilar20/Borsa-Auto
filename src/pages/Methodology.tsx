@@ -200,7 +200,7 @@ const Methodology = () => {
   return (
     <AppLayout>
       <div className="mx-auto w-full max-w-[1100px]">
-        <Link to="/dashboard" className="label-mono inline-block text-muted-foreground transition-colors hover:text-foreground">
+        <Link to="/dashboard" className="label-mono inline-flex min-h-10 items-center text-muted-foreground transition-colors hover:text-foreground">
           ← Back to dashboard
         </Link>
 
@@ -330,7 +330,7 @@ const Methodology = () => {
                 , and refreshed hourly. The dashboard reads that series directly; it does no index
                 arithmetic of its own.
               </Para>
-              <Link to="/dashboard" className="label-mono text-foreground underline-offset-4 hover:underline">
+              <Link to="/dashboard" className="label-mono inline-flex min-h-10 items-center text-foreground underline-offset-4 hover:underline">
                 ← Back to dashboard
               </Link>
             </Section>
