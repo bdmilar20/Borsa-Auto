@@ -223,7 +223,7 @@ test.describe("signed out", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Borsa Collector Car Index",
+        name: "How the index works",
       }),
     ).toBeVisible();
   });
@@ -283,7 +283,7 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Borsa Collector Car Index",
+        name: "How the index works",
       }),
     ).toBeVisible();
     await expect(

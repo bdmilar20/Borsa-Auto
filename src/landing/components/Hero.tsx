@@ -1,99 +1,61 @@
-import HeroBackdrop from "./HeroBackdrop";
-import { SIGNUP_URL } from "../config";
+import { useCollectorIndex } from "@/lib/auctionsQueries";
+import { BASE_LABEL } from "@/lib/collectorIndex";
+import { DATA_SOURCE_NAME, METHODOLOGY_URL, SIGNUP_URL } from "../config";
+import IndexChart from "./IndexChart";
 
-/* The product preview is a real screenshot of the app dashboard, captured at
-   1440x900 @1.5x. Regenerate it whenever the app's look changes — it is the
-   single most load-bearing image on the site, and a stale one is obvious. */
-const PREVIEW_WIDTH = 2160;
-const PREVIEW_HEIGHT = 1350;
+const delay = (s: number) => ({ animationDelay: `${s}s` });
 
-// Mask stops taken from the reference implementation. The fade is what pushes
-// the screenshot back — the blur is only a light assist, not the mechanism.
-const FADE_DOWN = "linear-gradient(to bottom, black 50%, transparent 100%)";
-const FADE_RIGHT = "linear-gradient(to right, black 50%, transparent 100%)";
+/* Headline, then the live index as the proof: the number and chart are read
+   from the same view as the app's dashboard. If the read fails the panel is
+   dropped rather than shown empty. */
+const Hero = () => {
+  const { data: index, isLoading, isError } = useCollectorIndex();
+  const showPanel = isLoading || (!isError && !!index);
 
-/* Deliberately a glimpse, not a product shot: raked back in perspective, skewed
-   so the left edge runs on a diagonal, bled off the right of the viewport, and
-   faded out on two axes. The slight blur and reduced opacity push it behind the
-   copy — it should register as "there is a real product here", not invite
-   reading. The parent section is `overflow-hidden`, which contains the bleed. */
-const ProductPreview = () => (
-  <div
-    className="relative -mt-4 animate-rise-in md:-mt-8"
-    style={{
-      animationDelay: "0.45s",
-      animationDuration: "1.2s",
-      maskImage: FADE_DOWN,
-      WebkitMaskImage: FADE_DOWN,
-    }}
-  >
-    <div
-      className="-mr-24 pl-8 sm:pl-16 lg:-mr-56 lg:pl-56"
-      style={{
-        perspective: "1200px",
-        maskImage: FADE_RIGHT,
-        WebkitMaskImage: FADE_RIGHT,
-      }}
-    >
-      <div style={{ transform: "rotateX(20deg)" }}>
-        <div className="relative skew-x-[.36rad] opacity-90 blur-[1px] lg:h-[44rem]">
-          <img
-            src="/product-preview.png"
-            width={PREVIEW_WIDTH}
-            height={PREVIEW_HEIGHT}
-            alt="A glimpse of the Borsa Auto dashboard: market movers, indexes, and a screener of collector car models with price movement."
-            className="w-full border border-border"
-          />
-        </div>
-      </div>
-    </div>
-  </div>
-);
-
-const Hero = () => (
-  <section className="relative isolate overflow-hidden">
-    <HeroBackdrop />
-
-    <div className="relative mx-auto max-w-7xl px-6 pt-36 md:pt-44 lg:px-10">
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="section-label animate-rise-in">Collector car market data</p>
-        <h1 className="display-xl mt-6 animate-rise-in" style={{ animationDelay: "0.1s" }}>
-          {/* Block spans rather than a hard <br> so the first line can wrap
-              naturally on narrow screens instead of orphaning a word. */}
-          <span className="block text-foreground">Market intelligence</span>
-          <span className="block text-foreground/45">for collector cars.</span>
-        </h1>
-
-        <p
-          className="mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground animate-rise-in"
-          style={{ animationDelay: "0.2s" }}
-        >
-          Borsa Auto turns public auction results into monthly prices for thousands of models,
-          and rolls the market into one index. Research a car the way you would a stock.
+  return (
+    <section className="relative border-b border-border pb-20 pt-32 md:pb-28 md:pt-40">
+      <div className="shell">
+        <p className="section-label inline-flex animate-rise-in items-center gap-2.5">
+          <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot bg-foreground" />
+          Live · refreshed hourly
         </p>
 
-        <div
-          className="mt-10 flex flex-col items-center justify-center gap-3 animate-rise-in sm:flex-row"
-          style={{ animationDelay: "0.3s" }}
-        >
-          <a
-            href={SIGNUP_URL}
-            className="label-mono inline-flex w-full items-center justify-center bg-foreground px-7 py-3.5 text-background transition-opacity hover:opacity-90 sm:w-auto"
-          >
-            Get started free
-          </a>
-          <a
-            href="#index"
-            className="label-mono inline-flex w-full items-center justify-center border border-border px-7 py-3.5 text-foreground transition-colors hover:border-border-hover sm:w-auto"
-          >
-            See the index
-          </a>
+        <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-16">
+          <h1 className="display-xl animate-rise-in lg:col-span-8" style={delay(0.08)}>
+            <span className="block text-foreground">Market intelligence</span>
+            <span className="block text-foreground/45">for collector cars.</span>
+          </h1>
+          <div className="animate-rise-in lg:col-span-4" style={delay(0.16)}>
+            <p className="text-[17px] leading-relaxed text-muted-foreground">
+              Borsa Auto turns completed {DATA_SOURCE_NAME} auctions into a monthly price for every
+              model that trades often enough to price, and rolls the market into one index.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href={SIGNUP_URL} className="btn-primary">
+                Get started free
+              </a>
+              <a href={METHODOLOGY_URL} className="btn-secondary">
+                How the index works
+              </a>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <ProductPreview />
-  </section>
-);
+        {showPanel && (
+          <div className="mt-16 animate-rise-in border border-border bg-surface p-5 sm:p-8 md:mt-20" style={delay(0.3)}>
+            {index ? (
+              <IndexChart index={index} height={360} />
+            ) : (
+              <div className="h-[440px] animate-pulse bg-muted/40" aria-hidden />
+            )}
+            <p className="mt-5 border-t border-border pt-4 font-mono-num text-[11px] leading-relaxed text-muted-foreground">
+              Source: {DATA_SOURCE_NAME} sold results · hammer price, nominal USD · 100 = {BASE_LABEL}
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
 
 export default Hero;
