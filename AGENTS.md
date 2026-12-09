@@ -30,11 +30,12 @@ Use **npm**; `package-lock.json` is the only lockfile.
 
 ## Current state
 
-- **Live:** Dashboard (movers, indexes, screener, heat map, search, snapshot, watchlist rail),
+- **Live:** Dashboard (headline Borsa Collector Car Index hero, movers, indexes, screener, heat map, search, snapshot, watchlist rail),
   car page (`/car/:make/:model`, the BaT model slug), brand page, and the results tab of
   `LiveAuctions.tsx`. Model prices come from the `model_price_stats` materialized view through
   `src/lib/auctionsQueries.ts`; mapping lives in `src/lib/marketModel.ts`, indexes in
-  `src/lib/marketIndexes.ts`. Monthly price = rolling 3-month median USD hammer price; gaps
+  `src/lib/marketIndexes.ts`. The headline index is computed entirely in Postgres
+  (`collector_car_index` view, see `docs/PROJECT.md`) and explained at `/methodology`. Monthly price = rolling 3-month median USD hammer price; gaps
   carry forward, nothing is interpolated. The view refreshes hourly via pg_cron, so new
   ingests take up to an hour to show.
 - **Still mock (no real data exists):** live/ending-soon auctions (`EndingSoonPanel`, LIVE and

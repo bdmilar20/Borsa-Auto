@@ -90,6 +90,19 @@ never block). Granted SELECT to anon. Defined in
 `(bat_model_slug, sold_date desc)` index the car page's comps query needs. Recorded in the
 database as migration version `20261209024200`.
 
+#### `collector_car_index` (materialized view)
+
+The headline Borsa Collector Car Index: one row per month from 2020-01 (= 100). Each month's
+change is the weighted geometric mean of per-model price relatives (rolling 3-month median
+this month / last month), using models with 5+ sold auctions in both windows, weighted by
+sold count over the prior 12 months; relatives outside 0.5–2 dropped; under 10 models → level
+carries forward and `published = false`. Current month has `provisional = true`. Columns:
+`month_start, level, constituents, window_sales, max_weight_share, published, provisional`.
+Refreshed at :12 hourly by pg_cron job `refresh-collector-car-index`; granted SELECT to anon.
+Defined in `supabase/migrations/20261209060000_collector_car_index.sql`; parameters are
+mirrored in `src/lib/collectorIndex.ts` (`INDEX_PARAMS`) for the `/methodology` page — change
+both together. Reads `auctions` directly, not `model_price_stats`.
+
 Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
 aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it is empty.
 
