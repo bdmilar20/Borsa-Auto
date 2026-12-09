@@ -30,16 +30,20 @@ const TopNav = () => {
   const { session } = useAuth();
   const navigate = useNavigate();
 
-  // ⌘K (Ctrl+K elsewhere) opens the command palette from any page.
+  // ⌘K (Ctrl+K elsewhere) opens the command palette from any page. Listens in the
+  // capture phase so a component that stops key events (the chart owns keyboard
+  // focus for its crosshair) cannot swallow it, and accepts `code` as well as `key`
+  // so a synthetic event that sets only one of them still works.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      const isK = event.key?.toLowerCase() === "k" || event.code === "KeyK";
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && isK) {
         event.preventDefault();
-        setSearchOpen((open) => !open);
+        if (!event.repeat) setSearchOpen((open) => !open);
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, []);
 
   const signOut = async () => {

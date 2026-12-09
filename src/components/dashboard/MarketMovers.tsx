@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Panel from "@/components/dashboard/Panel";
 import CarIdentity from "@/components/dashboard/CarIdentity";
@@ -9,7 +9,9 @@ import WatchStar from "@/components/shared/WatchStar";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { MIN_SALES_FOR_RANKING, type MarketModel } from "@/lib/marketModel";
 import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
-import { isMoverEligible } from "@/lib/relevance";
+import { filterToInterests, isMoverEligible } from "@/lib/relevance";
+import { toInterests, usePreferences } from "@/lib/preferences";
+import PersonalisedNote from "@/components/dashboard/PersonalisedNote";
 import { cn } from "@/lib/utils";
 
 /** Five a side by default; wide screens have the height for ten. Extra rows are display:none below 1920. */
@@ -56,7 +58,7 @@ const MoverList = ({
               <span className="w-3 shrink-0 text-right font-mono text-[10.5px] tabular-nums text-muted-foreground">
                 {i + 1}
               </span>
-              <CarIdentity car={car} />
+              <CarIdentity car={car} wrapName />
               <span className="ml-auto flex shrink-0 items-center gap-3">
                 {/* Only where a column is wide enough to keep the name readable. */}
                 <span className="hidden lg:max-xl:block min-[1920px]:block">
@@ -99,11 +101,26 @@ const MoverList = ({
 const MarketMovers = ({ range, className }: { range: RangeKey; className?: string }) => {
   const months = monthsIn(range);
   const { data: models = [], isLoading, isError } = useMarketModels();
+  const { preferences } = usePreferences();
+  const interests = toInterests(preferences);
+  const hasInterests = interests.makes.length + interests.eras.length > 0;
+  // null until the user picks; then the choice wins over the data-driven default.
+  const [choice, setChoice] = useState<"all" | "mine" | null>(null);
+
+  const eligible = useMemo(() => models.filter((car) => isMoverEligible(car, months)), [models, months]);
+  const mine = useMemo(
+    () => (hasInterests ? filterToInterests(eligible, interests) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eligible, hasInterests, preferences],
+  );
+  // Default to the user's makes only when there are enough of them to fill a list.
+  const scope = hasInterests ? (choice ?? (mine.length >= 3 ? "mine" : "all")) : "all";
 
   const { gainers, losers } = useMemo(() => {
-    const ranked: Mover[] = models
-      .filter((car) => isMoverEligible(car, months))
-      .map((car) => ({ car, change: changeOver(car.priceHistory, months) }));
+    const ranked: Mover[] = (scope === "mine" ? mine : eligible).map((car) => ({
+      car,
+      change: changeOver(car.priceHistory, months),
+    }));
     return {
       gainers: ranked
         .filter((m) => m.change > 0)
@@ -114,13 +131,38 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
         .sort((a, b) => a.change - b.change)
         .slice(0, PER_SIDE),
     };
-  }, [models, months]);
+  }, [eligible, mine, scope, months]);
+
+  const toggle = hasInterests && (
+    <div role="group" aria-label="Show movers from" className="flex items-center gap-0.5">
+      {(
+        [
+          ["all", "All"],
+          ["mine", "Your makes"],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={scope === key}
+          onClick={() => setChoice(key)}
+          className={cn(
+            "px-2 py-0.5 font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            scope === key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <Panel
       id="movers-heading"
       title="MARKET MOVERS"
       meta={`${rangeLabel(range)} · ${MIN_SALES_FOR_RANKING}+ sales in 12 mo`}
+      actions={toggle || undefined}
       className={className}
     >
       {isLoading ? (
@@ -141,6 +183,7 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
           </div>
         </div>
       )}
+      {scope === "mine" && <PersonalisedNote className="border-t border-border px-[var(--dash-pad)] py-2" />}
     </Panel>
   );
 };
