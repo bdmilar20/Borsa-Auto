@@ -38,6 +38,9 @@ Use **npm**; `package-lock.json` is the only lockfile.
   (`collector_car_index` view, see `docs/PROJECT.md`) and explained at `/methodology`. Monthly price = rolling 3-month median USD hammer price; gaps
   carry forward, nothing is interpolated. The view refreshes hourly via pg_cron, so new
   ingests take up to an hour to show.
+- **Auth:** Supabase email + password. App routes sit behind `RequireAuth`
+  (`src/components/auth/`); `/login`, `/update-password` and `/methodology` are public. The
+  landing site (`src/landing/`) shows the live index and links to the app's login.
 - **Still mock (no real data exists):** live/ending-soon auctions (`EndingSoonPanel`, LIVE and
   ENDING SOON tabs), Garage (owned cars and saved watchlists), the AppLayout market-news and
   upcoming-auctions sidebar, plans, and the car page's cost-of-ownership and value-impact cards

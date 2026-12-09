@@ -143,24 +143,24 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
-    title: "Follow auctions in one place",
-    body: "Current bid, time left, and reserve status, without twelve browser tabs open.",
+    title: "Every result on one tape",
+    body: "Every completed Bring a Trailer auction, with hammer price, bid count, and whether it met reserve, filed under its make and model.",
     visual: <TapeVisual />,
     wide: true,
   },
   {
     title: "Understand a model’s price history",
-    body: "Sale prices over time by marque, model, and generation, so you can tell a trend from one loud result.",
+    body: "A monthly price for each model, built from a rolling median of real sales, so you can tell a trend from one loud result.",
     visual: <HistoryVisual />,
   },
   {
-    title: "Find relevant comparable sales",
-    body: "Narrow by year, spec, mileage, and condition until what's left is comparable.",
+    title: "See the sales behind the number",
+    body: "Every sale that went into a model's price, with year, mileage, and outcome, so you can check the comps yourself.",
     visual: <CompsVisual />,
   },
   {
-    title: "Track what you own or hold",
-    body: "Your collection, your inventory, your watchlist. When a comparable car sells, the values move.",
+    title: "Watch the cars you care about",
+    body: "Star a model and its price and recent move sit beside the market on your dashboard.",
     visual: <GarageVisual />,
     wide: true,
   },
@@ -204,7 +204,7 @@ const Product = () => {
 
   return (
     <section id="product" className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-6 py-28 md:py-36">
+      <div className="mx-auto max-w-7xl px-6 py-28 md:py-36 lg:px-10">
         <h2
           ref={heading.ref}
           className={`display-lg max-w-2xl text-foreground ${revealClass(heading.visible)}`}

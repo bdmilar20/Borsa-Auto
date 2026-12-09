@@ -1,5 +1,15 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, User } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/useAuth";
 import { useState } from "react";
 import PlansModal from "@/components/plans/PlansModal";
 import BrandLogo from "@/components/brand/BrandLogo";
@@ -15,6 +25,13 @@ const navItems = [
 const TopNav = () => {
   const location = useLocation();
   const [plansOpen, setPlansOpen] = useState(false);
+  const { session } = useAuth();
+  const navigate = useNavigate();
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <>
@@ -53,9 +70,30 @@ const TopNav = () => {
           >
             <Bell className="h-4 w-4" />
           </button>
-          <div className="flex h-8 w-8 items-center justify-center border border-border">
-            <User className="h-4 w-4 text-muted-foreground" />
-          </div>
+          {session ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label="Account"
+                className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground"
+              >
+                <User className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-none">
+                <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+                  {session.user.email}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Link
+              to="/login"
+              className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
+            >
+              Sign in
+            </Link>
+          )}
           <button
             onClick={() => setPlansOpen(true)}
             className="font-mono text-[11px] uppercase tracking-[0.1em] text-highlight transition-colors hover:text-foreground"

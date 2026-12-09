@@ -1,4 +1,5 @@
 import HeroBackdrop from "./HeroBackdrop";
+import { SIGNUP_URL } from "../config";
 
 /* The product preview is a real screenshot of the app dashboard, captured at
    1440x900 @1.5x. Regenerate it whenever the app's look changes — it is the
@@ -53,7 +54,7 @@ const Hero = () => (
   <section className="relative isolate overflow-hidden">
     <HeroBackdrop />
 
-    <div className="relative mx-auto max-w-6xl px-6 pt-36 md:pt-44">
+    <div className="relative mx-auto max-w-7xl px-6 pt-36 md:pt-44 lg:px-10">
       <div className="mx-auto max-w-3xl text-center">
         <p className="section-label animate-rise-in">Collector car market data</p>
         <h1 className="display-xl mt-6 animate-rise-in" style={{ animationDelay: "0.1s" }}>
@@ -67,16 +68,25 @@ const Hero = () => (
           className="mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground animate-rise-in"
           style={{ animationDelay: "0.2s" }}
         >
-          Borsa Auto is building a single place to research auction results, compare sales, and
-          follow price trends for the cars you own, buy, or sell.
+          Borsa Auto turns public auction results into monthly prices for thousands of models,
+          and rolls the market into one index. Research a car the way you would a stock.
         </p>
 
-        <div className="mt-10 animate-rise-in" style={{ animationDelay: "0.3s" }}>
+        <div
+          className="mt-10 flex flex-col items-center justify-center gap-3 animate-rise-in sm:flex-row"
+          style={{ animationDelay: "0.3s" }}
+        >
           <a
-            href="#access"
-            className="label-mono inline-flex items-center justify-center bg-foreground px-7 py-3.5 text-background transition-opacity hover:opacity-90"
+            href={SIGNUP_URL}
+            className="label-mono inline-flex w-full items-center justify-center bg-foreground px-7 py-3.5 text-background transition-opacity hover:opacity-90 sm:w-auto"
           >
-            Request access
+            Get started free
+          </a>
+          <a
+            href="#index"
+            className="label-mono inline-flex w-full items-center justify-center border border-border px-7 py-3.5 text-foreground transition-colors hover:border-border-hover sm:w-auto"
+          >
+            See the index
           </a>
         </div>
       </div>

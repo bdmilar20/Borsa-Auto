@@ -10,6 +10,24 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Login replaces the waitlist; landing shows the live index
+
+- Merged `claude/brand-refresh-bfd108` (brand + wide-screen layout) into this branch; conflicts
+  in the dashboard/car/brand pages resolved by keeping the live-data versions and reapplying
+  the responsive grid classes.
+- App: Supabase email + password auth. `src/lib/auth.tsx` (provider), `src/lib/useAuth.ts`,
+  `src/components/auth/{RequireAuth,AuthShell}.tsx`, `src/pages/{Login,UpdatePassword}.tsx`,
+  account menu in `TopNav`. `/methodology` stays public for the landing site's links.
+- Landing: waitlist form, `Access` and `lib/waitlist.ts` deleted. New `IndexPreview` (live
+  index chart, hand-drawn SVG, reads `useCollectorIndex`) and `GetStarted`; header/hero CTAs go
+  to the app's `/login`. Feature copy rewritten to describe only what exists. Privacy and Terms
+  updated for accounts. `public/product-preview.png` re-shot from the live dashboard.
+- Smoke tests seed a fake session in `sb-supabase-auth-token`; a signed-out test covers the
+  redirect and sign-in round trip.
+- Needs dashboard setup (not in code): Auth URL config and custom SMTP, see docs/PROJECT.md → Auth.
+- Port 8080 is often held by another worktree's dev server; Playwright then reuses it and tests
+  old code. Run with `PLAYWRIGHT_PORT=8093` when that happens.
+
 ## 2026-12-09 — App layout fills wide screens
 
 - `AppLayout` dropped the `max-w-[1400px]` column; it now fills the viewport (2560px ceiling),

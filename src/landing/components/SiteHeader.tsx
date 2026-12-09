@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { LOGIN_URL, SIGNUP_URL } from "../config";
 
 type NavLink = { label: string; href: string };
 
 const NAV: NavLink[] = [
+  { label: "Index", href: "/#index" },
   { label: "Product", href: "/#product" },
   { label: "Who it's for", href: "/#who" },
 ];
@@ -25,7 +27,7 @@ const SiteHeader = () => {
         scrolled ? "border-b border-border bg-background/80 backdrop-blur-xl" : "border-b border-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-10">
         <Link to="/" className="transition-opacity hover:opacity-80" aria-label="Borsa Auto home">
           <BrandLogo />
         </Link>
@@ -42,12 +44,17 @@ const SiteHeader = () => {
           ))}
         </nav>
 
-        <a
-          href="/#access"
-          className="label-mono bg-foreground px-4 py-2.5 text-background transition-opacity hover:opacity-90"
-        >
-          Request access
-        </a>
+        <div className="flex items-center gap-5 sm:gap-6">
+          <a href={LOGIN_URL} className="label-mono whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground">
+            Log in
+          </a>
+          <a
+            href={SIGNUP_URL}
+            className="label-mono whitespace-nowrap bg-foreground px-4 py-2.5 text-background transition-opacity hover:opacity-90"
+          >
+            Get started
+          </a>
+        </div>
       </div>
     </header>
   );

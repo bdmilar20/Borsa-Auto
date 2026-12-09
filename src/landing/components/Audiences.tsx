@@ -67,7 +67,7 @@ const Audiences = () => {
 
   return (
     <section id="who" className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-6 py-28 md:py-36">
+      <div className="mx-auto max-w-7xl px-6 py-28 md:py-36 lg:px-10">
         <h2
           ref={heading.ref}
           className={`display-lg max-w-2xl text-foreground ${revealClass(heading.visible)}`}

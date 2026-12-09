@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { FOUNDED_YEAR, LEGAL_ENTITY } from "../config";
+import { FOUNDED_YEAR, LEGAL_ENTITY, LOGIN_URL, METHODOLOGY_URL } from "../config";
 
 const columnHeading = "section-label text-foreground";
 const linkClass = "text-muted-foreground transition-colors hover:text-foreground";
 
 const SiteFooter = () => (
   <footer className="border-t border-border">
-    <div className="mx-auto max-w-6xl px-6 py-16">
+    <div className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
       <div className="flex flex-col gap-12 md:flex-row md:justify-between">
         <div className="max-w-xs">
           <BrandLogo />
@@ -31,8 +31,13 @@ const SiteFooter = () => (
                 </a>
               </li>
               <li>
-                <a href="/#access" className={linkClass}>
-                  Request access
+                <a href={METHODOLOGY_URL} className={linkClass}>
+                  Index methodology
+                </a>
+              </li>
+              <li>
+                <a href={LOGIN_URL} className={linkClass}>
+                  Log in
                 </a>
               </li>
             </ul>

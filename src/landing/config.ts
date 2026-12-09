@@ -13,3 +13,13 @@ export const LEGAL_ENTITY = "Borsa Auto";
 
 /** Shown in the footer copyright line. */
 export const FOUNDED_YEAR = 2026;
+
+/**
+ * The app lives on its own origin; the session (and so login) belongs there.
+ * Override with VITE_APP_URL when the app moves to a custom domain.
+ */
+export const APP_URL = (import.meta.env.VITE_APP_URL as string | undefined) ?? "https://borsa-auto.vercel.app";
+
+export const LOGIN_URL = `${APP_URL}/login`;
+export const SIGNUP_URL = `${APP_URL}/login?mode=signup`;
+export const METHODOLOGY_URL = `${APP_URL}/methodology`;

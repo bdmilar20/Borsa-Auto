@@ -112,7 +112,24 @@ aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it i
 - `model_price_stats`: materialized views have no RLS; exposure is the anon SELECT grant
 - All other tables: RLS enabled, **no read policies** → anon key silently returns zero rows
 
+### Auth
+
+- Supabase Auth, email + password. The app (`borsa-auto.vercel.app`) owns the session; the
+  landing site only links to `/login` and `/login?mode=signup` there (`src/landing/config.ts`,
+  override with `VITE_APP_URL`).
+- `RequireAuth` gates every app route except `/login`, `/update-password` and `/methodology`.
+  It gates the UI only: market data stays readable with the anon key (public BaT results).
+- Dashboard settings Auth depends on (Authentication → URL Configuration): Site URL
+  `https://borsa-auto.vercel.app`; redirect allow-list `https://borsa-auto.vercel.app/**` and
+  `http://localhost:8080/**`. The built-in mailer sends only a few emails an hour, so
+  confirmation and reset emails need custom SMTP; Resend (below) already sends from
+  `borsaauto.com`.
+
 ### Landing page interest notifications
+
+- **Retired 2026-12-09:** the landing form is gone (replaced by sign-up). The table, trigger,
+  cron job and `api/waitlist-notification.ts` below are still deployed and now idle; existing
+  rows are kept.
 
 - Live landing page: `https://www.borsaauto.com`; Vercel project `borsa-auto-landing-page`
   (`prj_x8b2Cveu8wwY9BNfjUkNQAdF8nEF`). Git pushes to main also deploy the separate dashboard.
