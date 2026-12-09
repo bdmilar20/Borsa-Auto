@@ -7,7 +7,8 @@
  *
  * Now that the hero carries a real product screenshot, this is deliberately
  * quiet — it used to draw its own price chart, which competed with the actual
- * chart in the screenshot. Ambient grid and light only.
+ * chart in the screenshot. Direction A is flat true black, so the light bloom
+ * went too: ambient grid only.
  *
  * Constraints worth preserving in any replacement:
  *   - absolutely positioned, `pointer-events-none`, `aria-hidden`
@@ -22,15 +23,6 @@ const HeroBackdrop = () => (
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 select-none overflow-hidden"
   >
-    {/* Cool light bloom behind the headline. */}
-    <div
-      className="absolute left-1/2 top-[-25%] h-[75vh] w-[130vw] -translate-x-1/2"
-      style={{
-        background:
-          "radial-gradient(50% 50% at 50% 50%, hsl(0 0% 100% / 0.07) 0%, hsl(0 0% 100% / 0.02) 45%, transparent 72%)",
-      }}
-    />
-
     {/* Drifting terminal grid, faded top and bottom. */}
     <div className="absolute inset-0 opacity-50">
       <svg className="h-full w-full" aria-hidden="true">

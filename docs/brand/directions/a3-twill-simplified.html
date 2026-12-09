@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Borsa Auto — Twill, simplified</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--rule:#1c1c1c;--rule-2:#2a2a2a;--muted:#7a7a7a;--fg:#f5f5f5;--up:#22c55e;--down:#ef4444;--sans:'Geist',system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050505;color:var(--fg);font-family:var(--sans);width:1440px;-webkit-font-smoothing:antialiased}
+.label{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.head{display:flex;justify-content:space-between;align-items:baseline;padding:22px 40px;border-bottom:1px solid var(--rule)}
+.head h1{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.head p{color:var(--muted);font-size:13px}
+.pr{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 40px 0;border:1px solid var(--rule-2)}
+.pr div{padding:16px 18px;border-right:1px solid var(--rule)} .pr div:last-child{border-right:0}
+.pr b{display:block;font-weight:500;font-size:14px;margin-bottom:6px}
+.pr span{color:var(--muted);font-size:12px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);margin:16px 40px 0;border:1px solid var(--rule-2);background:#000}
+.col{border-right:1px solid var(--rule);display:flex;flex-direction:column}
+.col:last-child{border-right:0}
+.col.kept .tile{background:#000}
+.ch{padding:16px 18px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.ch h2{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#000;background:var(--fg);padding:2px 6px}
+.tag.kept{background:transparent;color:var(--muted);border:1px solid var(--rule-2)}
+.kind{padding:0 18px;margin-top:-4px}
+.tile{height:230px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:12px;
+ background:linear-gradient(var(--rule) 1px,transparent 1px) 0 0/100% 23px,linear-gradient(90deg,var(--rule) 1px,transparent 1px) 0 0/23px 100%}
+.tile svg{background:#000;outline:14px solid #000}
+.row{padding:14px 18px;border-bottom:1px solid var(--rule)}
+.sizes{display:flex;align-items:flex-end;gap:16px;margin-top:10px}
+.sizes div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sizes span{font-family:var(--mono);font-size:9.5px;color:#4d4d4d}
+.nav{display:flex;align-items:center;gap:9px;margin-top:10px;height:36px;border:1px solid var(--rule);padding:0 10px}
+.nav .wm,.paper .wm{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.2em;white-space:nowrap}
+.nav .on{display:none;margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg);height:100%;display:flex;align-items:center;padding:0 6px}
+.tab{display:flex;align-items:center;gap:7px;margin-top:8px;background:#262626;color:#ddd;font-size:11px;padding:7px 10px;border-radius:7px 7px 0 0;width:100%}
+.paper{background:#f2f2f2;color:#000;display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px}
+.story{padding:14px 18px 0;color:#b4b4b4;font-size:12.5px;line-height:1.55}
+.verdict{margin:12px 18px 18px;padding-top:12px;border-top:1px solid var(--rule);color:var(--muted);font-size:12px;line-height:1.5}
+.rec{margin:16px 40px 40px;border:1px solid var(--rule-2);padding:18px 20px;display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start}
+.rec p{color:#b4b4b4;font-size:13.5px;line-height:1.6}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="twill" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="5.80" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="11.60" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="0.00" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="5.80" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="11.60" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="0.00" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="5.80" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="11.60" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="0.00" width="14.50" height="14.50" fill="currentColor"/><rect x="0.00" y="16.50" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="22.30" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="28.10" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="16.50" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="22.30" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="28.10" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="16.50" width="14.50" height="14.50" fill="currentColor"/><rect x="49.50" y="16.50" width="14.50" height="14.50" fill="currentColor"/><rect x="0.00" y="33.00" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="38.80" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="44.60" width="14.50" height="2.90" fill="currentColor"/><rect x="16.50" y="33.00" width="14.50" height="14.50" fill="currentColor"/><rect x="33.00" y="33.00" width="14.50" height="14.50" fill="currentColor"/><rect x="49.50" y="33.00" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="38.80" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="44.60" width="14.50" height="2.90" fill="currentColor"/><rect x="0.00" y="49.50" width="14.50" height="14.50" fill="currentColor"/><rect x="16.50" y="49.50" width="14.50" height="14.50" fill="currentColor"/><rect x="33.00" y="49.50" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="55.30" width="14.50" height="2.90" fill="currentColor"/><rect x="33.00" y="61.10" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="49.50" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="55.30" width="14.50" height="2.90" fill="currentColor"/><rect x="49.50" y="61.10" width="14.50" height="2.90" fill="currentColor"/></symbol><symbol id="spine" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="0.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="22.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="30.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="38.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="22.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="22.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="30.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="38.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="44.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="52.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="60.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="44.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="44.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="52.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="60.00" width="20.00" height="4.00" fill="currentColor"/></symbol><symbol id="rise" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="0.00" width="20.00" height="20.00" fill="currentColor"/><rect x="0.00" y="22.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="30.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="38.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="22.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="22.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="30.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="38.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="44.00" width="20.00" height="20.00" fill="currentColor"/><rect x="22.00" y="44.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="52.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="60.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="44.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="52.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="60.00" width="20.00" height="4.00" fill="currentColor"/></symbol><symbol id="stair" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="0.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="8.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="16.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="0.00" width="20.00" height="20.00" fill="currentColor"/><rect x="0.00" y="22.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="30.00" width="20.00" height="4.00" fill="currentColor"/><rect x="0.00" y="38.00" width="20.00" height="4.00" fill="currentColor"/><rect x="22.00" y="22.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="22.00" width="20.00" height="20.00" fill="currentColor"/><rect x="0.00" y="44.00" width="20.00" height="20.00" fill="currentColor"/><rect x="22.00" y="44.00" width="20.00" height="20.00" fill="currentColor"/><rect x="44.00" y="44.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="52.00" width="20.00" height="4.00" fill="currentColor"/><rect x="44.00" y="60.00" width="20.00" height="4.00" fill="currentColor"/></symbol><symbol id="pair" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="31.00" height="6.20" fill="currentColor"/><rect x="0.00" y="12.40" width="31.00" height="6.20" fill="currentColor"/><rect x="0.00" y="24.80" width="31.00" height="6.20" fill="currentColor"/><rect x="33.00" y="0.00" width="31.00" height="31.00" fill="currentColor"/><rect x="0.00" y="33.00" width="31.00" height="31.00" fill="currentColor"/><rect x="33.00" y="33.00" width="31.00" height="6.20" fill="currentColor"/><rect x="33.00" y="45.40" width="31.00" height="6.20" fill="currentColor"/><rect x="33.00" y="57.80" width="31.00" height="6.20" fill="currentColor"/></symbol><symbol id="cross" viewBox="0 0 64 64"><rect x="0.00" y="0.00" width="6.20" height="31.00" fill="currentColor"/><rect x="12.40" y="0.00" width="6.20" height="31.00" fill="currentColor"/><rect x="24.80" y="0.00" width="6.20" height="31.00" fill="currentColor"/><rect x="33.00" y="0.00" width="31.00" height="31.00" fill="currentColor"/><rect x="0.00" y="33.00" width="31.00" height="31.00" fill="currentColor"/><rect x="33.00" y="33.00" width="31.00" height="6.20" fill="currentColor"/><rect x="33.00" y="45.40" width="31.00" height="6.20" fill="currentColor"/><rect x="33.00" y="57.80" width="31.00" height="6.20" fill="currentColor"/></symbol></svg>
+<header class="head"><h1>A3 — Twill · simplified</h1><p>Same wordmark (Geist Mono, tracked caps) and system. Only the weave is reduced.</p></header>
+<section class="grid"><div class="col">
+  <div class="ch"><h2>A3 — Twill</h2><span class="tag kept">Reference</span></div>
+  <div class="kind label">4×4 · 16 cells</div>
+  <div class="tile"><svg width="84" height="84"><use href="#twill"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#twill"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#twill"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#twill"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#twill"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#twill"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#twill"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#twill"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">The round 3 mark: seven warp blocks climbing, nine striped weft cells.</p>
+  <p class="verdict">Too much going on below 32px; the stripes turn to grey.</p>
+</div><div class="col">
+  <div class="ch"><h2>T1 — Spine</h2><span class="tag ">New</span></div>
+  <div class="kind label">3×3 · centre blocks</div>
+  <div class="tile"><svg width="84" height="84"><use href="#spine"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#spine"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#spine"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#spine"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#spine"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#spine"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#spine"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#spine"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">Solid warp blocks down the centre, weft lines on both sides. It's how a single carbon tow sits in the weave, and it reads as a column of figures in a terminal.</p>
+  <p class="verdict">Calmest and most symmetrical. Loses the rising step, so it's less about price.</p>
+</div><div class="col">
+  <div class="ch"><h2>T2 — Rise</h2><span class="tag ">New</span></div>
+  <div class="kind label">3×3 · one diagonal</div>
+  <div class="tile"><svg width="84" height="84"><use href="#rise"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#rise"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#rise"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#rise"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#rise"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#rise"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#rise"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#rise"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">One diagonal of warp, the twill line itself, climbing left to right with weft lines filling the rest.</p>
+  <p class="verdict">Keeps the 'up and to the right' of the index with only three blocks. Holds at 16px.</p>
+</div><div class="col">
+  <div class="ch"><h2>T3 — Stair</h2><span class="tag ">New</span></div>
+  <div class="kind label">3×3 · two-wide step</div>
+  <div class="tile"><svg width="84" height="84"><use href="#stair"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#stair"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#stair"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#stair"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#stair"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#stair"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#stair"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#stair"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">The A3 staircase on a 3×3 grid: five blocks instead of seven, four striped cells instead of nine.</p>
+  <p class="verdict">Closest to A3, about half the detail. Still busy at 16px.</p>
+</div><div class="col">
+  <div class="ch"><h2>T4 — Pair</h2><span class="tag ">New</span></div>
+  <div class="kind label">2×2 · four cells</div>
+  <div class="tile"><svg width="84" height="84"><use href="#pair"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#pair"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#pair"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#pair"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#pair"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#pair"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#pair"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#pair"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">The smallest possible weave: two warp, two weft. Two blocks rising on one diagonal.</p>
+  <p class="verdict">Simplest and boldest; doodle-able. Very abstract and close to a checkerboard.</p>
+</div><div class="col">
+  <div class="ch"><h2>T5 — Over-under</h2><span class="tag ">New</span></div>
+  <div class="kind label">2×2 · warp and weft</div>
+  <div class="tile"><svg width="84" height="84"><use href="#cross"/></svg></div>
+  <div class="row"><div class="label">48 · 32 · 24 · 16</div>
+    <div class="sizes"><div><svg width="48" height="48"><use href="#cross"/></svg><span>48</span></div><div><svg width="32" height="32"><use href="#cross"/></svg><span>32</span></div><div><svg width="24" height="24"><use href="#cross"/></svg><span>24</span></div><div><svg width="16" height="16"><use href="#cross"/></svg><span>16</span></div></div></div>
+  <div class="row"><div class="label">App nav · tab · paper</div>
+    <div class="nav"><svg width="16" height="16"><use href="#cross"/></svg><span class="wm">BORSA AUTO</span></div>
+    <div class="tab"><svg width="14" height="14"><use href="#cross"/></svg><span>Borsa Auto — BAX-911</span></div>
+    <div class="paper"><svg width="26" height="26"><use href="#cross"/></svg><span class="wm">BORSA AUTO</span></div></div>
+  <p class="story">Like Pair, but one weft cell turns 90°, so you see threads run both ways, which is what weaving actually is.</p>
+  <p class="verdict">Most 'carbon' of the small ones. The rotated cell adds one idea back.</p>
+</div></section>
+</body></html>

@@ -2,26 +2,24 @@ import LegalLayout, { LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, LEGAL_ENTITY } from "../config";
 
 /*
- * Starter terms covering this marketing site and the waitlist only. They do NOT
- * cover a paid product, user accounts, or the app itself — you'll need real
- * terms of service, drafted or reviewed by a lawyer, before you charge anyone
- * or open up logins.
+ * Starter terms for the site and the free beta. They do NOT cover a paid
+ * product — have real terms drafted or reviewed by a lawyer before you charge
+ * anyone.
  */
 const Terms = () => (
-  <LegalLayout title="Terms of Use" updated="4 August 2026">
+  <LegalLayout title="Terms of Use" updated="9 December 2026">
     <LegalSection heading="Scope">
       <p>
-        These terms cover your use of this website and the early access waitlist operated by{" "}
-        {LEGAL_ENTITY}. They do not cover the Borsa Auto application itself, which is not yet
-        generally available and will have its own terms when it launches.
+        These terms cover your use of this website and the Borsa Auto application, operated by{" "}
+        {LEGAL_ENTITY}, during its free beta.
       </p>
     </LegalSection>
 
-    <LegalSection heading="Early access is not a guarantee">
+    <LegalSection heading="A beta, not a guarantee">
       <p>
-        Joining the waitlist does not entitle you to access, to a particular timeline, or to any
-        specific features. Borsa Auto is under active development. We may change, delay, or
-        discontinue it, and we may decide who to onboard and when.
+        Borsa Auto is free while in beta and under active development. We may change, limit, or
+        discontinue features or accounts, and introduce paid plans, with notice where we can
+        give it. You are responsible for keeping your password safe.
       </p>
     </LegalSection>
 
@@ -45,7 +43,7 @@ const Terms = () => (
 
     <LegalSection heading="What you agree not to do">
       <ul>
-        <li>Submit someone else&rsquo;s information to the waitlist without their permission.</li>
+        <li>Create an account with someone else&rsquo;s email address, or share your login.</li>
         <li>Scrape, copy, or systematically extract content from this site.</li>
         <li>Attempt to gain unauthorised access to our systems, or disrupt them.</li>
       </ul>

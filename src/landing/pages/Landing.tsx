@@ -3,7 +3,8 @@ import Hero from "../components/Hero";
 import MarqueTicker from "../components/MarqueTicker";
 import Product from "../components/Product";
 import Audiences from "../components/Audiences";
-import Access from "../components/Access";
+import IndexPreview from "../components/IndexPreview";
+import GetStarted from "../components/GetStarted";
 import SiteFooter from "../components/SiteFooter";
 
 const Landing = () => (
@@ -12,9 +13,10 @@ const Landing = () => (
     <main>
       <Hero />
       <MarqueTicker />
+      <IndexPreview />
       <Product />
       <Audiences />
-      <Access />
+      <GetStarted />
     </main>
     <SiteFooter />
   </div>

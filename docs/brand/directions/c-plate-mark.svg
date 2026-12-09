@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44" fill="none">
+  <!-- Direction C, Plate. A chassis / registration plate carrying an expanded BA:
+       every record in the index is one specific car. -->
+  <rect x="2" y="2" width="60" height="40" rx="7" stroke="currentColor" stroke-width="3"/>
+  <g stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+    <path d="M12 12h11.5a4.75 4.75 0 0 1 0 9.5H12m0 0h12.5a5.25 5.25 0 0 1 0 10.5H12V12"/>
+    <path d="M34 32l6.5-20h5L52 32M37 25.5h12"/>
+  </g>
+</svg>

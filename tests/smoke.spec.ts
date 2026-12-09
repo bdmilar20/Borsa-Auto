@@ -1,4 +1,4 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page, Route } from "@playwright/test";
 
 // Smoke tests are hermetic: the dev server runs with dummy Supabase env vars
 // (see playwright.config.ts) and every Supabase REST call is stubbed here, so
@@ -15,7 +15,10 @@ const stubAuctionRow = {
   make: "Porsche",
   model: "911 SC",
   year: 1981,
+  title: "1981 Porsche 911 SC Coupe",
   sold_price: 85000,
+  sold_price_usd: 85000,
+  outcome: "sold",
   sold_date: recentDate,
   bid_count: 42,
   has_reserve: false,
@@ -24,6 +27,64 @@ const stubAuctionRow = {
   condition_notes: null,
 };
 
+// One model in `model_price_stats`: 60 monthly medians from $60k up to $90k,
+// with a gap the client must carry forward. Enough sales to rank as a mover.
+const firstMonth = new Date();
+firstMonth.setUTCDate(1);
+firstMonth.setUTCMonth(firstMonth.getUTCMonth() - 59);
+
+const stubModelRow = {
+  slug: "porsche/911-sc",
+  make: "Porsche",
+  model: "911 SC",
+  year_min: 1978,
+  year_max: 1983,
+  sales_total: 240,
+  sales_12m: 48,
+  last_sale_date: recentDate,
+  first_month: firstMonth.toISOString().slice(0, 10),
+  monthly_median: Array.from({ length: 60 }, (_, i) =>
+    i === 30 ? null : 60000 + i * 500,
+  ),
+};
+
+// Three months of the headline index; the last is the current, provisional month.
+const indexMonth = (back: number) => {
+  const d = new Date();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - back);
+  return d.toISOString().slice(0, 10);
+};
+const stubIndexRows = [
+  {
+    month_start: indexMonth(2),
+    level: "100.00",
+    constituents: 12,
+    window_sales: 140,
+    max_weight_share: "0.1",
+    published: true,
+    provisional: false,
+  },
+  {
+    month_start: indexMonth(1),
+    level: "104.00",
+    constituents: 14,
+    window_sales: 150,
+    max_weight_share: "0.1",
+    published: true,
+    provisional: false,
+  },
+  {
+    month_start: indexMonth(0),
+    level: "110.50",
+    constituents: 11,
+    window_sales: 90,
+    max_weight_share: "0.1",
+    published: true,
+    provisional: true,
+  },
+];
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -31,60 +92,300 @@ const corsHeaders = {
 };
 
 async function stubSupabase(page: Page) {
-  await page.route("**/rest/v1/auctions**", (route) => {
-    if (route.request().method() === "OPTIONS") {
-      return route.fulfill({ status: 200, headers: corsHeaders });
-    }
-    return route.fulfill({
-      status: 200,
-      headers: { ...corsHeaders, "content-type": "application/json" },
-      body: JSON.stringify([stubAuctionRow]),
-    });
-  });
+  const fulfill =
+    (rows: object[]) =>
+    (route: Parameters<Parameters<Page["route"]>[1]>[0]) => {
+      const method = route.request().method();
+      if (method === "OPTIONS") {
+        return route.fulfill({ status: 200, headers: corsHeaders });
+      }
+      return route.fulfill({
+        status: 200,
+        // Count queries (`head: true`) read the total from Content-Range.
+        headers: {
+          ...corsHeaders,
+          "content-type": "application/json",
+          "content-range": `0-${rows.length - 1}/${rows.length}`,
+          "access-control-expose-headers": "content-range",
+        },
+        body: method === "HEAD" ? "" : JSON.stringify(rows),
+      });
+    };
+  await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
+  await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
+  await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
+}
+
+// A signed-in session, written where supabase-js looks for it:
+// `sb-<first label of the Supabase host>-auth-token`. The token is never
+// verified client-side, and expires_at is far enough out that no refresh runs.
+const stubUser = {
+  id: "00000000-0000-0000-0000-000000000001",
+  aud: "authenticated",
+  role: "authenticated",
+  email: "driver@example.com",
+  app_metadata: {},
+  user_metadata: {},
+  created_at: "2026-01-01T00:00:00Z",
+};
+// supabase-js decodes the access token's claims (for the MFA level), so it has
+// to be JWT-shaped. The signature is never checked client-side.
+const b64url = (o: object) =>
+  Buffer.from(JSON.stringify(o)).toString("base64url");
+const stubAccessToken = [
+  b64url({ alg: "HS256", typ: "JWT" }),
+  b64url({
+    sub: "00000000-0000-0000-0000-000000000001",
+    aal: "aal1",
+    amr: [{ method: "otp", timestamp: 0 }],
+    exp: 4102444800,
+  }),
+  "sig",
+].join(".");
+const stubSession = {
+  access_token: stubAccessToken,
+  refresh_token: "test-refresh-token",
+  token_type: "bearer",
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
+  user: stubUser,
+};
+
+// What GET /auth/v1/settings reports once the providers are switched on.
+const authSettings = {
+  external: { google: true, github: true, email: true },
+};
+
+async function signIn(page: Page) {
+  await page.addInitScript((session) => {
+    window.localStorage.setItem(
+      "sb-supabase-auth-token",
+      JSON.stringify(session),
+    );
+  }, stubSession);
 }
 
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page);
+  // GET /auth/v1/user: no MFA factors, so no second step.
+  await page.route("**/auth/v1/user**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: corsHeaders,
+      contentType: "application/json",
+      body: JSON.stringify({ ...stubUser, factors: [] }),
+    }),
+  );
 });
 
-test("root redirects to the dashboard and it renders", async ({ page }) => {
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/dashboard$/);
-  // Scoped to the nav wordmark: "Borsa Auto" also appears as the byline on
-  // every market-news item, so a bare getByText matches several elements.
-  const brandLink = page.getByRole("link", { name: "Borsa Auto", exact: true });
-  await expect(brandLink).toBeVisible();
-  await expect(brandLink.locator("svg")).toBeVisible();
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
-  await expect(
-    page.getByRole("link", { name: "Live Auctions" })
-  ).toBeVisible();
+test.describe("signed out", () => {
+  test("app routes redirect to sign-in, and an email code signs in", async ({
+    page,
+  }) => {
+    const json = (body: object) => (route: Route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({
+            status: 200,
+            headers: corsHeaders,
+            contentType: "application/json",
+            body: JSON.stringify(body),
+          });
+    await page.route("**/auth/v1/settings**", json(authSettings));
+    await page.route("**/auth/v1/otp**", json({}));
+    await page.route("**/auth/v1/verify**", json(stubSession));
+
+    await page.goto("/car/porsche/911-sc");
+    await expect(page).toHaveURL(/\/login\?next=%2Fcar%2Fporsche%2F911-sc$/);
+    await expect(
+      page.getByRole("button", { name: "Continue with Google" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Continue with GitHub" }),
+    ).toBeVisible();
+
+    // The email code sits behind "Other ways to sign in".
+    await expect(page.getByLabel("Email")).toBeHidden();
+    await page.getByRole("button", { name: "Other ways to sign in" }).click();
+
+    await page.getByLabel("Email").fill("driver@example.com");
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await page.getByLabel("Code").fill("123456");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
+    ).toBeVisible();
+  });
+
+  test("methodology stays public", async ({ page }) => {
+    await page.goto("/methodology");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Borsa Collector Car Index",
+      }),
+    ).toBeVisible();
+  });
 });
 
-test("brand page renders for a known make", async ({ page }) => {
-  await page.goto("/brand/porsche");
-  await expect(
-    page.getByRole("heading", { level: 1, name: /porsche/i })
-  ).toBeVisible();
-});
+test.describe("signed in", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
 
-test("garage page renders", async ({ page }) => {
-  await page.goto("/garage");
-  await expect(page.getByText("Borsa Auto")).toBeVisible();
-});
+  test("root redirects to the dashboard and it renders", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    // Scoped to the nav wordmark: "Borsa Auto" also appears as the byline on
+    // every market-news item, so a bare getByText matches several elements.
+    const brandLink = page.getByRole("link", {
+      name: "Borsa Auto",
+      exact: true,
+    });
+    await expect(brandLink).toBeVisible();
+    await expect(brandLink.locator("svg")).toBeVisible();
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+      "href",
+      "/favicon.svg",
+    );
+    await expect(
+      page.getByRole("link", { name: "Live Auctions" }),
+    ).toBeVisible();
+  });
 
-test("auctions page shows live Supabase results (stubbed)", async ({
-  page,
-}) => {
-  await page.goto("/auctions");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Auctions" })
-  ).toBeVisible();
-  // The Supabase-backed table is on the RESULTS tab (default tab is LIVE).
-  await page.getByRole("button", { name: "RESULTS" }).click();
-  // Row rendered from the stubbed Supabase response, not mock data.
-  await expect(page.getByText("1981 Porsche 911 SC")).toBeVisible();
-  // "$85,000" also appears in the summary stats (avg price of the single
-  // stub row), so target the table cell specifically.
-  await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  test("dashboard renders live model data (stubbed)", async ({ page }) => {
+    await page.goto("/dashboard");
+    const screener = page.locator("section", {
+      has: page.locator("#screener-heading"),
+    });
+    // $89,500 is the last stubbed median, the model's headline price.
+    await expect(
+      screener.getByRole("link", { name: "Porsche 911 SC, $89,500" }),
+    ).toBeVisible();
+    await expect(screener.getByText("1 model", { exact: true })).toBeVisible();
+  });
+
+  test("dashboard hero shows the headline index (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("headline-index-level")).toHaveText("110.50");
+    await expect(
+      page.getByText("11 models priced from 90 sales", { exact: false }),
+    ).toBeVisible();
+  });
+
+  test("methodology page renders with the latest reading (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/methodology");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Borsa Collector Car Index",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("is 110.50, computed from 11 models", { exact: false }),
+    ).toBeVisible();
+  });
+
+  test("car page renders a model's live price and results (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/car/porsche/911-sc");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
+    ).toBeVisible();
+    await expect(page.getByText("$89,500").first()).toBeVisible();
+    await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
+    await expect(
+      page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
+    ).toBeVisible();
+    await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("brand page renders live models and top sales (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/brand/porsche");
+    await expect(
+      page.getByRole("heading", { level: 1, name: /porsche/i }),
+    ).toBeVisible();
+    await expect(page.getByText("1 model", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
+    ).toBeVisible();
+  });
+
+  test("garage page renders", async ({ page }) => {
+    await page.goto("/garage");
+    await expect(page.getByText("Borsa Auto")).toBeVisible();
+  });
+
+  test("auctions page shows live Supabase results (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/auctions");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Auctions" }),
+    ).toBeVisible();
+    // The Supabase-backed table is on the RESULTS tab (default tab is LIVE).
+    await page.getByRole("button", { name: "RESULTS" }).click();
+    // Row rendered from the stubbed Supabase response, not mock data.
+    await expect(page.getByText("1981 Porsche 911 SC")).toBeVisible();
+    // "$85,000" also appears in the summary stats (avg price of the single
+    // stub row), so target the table cell specifically.
+    await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("settings shows profile, sign-in methods and two-factor", async ({
+    page,
+  }) => {
+    const user = {
+      ...stubUser,
+      user_metadata: { full_name: "Ada Driver" },
+      identities: [
+        {
+          identity_id: "i1",
+          id: "g1",
+          user_id: stubUser.id,
+          provider: "google",
+          identity_data: { email: "driver@example.com" },
+        },
+      ],
+      factors: [],
+    };
+    await page.route("**/auth/v1/user**", (route) =>
+      route.fulfill({
+        status: 200,
+        headers: corsHeaders,
+        contentType: "application/json",
+        body: JSON.stringify(user),
+      }),
+    );
+    await page.route("**/auth/v1/settings**", (route) =>
+      route.fulfill({
+        status: 200,
+        headers: corsHeaders,
+        contentType: "application/json",
+        body: JSON.stringify(authSettings),
+      }),
+    );
+    await page.goto("/settings");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeVisible();
+    await expect(page.getByText("Google", { exact: true })).toBeVisible();
+    // Unlinked providers offer Connect; the only linked one can't be removed.
+    await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("button", { name: "Set up" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Delete my account" }),
+    ).toBeDisabled();
+  });
 });

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop hook: after any turn where Claude edited .ts/.tsx files, run
-# `npx tsc --noEmit` (whole repo) and eslint (edited files only — the repo
+# `npm run typecheck` (tsc -b, whole repo) and eslint (edited files only — the repo
 # carries pre-existing lint debt that must not block every turn).
 # Exit 2 blocks the stop and feeds the errors back to Claude to fix.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
@@ -10,10 +10,10 @@ files=$(sort -u "$flag" | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' 
 rm -f "$flag"
 [ -n "$files" ] || exit 0
 
-out=$(npx tsc --noEmit 2>&1)
+out=$(npm run --silent typecheck 2>&1)
 if [ $? -ne 0 ]; then
   {
-    echo "Typecheck failed (npx tsc --noEmit). Fix these errors:"
+    echo "Typecheck failed (npm run typecheck). Fix these errors:"
     echo "$out" | head -60
   } >&2
   exit 2

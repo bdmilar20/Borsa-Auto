@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Borsa Auto — Direction C · Plate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,600;125,600;125,700;125,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Direction C — Plate. Coachbuilder badging and registration plates: an
+     expanded grotesk, a plate-shaped mark, and a light marketing site (paper)
+     against a dark terminal (app). Still pure neutrals; green/red only for up/down. */
+  :root{
+    --ink:#0a0a0a; --paper:#f3f3f3; --paper-2:#e6e6e6; --paper-rule:#d4d4d4; --paper-muted:#6b6b6b;
+    --bg:#0a0a0a; --surface:#141414; --rule:#222; --rule-2:#303030; --muted:#858585; --highlight:#d0d0d0; --fg:#f5f5f5;
+    --up:#16a34a; --up-d:#22c55e; --down:#dc2626; --down-d:#ef4444;
+    --x:'Archivo',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d0d0d;color:var(--fg);font-family:var(--x);font-stretch:100%;width:1440px;-webkit-font-smoothing:antialiased}
+  .xp{font-stretch:125%}
+  .label{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .board-head{display:flex;justify-content:space-between;align-items:baseline;padding:22px 40px;border-bottom:1px solid var(--rule)}
+  .board-head h1{font-stretch:125%;font-weight:700;font-size:16px;letter-spacing:.02em;text-transform:uppercase}
+  .board-head p{color:var(--muted);font-size:13px}
+  .frame{margin:24px 40px 0;border:1px solid var(--rule-2);border-radius:14px;overflow:hidden}
+
+  .lockup{display:flex;align-items:center;gap:12px}
+  .lockup svg{width:38px;height:26px}
+  .lockup span{font-stretch:125%;font-weight:700;font-size:17px;letter-spacing:.02em}
+
+  /* landing — paper */
+  .paper{background:var(--paper);color:var(--ink)}
+  .site-h{display:flex;align-items:center;justify-content:space-between;height:72px;padding:0 48px;border-bottom:1px solid var(--paper-rule)}
+  .site-nav{display:flex;gap:30px;font-size:14px;font-weight:500;color:var(--paper-muted)}
+  .btn{font-family:var(--x);font-size:14px;font-weight:600;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:999px;border:0}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  .hero{padding:56px 48px 0;display:grid;grid-template-columns:1fr 380px;gap:56px;align-items:end}
+  .hero h2{font-stretch:125%;font-weight:800;font-size:64px;line-height:.95;letter-spacing:-.035em;text-transform:uppercase}
+  .hero h2 span{color:#a3a3a3}
+  .hero p{font-size:18px;line-height:1.5;color:#3d3d3d;max-width:400px}
+  .cta{display:flex;gap:10px;margin-top:26px}
+  .spec-strip{margin:44px 48px 0;display:grid;grid-template-columns:repeat(5,1fr);border-top:1.5px solid var(--ink)}
+  .spec-strip>div{padding:16px 0 26px;border-right:1px solid var(--paper-rule);padding-left:18px}
+  .spec-strip>div:first-child{padding-left:0}
+  .spec-strip>div:last-child{border-right:0}
+  .spec-strip .k{font-family:var(--mono);font-size:11px;color:var(--paper-muted);text-transform:uppercase;letter-spacing:.06em}
+  .spec-strip .v{font-stretch:125%;font-weight:700;font-size:30px;margin-top:8px;letter-spacing:-.02em}
+  .spec-strip .c{font-family:var(--mono);font-size:12px;margin-top:4px}
+  .up{color:var(--up)} .down{color:var(--down)}
+  .dark .up{color:var(--up-d)} .dark .down{color:var(--down-d)}
+
+  /* app — dark */
+  .dark{background:var(--bg)}
+  .app-h{display:flex;align-items:center;height:60px;border-bottom:1px solid var(--rule);padding:0 24px}
+  .app-h .lockup svg{width:32px;height:22px}
+  .app-h .lockup span{font-size:14px}
+  .app-nav{display:flex;gap:2px;margin:0 auto;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--rule)}
+  .app-nav a{font-size:13px;font-weight:500;color:var(--muted);padding:7px 16px;text-decoration:none;border-radius:999px}
+  .app-nav a.on{color:var(--ink);background:var(--fg)}
+  .app-r{display:flex;align-items:center;gap:14px}
+  .search{width:220px;height:36px;border:1px solid var(--rule-2);border-radius:999px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px;color:#5f5f5f}
+  .plan{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--highlight);border:1px solid var(--rule-2);padding:6px 10px;border-radius:6px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 24px 20px}
+  .card{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-end}
+  .card .t{font-size:14px;font-weight:500}
+  .card .v{font-stretch:125%;font-weight:700;font-size:26px;letter-spacing:-.02em;margin-top:8px}
+  .card .c{font-family:var(--mono);font-size:12px}
+
+  /* spec */
+  .spec{display:grid;grid-template-columns:1.1fr 1.2fr 1.3fr 1fr;margin:24px 40px 40px;border:1px solid var(--rule-2);border-radius:14px}
+  .spec>div{padding:22px 24px;border-right:1px solid var(--rule)}
+  .spec>div:last-child{border-right:0}
+  .marks{display:flex;align-items:center;gap:16px;margin-top:18px}
+  .chip.light{background:var(--paper);color:var(--ink);padding:8px 10px;border-radius:8px;display:flex}
+  .note{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:16px}
+  .type-a{font-stretch:125%;font-weight:800;font-size:30px;line-height:1;margin-top:14px;text-transform:uppercase;letter-spacing:-.02em}
+  .type-b{font-size:15px;margin-top:10px;color:var(--highlight)}
+  .type-c{font-family:var(--mono);font-size:14px;margin-top:6px}
+  .sw{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;border-radius:8px;overflow:hidden;border:1px solid var(--rule)}
+  .sw div{height:52px;padding:6px;font-family:var(--mono);font-size:9px;color:#888;display:flex;align-items:flex-end}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="m" viewBox="0 0 64 44" fill="none">
+    <rect x="2" y="2" width="60" height="40" rx="7" stroke="currentColor" stroke-width="3"/>
+    <g stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M12 12h11.5a4.75 4.75 0 0 1 0 9.5H12m0 0h12.5a5.25 5.25 0 0 1 0 10.5H12V12"/><path d="M34 32l6.5-20h5L52 32M37 25.5h12"/></g>
+  </symbol>
+</svg>
+
+<header class="board-head">
+  <h1>Direction C — Plate</h1>
+  <p>Coachbuilder badging: an expanded grotesk and a plate mark. Light marketing site, dark app. Closest to Haptic.</p>
+</header>
+
+<!-- LANDING HERO (light) -->
+<section class="frame paper">
+  <div class="site-h">
+    <div class="lockup"><svg><use href="#m"/></svg><span>BORSA AUTO</span></div>
+    <nav class="site-nav"><span>Product</span><span>Indexes</span><span>Who it's for</span></nav>
+    <button class="btn">Request access</button>
+  </div>
+  <div class="hero">
+    <h2>Know the number<br><span>before the<br>hammer falls.</span></h2>
+    <div>
+      <p>Sold prices for collector cars from every major auction, cleaned, matched to the exact model, and tracked over time.</p>
+      <div class="cta"><button class="btn">Request access</button><button class="btn ghost">See the data</button></div>
+    </div>
+  </div>
+  <div class="spec-strip">
+    <div><div class="k">Porsche 911 (964)</div><div class="v">$118,400</div><div class="c up">+4.2% 12M</div></div>
+    <div><div class="k">BMW M3 (E30)</div><div class="v">$96,750</div><div class="c up">+1.1% 12M</div></div>
+    <div><div class="k">Ferrari 308 GTS</div><div class="v">$104,000</div><div class="c down">−3.6% 12M</div></div>
+    <div><div class="k">Toyota Supra (A80)</div><div class="v">$87,300</div><div class="c up">+7.9% 12M</div></div>
+    <div><div class="k">Lots tracked</div><div class="v">212,480</div><div class="c" style="color:var(--paper-muted)">41 auction houses</div></div>
+  </div>
+</section>
+
+<!-- APP NAV (dark) -->
+<section class="frame dark">
+  <div class="app-h">
+    <div class="lockup"><svg><use href="#m"/></svg><span>BORSA AUTO</span></div>
+    <nav class="app-nav"><a class="on" href="#">Dashboard</a><a href="#">My Garage</a><a href="#">Live Auctions</a></nav>
+    <div class="app-r"><div class="search"><span>Search a model</span><span>⌘K</span></div><span class="plan">Free plan</span></div>
+  </div>
+  <div class="cards">
+    <div class="card"><div><div class="label">My Garage · 3 cars</div><div class="v">$412,600</div></div><div class="c up">+2.8% 12M</div></div>
+    <div class="card"><div><div class="label">Watched · 964 C2</div><div class="v">$118,400</div></div><div class="c up">+4.2% 12M</div></div>
+    <div class="card"><div><div class="label">Watched · 308 GTS</div><div class="v">$104,000</div></div><div class="c down">−3.6% 12M</div></div>
+  </div>
+</section>
+
+<!-- SPEC -->
+<section class="spec">
+  <div>
+    <div class="label">Mark</div>
+    <div class="marks">
+      <svg width="96" height="66"><use href="#m"/></svg>
+      <svg width="44" height="30"><use href="#m"/></svg>
+      <svg width="24" height="16"><use href="#m"/></svg>
+      <div class="chip light"><svg width="44" height="30"><use href="#m"/></svg></div>
+    </div>
+    <p class="note">A registration plate carrying an expanded BA. Every row in the index is one specific car; the plate is how a car is identified.</p>
+  </div>
+  <div>
+    <div class="label">Wordmark</div>
+    <div class="lockup" style="margin-top:22px"><svg style="width:52px;height:36px"><use href="#m"/></svg><span style="font-size:26px">BORSA AUTO</span></div>
+    <div class="lockup" style="margin-top:18px"><span style="font-size:15px">BORSA AUTO</span></div>
+    <p class="note">Archivo Expanded Bold (width 125), caps. Wide and planted, like a boot-lid badge.</p>
+  </div>
+  <div>
+    <div class="label">Type — Archivo + JetBrains Mono</div>
+    <div class="type-a">$118,400</div>
+    <div class="type-b">Archivo at normal width for body and UI; Expanded for display and prices.</div>
+    <div class="type-c"><span class="up" style="color:var(--up-d)">+4.2%</span> <span style="color:var(--down-d)">−3.6%</span> · LOT 0412 · VIN WP0ZZZ96</div>
+    <p class="note">One variable family covers both voices; mono for codes and changes. Free on Google Fonts.</p>
+  </div>
+  <div>
+    <div class="label">Palette</div>
+    <div class="sw">
+      <div style="background:#f3f3f3;color:#000">#F3F3F3</div><div style="background:#d4d4d4;color:#000">#D4D4D4</div><div style="background:#6b6b6b;color:#000">#6B6B6B</div><div style="background:#0a0a0a">#0A0A0A</div>
+      <div style="background:#141414">#141414</div><div style="background:#d0d0d0;color:#000">#D0D0D0</div><div style="background:var(--up-d);color:#000">UP</div><div style="background:var(--down-d);color:#000">DOWN</div>
+    </div>
+    <p class="note">Paper for the marketing site, ink for the app. Pill controls, 12px cards. Green and red only on change values.</p>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Direction B, Catalogue. The estimate bracket from an auction catalogue
+       (low ... high) with a dot where the hammer actually fell. The whole product
+       in one glyph: estimate versus result. -->
+  <g stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+    <path d="M8 22v20M56 22v20M8 32h48"/>
+  </g>
+  <circle cx="43" cy="32" r="6.5" fill="currentColor"/>
+</svg>

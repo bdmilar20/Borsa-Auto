@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Borsa Auto — Direction A · Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Direction A — Terminal. Everything a neutral grey; green/red only for up/down.
+     Square corners, 1px rules, mono for every figure and label. */
+  :root{
+    --bg:#000; --surface:#0a0a0a; --rule:#1c1c1c; --rule-2:#2a2a2a;
+    --muted:#7a7a7a; --highlight:#cfcfcf; --fg:#f5f5f5;
+    --up:#22c55e; --down:#ef4444;
+    --sans:'Geist',system-ui,sans-serif; --mono:'Geist Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#050505;color:var(--fg);font-family:var(--sans);width:1440px;-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono)}
+  .label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .board-head{display:flex;justify-content:space-between;align-items:baseline;padding:22px 40px;border-bottom:1px solid var(--rule)}
+  .board-head h1{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .board-head p{color:var(--muted);font-size:13px}
+  .frame{margin:24px 40px 0;border:1px solid var(--rule-2);background:var(--bg);overflow:hidden;position:relative}
+  .frame-tag{position:absolute;right:12px;top:-1px;transform:translateY(-100%);}
+
+  /* landing */
+  .site-h{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 48px;border-bottom:1px solid var(--rule)}
+  .lockup{display:flex;align-items:center;gap:12px;color:var(--fg)}
+  .lockup svg{width:22px;height:22px}
+  .lockup span{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.2em}
+  .site-nav{display:flex;gap:36px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .btn{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;background:var(--fg);color:#000;padding:10px 16px;border:0}
+  .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--rule-2)}
+  .hero{display:grid;grid-template-columns:1.05fr 1fr;min-height:470px}
+  .hero-l{padding:72px 48px 48px;border-right:1px solid var(--rule)}
+  .hero-l h2{font-weight:500;font-size:60px;line-height:1.02;letter-spacing:-.035em;margin:22px 0 22px}
+  .hero-l h2 em{font-style:normal;color:#5c5c5c}
+  .hero-l p{color:var(--muted);font-size:16px;line-height:1.55;max-width:440px}
+  .cta{display:flex;gap:10px;margin-top:34px}
+  .hero-r{padding:40px 40px 28px;display:flex;flex-direction:column;background:
+    linear-gradient(var(--rule) 1px,transparent 1px) 0 0/100% 56px}
+  .ix-top{display:flex;justify-content:space-between;align-items:flex-start}
+  .ix-num{font-family:var(--mono);font-size:64px;font-weight:400;letter-spacing:-.03em;line-height:1;margin-top:14px}
+  .ix-chg{font-family:var(--mono);font-size:14px;margin-top:10px}
+  .up{color:var(--up)} .down{color:var(--down)}
+  .chart{height:230px;width:100%;margin-top:auto}
+  .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#4d4d4d;letter-spacing:.08em;margin-top:6px}
+  .tape{display:flex;border-top:1px solid var(--rule);font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+  .tape div{padding:12px 24px;border-right:1px solid var(--rule)}
+  .tape b{color:var(--fg);font-weight:500;margin:0 8px}
+
+  /* app nav */
+  .app-h{display:flex;align-items:center;height:48px;border-bottom:1px solid var(--rule);padding:0 20px;background:var(--bg)}
+  .app-h .lockup svg{width:18px;height:18px}
+  .app-h .lockup span{font-size:12px}
+  .app-nav{display:flex;height:100%;margin-left:40px}
+  .app-nav a{display:flex;align-items:center;padding:0 18px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted);text-decoration:none;border-left:1px solid var(--rule)}
+  .app-nav a:last-child{border-right:1px solid var(--rule)}
+  .app-nav a.on{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)}
+  .app-nav kbd{font-family:var(--mono);font-size:10px;color:#4d4d4d;margin-left:10px}
+  .app-r{margin-left:auto;display:flex;align-items:center;gap:16px}
+  .search{width:260px;height:30px;border:1px solid var(--rule-2);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:var(--mono);font-size:11px;color:#555}
+  .plan{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--highlight);text-transform:uppercase}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr)}
+  .tile{padding:18px 20px;border-right:1px solid var(--rule)}
+  .tile:last-child{border-right:0}
+  .tile .v{font-family:var(--mono);font-size:28px;margin-top:10px;letter-spacing:-.02em}
+  .tile .c{font-family:var(--mono);font-size:12px;margin-top:4px}
+
+  /* spec */
+  .spec{display:grid;grid-template-columns:1.1fr 1.2fr 1.3fr 1fr;margin:24px 40px 40px;border:1px solid var(--rule-2)}
+  .spec>div{padding:22px 24px;border-right:1px solid var(--rule)}
+  .spec>div:last-child{border-right:0}
+  .marks{display:flex;align-items:flex-end;gap:18px;margin-top:20px}
+  .chip{display:flex;align-items:center;justify-content:center}
+  .chip.light{background:#f2f2f2;color:#000;padding:10px}
+  .note{color:var(--muted);font-size:12px;line-height:1.5;margin-top:16px}
+  .type-a{font-size:34px;font-weight:500;letter-spacing:-.03em;margin-top:16px}
+  .type-b{font-family:var(--mono);font-size:22px;margin-top:8px}
+  .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;border:1px solid var(--rule)}
+  .sw div{height:52px;padding:6px;font-family:var(--mono);font-size:9px;color:#888;display:flex;align-items:flex-end}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="m" viewBox="0 0 64 64">
+    <mask id="k"><rect width="64" height="64" fill="#fff"/><path d="M12 47h11v-9h10v-9h10v-10" fill="none" stroke="#000" stroke-width="5"/><rect x="44" y="12" width="9" height="9" fill="#000"/></mask>
+    <rect width="64" height="64" fill="currentColor" mask="url(#k)"/>
+  </symbol>
+</svg>
+
+<header class="board-head">
+  <h1>Direction A — Terminal</h1>
+  <p>Borsa Auto as an exchange: a ticker key, mono figures, a stepped index line.</p>
+</header>
+
+<!-- LANDING HERO -->
+<section class="frame">
+  <div class="site-h">
+    <div class="lockup"><svg><use href="#m"/></svg><span>BORSA AUTO</span></div>
+    <nav class="site-nav"><span>Index</span><span>Methodology</span><span>Data</span></nav>
+    <button class="btn">Request access</button>
+  </div>
+  <div class="hero">
+    <div class="hero-l">
+      <div class="label">BAX · Collector car price index</div>
+      <h2>What collector cars<br>actually sell for. <em>Indexed.</em></h2>
+      <p>Every hammer price from the major auctions, normalised by model and condition and published as a daily index you can track, compare and cite.</p>
+      <div class="cta"><button class="btn">Request access</button><button class="btn ghost">Read methodology</button></div>
+    </div>
+    <div class="hero-r">
+      <div class="ix-top">
+        <div>
+          <div class="label">BAX-911 · Air-cooled 911</div>
+          <div class="ix-num">1,284.62</div>
+          <div class="ix-chg up">+38.40 &nbsp;+3.08% &nbsp;<span style="color:var(--muted)">12M</span></div>
+        </div>
+        <div class="label" style="text-align:right">Last sale<br><span style="color:var(--fg)">08 DEC 14:02 ET</span></div>
+      </div>
+      <svg class="chart" viewBox="0 0 560 200" preserveAspectRatio="none" fill="none">
+        <path d="M0 150h40v-6h46v10h38v-14h44v-8h40v12h36v-20h46v6h40v-18h38v-10h44v8h40v-22h42v-12h46" stroke="#f5f5f5" stroke-width="1.5"/>
+        <rect x="537" y="72" width="8" height="8" fill="#f5f5f5"/>
+        <path d="M0 150H560" stroke="#333" stroke-dasharray="2 4"/>
+      </svg>
+      <div class="ticks"><span>DEC 25</span><span>MAR 26</span><span>JUN 26</span><span>SEP 26</span><span>DEC 26</span></div>
+    </div>
+  </div>
+  <div class="tape">
+    <div>BAX-911<b>1,284.62</b><span class="up">+3.08%</span></div>
+    <div>BAX-E30M3<b>412.07</b><span class="up">+1.12%</span></div>
+    <div>BAX-DEFENDER<b>288.31</b><span class="down">−4.75%</span></div>
+    <div>BAX-NSX<b>655.90</b><span class="up">+6.41%</span></div>
+    <div>BAX-TESTAROSSA<b>903.44</b><span class="down">−0.82%</span></div>
+    <div>BAX-S2000<b>201.18</b><span class="up">+2.30%</span></div>
+  </div>
+</section>
+
+<!-- APP NAV -->
+<section class="frame">
+  <div class="app-h">
+    <div class="lockup"><svg><use href="#m"/></svg><span>BORSA AUTO</span></div>
+    <nav class="app-nav">
+      <a class="on" href="#">Dashboard<kbd>G D</kbd></a>
+      <a href="#">My Garage<kbd>G G</kbd></a>
+      <a href="#">Live Auctions<kbd>G A</kbd></a>
+    </nav>
+    <div class="app-r">
+      <div class="search"><span>Search model, chassis, lot</span><span>⌘K</span></div>
+      <span class="plan">Free plan</span>
+    </div>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div class="label">BAX Composite</div><div class="v">1,042.18</div><div class="c up">+1.94% 30D</div></div>
+    <div class="tile"><div class="label">Sell-through</div><div class="v">71.4%</div><div class="c" style="color:var(--muted)">412 lots · 7D</div></div>
+    <div class="tile"><div class="label">Median hammer</div><div class="v">$48,250</div><div class="c down">−2.10% 30D</div></div>
+    <div class="tile"><div class="label">Live now</div><div class="v">186</div><div class="c" style="color:var(--muted)">ending in 24h: 41</div></div>
+  </div>
+</section>
+
+<!-- SPEC -->
+<section class="spec">
+  <div>
+    <div class="label">Mark</div>
+    <div class="marks">
+      <svg width="72" height="72"><use href="#m"/></svg>
+      <svg width="32" height="32"><use href="#m"/></svg>
+      <svg width="16" height="16"><use href="#m"/></svg>
+      <div class="chip light"><svg width="32" height="32"><use href="#m"/></svg></div>
+    </div>
+    <p class="note">A key cap with a stepped line cut out. Hammer prices are discrete events, so the index steps rather than curves; the square end is the last sale.</p>
+  </div>
+  <div>
+    <div class="label">Wordmark</div>
+    <div class="lockup" style="margin-top:26px"><svg style="width:30px;height:30px"><use href="#m"/></svg><span style="font-size:18px">BORSA AUTO</span></div>
+    <div class="lockup" style="margin-top:22px"><span style="font-size:13px">BORSA AUTO</span><span style="font-size:13px;color:#555;letter-spacing:.1em">/ BAX</span></div>
+    <p class="note">Geist Mono 500, tracked +0.2em, all caps. Index codes (BAX-911) become part of the brand vocabulary.</p>
+  </div>
+  <div>
+    <div class="label">Type — Geist + Geist Mono</div>
+    <div class="type-a">Hammer price, not asking price.</div>
+    <div class="type-b">1,284.62 <span class="up">+3.08%</span> <span class="down">−0.82%</span></div>
+    <p class="note">Geist for headlines and UI; Geist Mono for every number, label and code. One family, so the terminal and the marketing site never disagree. Both free on Google Fonts.</p>
+  </div>
+  <div>
+    <div class="label">Palette</div>
+    <div class="sw">
+      <div style="background:#000">#000</div><div style="background:#0a0a0a">#0A0A0A</div><div style="background:#1c1c1c">#1C1C1C</div><div style="background:#7a7a7a;color:#000">#7A7A7A</div>
+      <div style="background:#cfcfcf;color:#000">#CFCFCF</div><div style="background:#f5f5f5;color:#000">#F5F5F5</div><div style="background:var(--up);color:#000">UP</div><div style="background:var(--down);color:#000">DOWN</div>
+    </div>
+    <p class="note">True black ground, 1px rules instead of cards, radius 0. Green and red appear only on change values.</p>
+  </div>
+</section>
+</body>
+</html>

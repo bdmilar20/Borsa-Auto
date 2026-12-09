@@ -8,7 +8,13 @@ import CarDetail from "./pages/CarDetail";
 import BrandPage from "./pages/BrandPage";
 import Garage from "./pages/Garage";
 import LiveAuctions from "./pages/LiveAuctions";
+import Methodology from "./pages/Methodology";
 import NotFound from "./pages/NotFound";
+import Login from "./pages/Login";
+import AuthCallback from "./pages/AuthCallback";
+import Settings from "./pages/Settings";
+import RequireAuth from "./components/auth/RequireAuth";
+import { AuthProvider } from "./lib/auth";
 
 const queryClient = new QueryClient();
 
@@ -17,17 +23,26 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/brand/:make" element={<BrandPage />} />
-          <Route path="/car/:id" element={<CarDetail />} />
-          <Route path="/garage" element={<Garage />} />
-          <Route path="/auctions" element={<LiveAuctions />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            {/* Public so the marketing site can link to it. */}
+            <Route path="/methodology" element={<Methodology />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/brand/:make" element={<BrandPage />} />
+              <Route path="/car/:make/:model" element={<CarDetail />} />
+              <Route path="/garage" element={<Garage />} />
+              <Route path="/auctions" element={<LiveAuctions />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

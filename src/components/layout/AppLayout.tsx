@@ -5,15 +5,18 @@ interface AppLayoutProps {
   rightPanel?: React.ReactNode;
 }
 
+/* Fluid: the app fills the viewport instead of sitting in a fixed-width column.
+   Pages give panels more columns as the window grows (see MarketMovers). The
+   2560px ceiling only stops ultra-wide monitors from stretching rows absurdly. */
 const AppLayout = ({ children, rightPanel }: AppLayoutProps) => (
   <div className="min-h-screen bg-background">
     <TopNav />
-    <div className="pt-14 flex min-h-screen max-w-[1400px] mx-auto">
-      <main className={`flex-1 p-8 ${rightPanel ? 'pr-4' : ''}`}>
+    <div className="mx-auto flex min-h-screen w-full max-w-[2560px] pt-14">
+      <main className={`min-w-0 flex-1 px-6 py-8 lg:px-8 2xl:px-12 ${rightPanel ? "lg:pr-6 2xl:pr-8" : ""}`}>
         {children}
       </main>
       {rightPanel && (
-        <aside className="w-[300px] shrink-0 border-l border-border p-6 space-y-6">
+        <aside className="w-[300px] shrink-0 space-y-6 border-l border-border p-6 2xl:w-[340px] min-[2200px]:w-[380px]">
           {rightPanel}
         </aside>
       )}

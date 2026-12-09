@@ -2,57 +2,61 @@ import LegalLayout, { LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, LEGAL_ENTITY } from "../config";
 
 /*
- * Starter policy. Every statement here is accurate for the site as built: the
- * only data collected is what the waitlist form asks for, and it goes to a
- * single Supabase table with no read access from the browser. It has NOT been
- * reviewed by a lawyer — do that before you take money or expand what you
- * collect, and revisit it if you add analytics.
+ * Starter policy. Every statement here is accurate for the product as built:
+ * accounts are Supabase Auth email + password, the watchlist lives in the
+ * browser, and earlier waitlist entries sit in a table the browser cannot read.
+ * It has NOT been reviewed by a lawyer — do that before you take money or
+ * expand what you collect, and revisit it if you add analytics.
  */
 const Privacy = () => (
-  <LegalLayout title="Privacy Policy" updated="4 August 2026">
+  <LegalLayout title="Privacy Policy" updated="9 December 2026">
     <LegalSection heading="The short version">
       <p>
-        {LEGAL_ENTITY} collects the name, email address, and optional comments you submit through
-        the early access form on this site. We use them to contact you about access to Borsa Auto.
-        We do not sell your information, and we do not share it with third parties for their own
-        marketing.
+        {LEGAL_ENTITY} collects the email address you sign up with so you can log in to Borsa
+        Auto, and uses it only to run your account. We do not sell your information, and we do not
+        share it with third parties for their own marketing.
       </p>
     </LegalSection>
 
     <LegalSection heading="What we collect">
       <ul>
         <li>
-          <strong className="text-foreground">Information you give us.</strong> Your name, email
-          address, and anything you write in the comments field of the early access form.
+          <strong className="text-foreground">Your account.</strong> Your email address and a
+          password, which is stored only as a one-way hash. If you joined our earlier waitlist, we
+          also hold the name, email, and comments you gave then.
         </li>
         <li>
-          <strong className="text-foreground">Nothing else.</strong> This site does not run
-          analytics, advertising trackers, or third-party cookies, and it does not build a profile
-          of your browsing.
+          <strong className="text-foreground">Kept on your device.</strong> Your watchlist and
+          display settings are saved in your own browser, not on our servers.
+        </li>
+        <li>
+          <strong className="text-foreground">Nothing else.</strong> We do not run analytics,
+          advertising trackers, or third-party cookies, and we do not build a profile of your
+          browsing.
         </li>
       </ul>
     </LegalSection>
 
     <LegalSection heading="How we use it">
       <p>
-        Solely to reach out to you about early access to Borsa Auto and, if you asked us something,
-        to answer it. We will not add you to a newsletter or unrelated mailing list.
+        To sign you in, to send the emails your account needs (confirming your address, resetting
+        your password), and to answer you if you write to us. We will not add you to a newsletter
+        or unrelated mailing list.
       </p>
     </LegalSection>
 
     <LegalSection heading="Where it's stored">
       <p>
-        Submissions are stored in a Postgres database hosted by Supabase, on servers in the United
-        States. Access is limited to {LEGAL_ENTITY} personnel. The form can write to that database
-        but cannot read from it, so no visitor to this site can retrieve anyone else&rsquo;s
-        submission.
+        Accounts are stored in a Postgres database hosted by Supabase, on servers in the United
+        States. Access is limited to {LEGAL_ENTITY} personnel, and no other user can see your
+        account details.
       </p>
     </LegalSection>
 
     <LegalSection heading="How long we keep it">
       <p>
-        Until you ask us to delete it, or until we shut the waitlist down and no longer need it,
-        whichever comes first.
+        For as long as you have an account. Ask us to delete it and we remove your account and any
+        waitlist entry with it.
       </p>
     </LegalSection>
 

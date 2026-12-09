@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { safeNext } from "./authProviders";
+
+describe("safeNext", () => {
+  it("keeps in-app paths", () => {
+    expect(safeNext("/car/porsche/911-sc?range=1Y")).toBe("/car/porsche/911-sc?range=1Y");
+  });
+
+  it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])(
+    "falls back to the dashboard for %j",
+    (next) => {
+      expect(safeNext(next)).toBe("/dashboard");
+    },
+  );
+});

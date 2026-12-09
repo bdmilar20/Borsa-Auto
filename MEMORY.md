@@ -10,6 +10,167 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Social and email-code sign-in, settings page
+
+- Passwords removed. `/login` offers Google and GitHub first; a 6-digit email code sits under
+  "Other ways to sign in". Microsoft dropped: Entra's signup loop blocked creating the app.
+- Provider config (2026-12-09): Google OAuth client in GCP project `borsa-auto` (published to production);
+  GitHub OAuth App "Borsa Auto" under bdmilar20; Supabase auth email goes through Resend SMTP
+  (`notifications@borsaauto.com`, sending-only key `supabase-auth-smtp`). Redirect allow-list covers
+  prod, `borsa-auto-*-bdmilar20s-projects.vercel.app` previews and localhost. Google's chooser says
+  "continue to <ref>.supabase.co" until a Supabase custom domain (paid) is added. Buttons render only for providers that
+  `GET /auth/v1/settings` reports enabled (`src/lib/authProviders.ts`), so an unconfigured
+  provider never shows. Apple skipped ($99/yr developer fee); SMS skipped (per-message cost,
+  SIM-swap risk).
+- supabase-js uses `flowType: "pkce"`. OAuth returns to `/auth/callback?next=`; `safeNext`
+  rejects off-site targets.
+- `RequireAuth` shows `MfaChallenge` when the account has a verified TOTP factor and the session
+  is aal1. Note `getAuthenticatorAssuranceLevel` calls `GET /auth/v1/user`; tests stub it and
+  use a JWT-shaped fake token.
+- `/settings`: name, linked sign-in methods (link/unlink needs "manual linking" on in the
+  dashboard), TOTP setup, sign out everywhere, delete account via `delete_own_account()`
+  (migration 20261209060155, applied; security definer, refuses aal1 when MFA is on).
+
+## 2026-12-09 — Login replaces the waitlist; landing shows the live index
+
+- Merged `claude/brand-refresh-bfd108` (brand + wide-screen layout) into this branch; conflicts
+  in the dashboard/car/brand pages resolved by keeping the live-data versions and reapplying
+  the responsive grid classes.
+- App: Supabase email + password auth. `src/lib/auth.tsx` (provider), `src/lib/useAuth.ts`,
+  `src/components/auth/{RequireAuth,AuthShell}.tsx`, `src/pages/{Login,UpdatePassword}.tsx`,
+  account menu in `TopNav`. `/methodology` stays public for the landing site's links.
+- Landing: waitlist form, `Access` and `lib/waitlist.ts` deleted. New `IndexPreview` (live
+  index chart, hand-drawn SVG, reads `useCollectorIndex`) and `GetStarted`; header/hero CTAs go
+  to the app's `/login`. Feature copy rewritten to describe only what exists. Privacy and Terms
+  updated for accounts. `public/product-preview.png` re-shot from the live dashboard.
+- Smoke tests seed a fake session in `sb-supabase-auth-token`; a signed-out test covers the
+  redirect and sign-in round trip.
+- Needs dashboard setup (not in code): Auth URL config and custom SMTP, see docs/PROJECT.md → Auth.
+- Port 8080 is often held by another worktree's dev server; Playwright then reuses it and tests
+  old code. Run with `PLAYWRIGHT_PORT=8093` when that happens.
+
+## 2026-12-09 — App layout fills wide screens
+
+- `AppLayout` dropped the `max-w-[1400px]` column; it now fills the viewport (2560px ceiling),
+  with responsive side padding and a right rail that widens at 2xl and 2200px.
+- Market movers rank up to 6. The 5th and 6th appear as extra columns at a viewport width of
+  1800px and 2200px (`display:none` below, so they aren't focusable). Index cards are 2 columns,
+  then 4 from `lg`. The brand-page model grid and the car-page similar-cars grid add columns as
+  the window grows. Car and brand charts get taller at 2xl.
+- Breakpoints are viewport widths, not container widths (no container-query plugin), so they
+  assume the 300–380px right rail is present.
+
+## 2026-12-09 — Ship brand Direction A (Terminal) with the Twill mark
+
+- App and landing now use Direction A from `docs/brand/`: true-black ground, radius 0, Geist
+  for UI/headlines, Geist Mono for figures, labels, buttons and the wordmark. Owner picked the
+  A3 Twill mark (4x4 woven grid, `docs/brand/directions/a-terminal-mark-twill.svg`).
+- `src/components/brand/BrandLogo.tsx` draws the mark from geometry; `variant="small"` flattens
+  stripes to 40% grey for 16–20px use (the favicon uses it). Wordmark is live text, uppercase
+  via CSS, so the DOM text stays "Borsa Auto" (the smoke test matches on it).
+- Tokens in `src/index.css`; `--radius` is 0 and `tailwind.config.ts` maps `rounded`, `xl`,
+  `2xl` to it, so hand-written rounded corners go square without touching pages.
+  `rounded-full` still rounds. `.font-display` is now Geist 500, not Instrument Serif;
+  `.section-label` and `.hero-number*` are Geist Mono.
+- Regenerated `public/favicon.svg`, `favicon.ico`, `brand/mark-{dark,light}.svg` and
+  `product-preview.png` (dashboard, 1440x900 @1.5).
+- Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
+  (shared Vite dep cache). Restart the landing server.
+
+## 2026-12-08 — Headline collector car index and /methodology
+
+- Migration `supabase/migrations/20261209030157_collector_car_index.sql`: materialized view
+  `collector_car_index` + pg_cron refresh at :12.
+  Chained, sales-weighted geometric mean of per-model rolling 3-month median relatives,
+  100 = Jan 2020; thresholds are per-model/per-month rules, not tied to row counts. ~0.5 s on
+  36k sold rows; tested read-only against production with a plain SELECT.
+- Before it is applied the dashboard hero shows "The index is unavailable right now." (the
+  query 404s); nothing else breaks.
+- `src/lib/collectorIndex.ts` mirrors the SQL `params` CTE in `INDEX_PARAMS`; the methodology
+  page quotes those values, so change both together.
+- `HeadlineIndex.tsx` is the dashboard hero above movers; change via `changeOver`. New
+  `/methodology` route and nav item. Regional `MarketIndexes` cards are unchanged and use a
+  different (client-side, fixed 5-year) method; the methodology page covers only the headline.
+- Smoke tests stub `collector_car_index`; 2 new page tests, 3 unit tests.
+
+- Applied to production 2026-12-08 as version `20261209030157`; 84 monthly points from 2020-01,
+  all published at ~46k loaded auctions.
+
+## 2026-12-08 — Dashboard, car and brand pages read live BaT data
+
+- New materialized view `model_price_stats` (migration `20261209024200_model_price_stats.sql`):
+  per-model 60-month rolling 3-month median USD price, refreshed hourly by pg_cron. A plain
+  view took ~1s at 8.5k rows and would time out for anon at 278k. Applied to production as
+  version `20261209024200` (from the parent session; auto-mode blocks `apply_migration` in
+  side sessions). It is **not** `model_market_stats`: that name is an older August taxonomy
+  view keyed on `auctions.model_id`, which the BaT ingest never sets. Leave it alone.
+- Models with only one month of sales (common while the backfill loads) get a "needs two
+  months" message instead of a chart, and are left out of brand averages.
+- `src/lib/marketModel.ts` (types, `fillHistory`, `alignedChartRows`, `quantile`),
+  `src/lib/auctionsQueries.ts` (queries + React Query hooks), `src/lib/marketIndexes.ts`
+  (sales-weighted rebased indexes by region). Pure modules are split from the Supabase client
+  so vitest can import them without env vars.
+- Car route is now `/car/:make/:model` and the id is the BaT slug, so existing
+  `/car/${car.id}` links work unchanged. Old mock ids in localStorage watchlists drop out.
+- Removed fabricated content with no data behind it: chart annotations, sentiment,
+  descriptions, brand insight copy, placeholder index anchors, hardcoded snapshot stats and
+  value band. Cost-of-ownership and value-impact cards stay, labelled illustrative.
+- Movers require 12+ sales in 12 months; indexes need a full 60-month history and 6+ recent
+  sales. Screener renders 50 rows at a time, heat map the top 16 makes, brand chart the top 6.
+- Smoke tests stub `model_price_stats` and Content-Range counts; 2 new page tests.
+
+## 2026-12-08 — Daily ingest, CI, README
+
+- `scripts/ingest/daily.ts` reads the unfiltered results feed back `--days` (default 3), skips
+  stored URLs, and fetches each new listing page to find its model page link so naming matches
+  the backfill. One day ≈ 200 listings ≈ 4.5 minutes. Rows with no model link get make/model
+  from the URL-slug trigger.
+- `.github/workflows/ingest.yml` runs it daily at 06:17 UTC and needs repo secrets
+  `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (not set yet; owner adds them). It also keeps the
+  free Supabase project from auto-pausing.
+- `.github/workflows/ci.yml`: typecheck, tests, lint of owned dirs (generated shadcn still fails
+  full lint), both builds, Playwright.
+- Replaced the Lovable README; added `.env.example`. Removed stale `bun.lock*`. Vercel
+  picks bun when `bun.lockb` exists, so production installs now use npm with `package-lock.json`.
+  Both builds verified locally with npm.
+
+## 2026-12-08 — Real typecheck; ingest uses the new secret key
+
+- `npx tsc --noEmit` checked nothing (root tsconfig is references only). New `npm run typecheck`
+  runs `tsc -b`; the Stop hook and AGENTS.md use it. `*.tsbuildinfo` is gitignored.
+- Fixed the 4 errors it surfaced: `windowOf` in `marketMetrics.ts` is now generic (it was
+  called with string month labels), and `tsconfig.app.json` lib is ES2021 for `replaceAll` in
+  the waitlist API, which the app project typechecks through its test.
+- Ingest reads `SUPABASE_SECRET_KEY` (`sb_secret_`, not the legacy service_role JWT, which
+  Supabase retires in early 2027) and sends it only in the `apikey` header. Scripts load
+  `.env` then `.env.local`.
+- Verified: typecheck clean, 22 unit tests, 4/4 Playwright smoke tests, touched-file lint.
+
+## 2026-12-08 — BaT backfill ingest and shared agent instructions
+
+- New `scripts/ingest/` (Node 26 runs the .ts files directly, no build step): `backfill.ts`
+  walks all ~2,350 BaT model pages; `load.ts` loads a `--dry-run` NDJSON file; `bat.ts` holds
+  parsing, covered by `bat.test.ts` (vitest now also includes `scripts/**/*.test.ts`).
+- Model IDs must come from each model page's embedded `base_filter`. The alert-bell IDs on
+  `/models/` are post IDs and silently return zero listings for many models.
+- `listings-filter` rejects `per_page` > 60 and stops at ~10k items per query. Models over the
+  cap are listed at the end of a backfill run.
+- Migration `20261209020636_prepare_auctions_for_bat_backfill` deleted all 286 Apify rows
+  (owner approved), added `title`, `outcome`, `bat_listing_id`, `bat_model_slug`, dropped
+  `raw_payload` and the duplicate `auctions_url_key` index, added model/date indexes.
+- Instructions moved to `AGENTS.md` (read by Codex, Gemini, Cursor, Buzz); `CLAUDE.md` imports
+  it and keeps only Claude-specific notes. `.gemini/settings.json` points Gemini CLI at it.
+
+## 2026-12-08 — Retire the Apify → Make pipeline
+
+- Deleted Make scenario `5342118` and its webhook `2479090` (12 undelivered payloads discarded).
+  The pipeline had written nothing since 2026-08-13; `auctions` holds 286 rows.
+- Apify schedules/tasks still need deleting by hand in the Apify console; the MCP can't.
+- Tested BaT's `listings-filter` endpoint as the free replacement: 278k completed auctions,
+  but every query caps at ~10k items, so backfill must walk model pages. Details in
+  `docs/PROJECT.md` → Data pipeline.
+- Old Cars Data free tier re-verified live: a 50-row query returns only the 20 newest auctions.
+
 ## 2026-10-09 — Waitlist email notifications live and verified
 
 - Deployed `5f68c4b` to both Vercel production projects. The live landing endpoint rejects

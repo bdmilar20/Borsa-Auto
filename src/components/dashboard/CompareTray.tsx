@@ -6,7 +6,7 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import RangeChips from "@/components/shared/RangeChips";
 import { PercentSeriesTooltip } from "@/components/shared/ChartTooltip";
-import { Car, monthLabels60 } from "@/data/mockData";
+import { alignedChartRows, type MarketModel } from "@/lib/marketModel";
 import { seriesStyle, seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
@@ -15,13 +15,12 @@ import {
   monthsIn,
   rangeLabel,
   toPercentChange,
-  windowOf,
 } from "@/lib/marketMetrics";
 
 export const MAX_COMPARE = 4;
 
 interface CompareTrayProps {
-  selected: Car[];
+  selected: MarketModel[];
   range: RangeKey;
   onRangeChange: (next: RangeKey) => void;
   onRemove: (id: string) => void;
@@ -41,18 +40,10 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
   const [open, setOpen] = useState(false);
   const months = monthsIn(range);
 
-  const chartData = useMemo(() => {
-    if (selected.length === 0) return [];
-    const labels = windowOf(monthLabels60, months);
-    const rebased = selected.map((car) => toPercentChange(windowOf(car.priceHistory, months)));
-    return labels.map((label, i) => {
-      const point: Record<string, string | number> = { label };
-      selected.forEach((car, ci) => {
-        point[car.model] = Number((rebased[ci][i] ?? 0).toFixed(2));
-      });
-      return point;
-    });
-  }, [selected, months]);
+  const chartData = useMemo(
+    () => alignedChartRows(selected, months, toPercentChange),
+    [selected, months],
+  );
 
   if (selected.length === 0) return null;
 
@@ -155,8 +146,8 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
                     <Line
                       key={car.id}
                       type="monotone"
-                      dataKey={car.model}
-                      name={car.model}
+                      dataKey={car.id}
+                      name={`${car.make} ${car.model}`}
                       stroke={style.stroke}
                       strokeDasharray={style.strokeDasharray}
                       strokeWidth={1.75}

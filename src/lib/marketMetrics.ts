@@ -40,7 +40,7 @@ export const rangeLabel = (key: RangeKey): string =>
  * report a window one step short, which is the kind of off-by-one nobody
  * notices until two numbers on the same screen disagree.
  */
-export const windowOf = (history: number[], months: number): number[] => {
+export const windowOf = <T>(history: T[], months: number): T[] => {
   if (history.length === 0) return [];
   return history.slice(Math.max(0, history.length - (months + 1)));
 };
