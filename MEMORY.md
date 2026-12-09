@@ -35,6 +35,9 @@ once the change is committed.
   default lists, 2nd gen #6; GT 1st gen is +39% 1Y (eligible), +71% 5Y (#4 gainer). 300SL, F40,
   Carrera GT, P1 are listable; too thin for movers by design.
 - `collector_car_index` does not use `is_vehicle_lot` yet.
+- CI flake (Cmd+K smoke test, ~1 run in 15): Radix marks a dialog the top dismissable layer one
+  re-render after it mounts and focuses its input, and ignores Escape until then. The test now
+  presses Escape until the dialog is gone (Escape is idempotent). 200/200 locally, was 3/40.
 
 ## 2026-12-09 — UI overhaul, wave 3 (PR #3)
 

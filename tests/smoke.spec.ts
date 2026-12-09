@@ -419,8 +419,14 @@ test.describe("signed in", () => {
       if (!(await search.isVisible())) await page.keyboard.press("Meta+k");
       await expect(search).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 10_000 });
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Radix registers the dialog as the top dismissable layer in a re-render one
+    // tick after it mounts and focuses the input; an Escape inside that gap is
+    // ignored as "not the top layer" (CI lost ~1 run in 15 to it). No person types
+    // that fast. Escape never reopens anything, so pressing until closed is safe.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5_000 });
   });
 
   test("customize hides a panel and the choice survives a reload (stubbed)", async ({
