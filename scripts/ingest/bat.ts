@@ -69,10 +69,13 @@ const HTML_ENTITIES: Record<string, string> = {
   "&quot;": '"',
   "&#8211;": "–",
   "&#8217;": "’",
+  // BaT writes drivetrains as "4&#215;4" and wheel sizes as "18&#215;10.5″".
+  "&#215;": "×",
+  "&#8243;": "″",
 };
 
 export function decodeEntities(text: string): string {
-  return text.replace(/&(?:amp|quot|#0?38|#0?39|#8211|#8217);/g, (e) => HTML_ENTITIES[e] ?? e);
+  return text.replace(/&(?:amp|quot|#0?38|#0?39|#8211|#8217|#215|#8243);/g, (e) => HTML_ENTITIES[e] ?? e);
 }
 
 /** Parses the model directory at https://bringatrailer.com/models/. */
