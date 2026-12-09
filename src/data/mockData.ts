@@ -77,7 +77,6 @@ function generateMonthLabels(months: number): string[] {
 }
 
 export const monthLabels60 = generateMonthLabels(60);
-export const monthLabels24 = generateMonthLabels(24);
 
 export interface Car {
   id: string;
@@ -327,24 +326,6 @@ export const recentlySold: SoldResult[] = [
   { id: "rs14", carName: "1966 Fiat 124 Spider", saleDate: "Mar 15, 2025", hammerPrice: 18400, estimate: 19000, result: "below", bidCount: 15, condition: "Fair", noReserve: false, bidHistory: [{ time: "Day 1", amount: 8000 }, { time: "Day 2", amount: 14000 }, { time: "Final", amount: 18400 }] },
 ];
 
-export interface GarageCar {
-  id: string;
-  year: number;
-  make: string;
-  model: string;
-  currentValue: number;
-  purchasePrice: number;
-  acquiredDate: string;
-  changePercent: number;
-  valueHistory: number[];
-}
-
-export const garageCars: GarageCar[] = [
-  { id: "g1", year: 1981, make: "Porsche", model: "911 SC", currentValue: 124000, purchasePrice: 110000, acquiredDate: "Mar 2022", changePercent: 12.7, valueHistory: generatePriceHistory(110000, 124000, 24, 0.02) },
-  { id: "g2", year: 1993, make: "Toyota", model: "Land Cruiser 80", currentValue: 44200, purchasePrice: 35600, acquiredDate: "Jun 2022", changePercent: 24.1, valueHistory: generatePriceHistory(35600, 44200, 24, 0.03) },
-  { id: "g3", year: 1999, make: "Honda", model: "S2000 (AP1)", currentValue: 28800, purchasePrice: 29400, acquiredDate: "Jan 2023", changePercent: -2.1, valueHistory: generatePriceHistory(29400, 28800, 24, 0.025) },
-];
-
 /* `heatMapData` was removed here. It was a parallel hand-written table of
    per-make changes that duplicated — and disagreed with — the same makes in
    `cars` (it even spelled Mercedes-Benz differently). The heat map now
@@ -375,59 +356,6 @@ export const planFeatures = [
   { id: "cost", name: "Cost of Ownership", price: 1 },
   { id: "history", name: "5-Year Price History", price: 3 },
   { id: "valuations", name: "Valuation Reports", price: 4 },
-];
-
-// Watchlist data
-export interface WatchlistCar {
-  id: string;
-  make: string;
-  model: string;
-  yearStart: number;
-  yearEnd: number;
-  avgPrice: number;
-  changePercent: number;
-  priceHistory?: number[];
-}
-
-export interface Watchlist {
-  id: string;
-  name: string;
-  cars: WatchlistCar[];
-}
-
-/**
- * Resolve a watchlist entry from the tracked-model table.
- *
- * These entries used to restate a car's price, years and change with their own
- * literals and their own generated history, so the same 911 SC read one way in
- * the screener and another in a watchlist. There is one source now.
- */
-const watched = (id: string): WatchlistCar => {
-  const car = cars.find((c) => c.id === id);
-  if (!car) throw new Error(`Watchlist references unknown car id: ${id}`);
-  return {
-    id: car.id,
-    make: car.make,
-    model: car.model,
-    yearStart: car.yearStart,
-    yearEnd: car.yearEnd,
-    avgPrice: car.avgPrice,
-    changePercent: car.change1yr,
-    priceHistory: car.priceHistory,
-  };
-};
-
-export const defaultWatchlists: Watchlist[] = [
-  {
-    id: "wl1",
-    name: "Air-Cooled Watchlist",
-    cars: ["porsche-911-sc", "porsche-944-turbo", "alfa-romeo-spider"].map(watched),
-  },
-  {
-    id: "wl2",
-    name: "JDM Targets",
-    cars: ["honda-s2000-ap1", "toyota-land-cruiser-80"].map(watched),
-  },
 ];
 
 // Chart annotations for car detail price charts
