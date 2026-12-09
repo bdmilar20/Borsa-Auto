@@ -9,8 +9,9 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
 - Merged wave 1: A charts (`StockChart`), B relevance/carContext/MakeMark/preferences + migration
   (not applied), C crisp logo, landing narrative, methodology page + `AppFooter`. Typecheck, 109
   unit tests, 12 Playwright tests green. Playwright now pins `VITE_DEV_AUTH_BYPASS=0`.
-- Visual study done in the built-in browser (takeaways in "Visual study" below). TradingView
-  needed a site approval nobody could give overnight; skipped (text research covers it).
+- Visual study done in the built-in browser (takeaways in "Visual study" below). TradingView,
+  Mercury and Stripe direct visits needed a site approval nobody could give overnight; covered via
+  image-search screenshots instead (TradingView, Mercury, Hebbia rows).
 - Review of merged work at 1440 (ranked defects): (1) movers still led by a motorcycle ("Honda
   CR & CRF" +258%) — relevance helpers exist but aren't wired; (2) two range selectors on the
   dashboard; (3) y-axis ticks collapse to duplicates on small spans after zoom ("104, 104");
@@ -160,6 +161,9 @@ Natural-language screener ("air-cooled 911s under $100k rising this year"), per-
 | Hagerty valuation tools | Make → Model → Year breadcrumb drill-down; informational-purposes disclaimer right above the footer |
 | Linear (home + footer) | Footer: logo left, five quiet link columns ~13px grey, generous top padding, tiny legal row; hero sits on near-black with product UI as the art |
 | Ramp (home + footer) | Left-aligned oversized H1, small mono eyebrow with a live counter chip ("payments processed: $…") → Borsa: "Sales tracked" live chip; one email/CTA row; footer carries dense legal/disclosure text |
+| TradingView Supercharts (image search) | Charcoal canvas, top symbol/interval bar, chart fills the centre, watchlist column docked right with dense rows (symbol, last, change) → dashboard watchlist column docked right of the index |
+| Mercury (dashboard images) | One huge balance figure top-left with a soft area chart directly beneath, quiet sidebar nav, everything else secondary → hero number + chart pairing on the dashboard and Garage portfolio header |
+| Hebbia Matrix (product images) | Dense spreadsheet grid, every cell a fact with a source; column headers small caps → screener as a sourced grid (sales count per row as the "citation") |
 | Koyfin (marketing) | Centered serif-free H1 at ~64px, single dark CTA, product frame below — confirms "one CTA, product as hero" |
 
 ## References — fintech and AI-native products
