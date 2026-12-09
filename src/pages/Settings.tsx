@@ -5,6 +5,7 @@ import type { UserIdentity } from "@supabase/supabase-js";
 import AppLayout from "@/components/layout/AppLayout";
 import { Field, FormNote } from "@/components/auth/AuthShell";
 import ProviderIcon from "@/components/auth/ProviderIcon";
+import PreferencesForm from "@/components/onboarding/PreferencesForm";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { OAUTH_PROVIDERS, useAuthSettings, type OAuthProviderId } from "@/lib/authProviders";
@@ -26,7 +27,7 @@ const Section = ({ id, title, description, children }: { id: string; title: stri
       </h2>
       <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{description}</p>
     </div>
-    <div className="min-w-0 max-w-xl">{children}</div>
+    <div className="min-w-0 max-w-2xl">{children}</div>
   </section>
 );
 
@@ -344,8 +345,15 @@ const Settings = () => {
     <AppLayout>
       <div className="max-w-5xl">
         <h1 className="font-display text-[32px] leading-tight text-foreground">Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Your profile, how you sign in, and your account.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Your preferences, profile, how you sign in, and your account.</p>
         <div className="mt-8">
+          <Section
+            id="preferences"
+            title="Preferences"
+            description="What you follow and how the dashboard opens. The same answers as the welcome questions; changes save as you make them."
+          >
+            <PreferencesForm />
+          </Section>
           <Section id="profile" title="Profile" description="Your name and picture come from the account you signed in with. Change the name here.">
             <Profile />
           </Section>

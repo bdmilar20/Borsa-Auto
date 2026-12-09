@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import Settings from "./pages/Settings";
+import Onboarding from "./pages/Onboarding";
 import RequireAuth from "./components/auth/RequireAuth";
 import { AuthProvider } from "./lib/auth";
 
@@ -38,6 +39,7 @@ const App = () => (
               <Route path="/garage" element={<Garage />} />
               <Route path="/auctions" element={<LiveAuctions />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/welcome" element={<Onboarding />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
