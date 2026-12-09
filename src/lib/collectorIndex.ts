@@ -1,6 +1,6 @@
 /**
  * The Borsa Collector Car Index, as read from the `collector_car_index`
- * materialized view (supabase/migrations/20261209060000_collector_car_index.sql).
+ * materialized view (supabase/migrations/20261209030157_collector_car_index.sql).
  *
  * All of the index arithmetic happens in Postgres; this module only maps rows
  * into the series the dashboard draws. The method is described at /methodology

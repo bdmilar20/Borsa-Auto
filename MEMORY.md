@@ -12,7 +12,7 @@ once the change is committed.
 
 ## 2026-12-08 — Headline collector car index and /methodology
 
-- Migration `supabase/migrations/20261209060000_collector_car_index.sql` (**not applied**;
+- Migration `supabase/migrations/20261209030157_collector_car_index.sql` (**not applied**;
   needs owner approval): materialized view `collector_car_index` + pg_cron refresh at :12.
   Chained, sales-weighted geometric mean of per-model rolling 3-month median relatives,
   100 = Jan 2020; thresholds are per-model/per-month rules, not tied to row counts. ~0.5 s on
@@ -25,6 +25,9 @@ once the change is committed.
   `/methodology` route and nav item. Regional `MarketIndexes` cards are unchanged and use a
   different (client-side, fixed 5-year) method; the methodology page covers only the headline.
 - Smoke tests stub `collector_car_index`; 2 new page tests, 3 unit tests.
+
+- Applied to production 2026-12-08 as version `20261209030157`; 84 monthly points from 2020-01,
+  all published at ~46k loaded auctions.
 
 ## 2026-12-08 — Dashboard, car and brand pages read live BaT data
 

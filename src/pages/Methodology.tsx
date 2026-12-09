@@ -6,7 +6,7 @@ import { BASE_LABEL, INDEX_NAME, INDEX_PARAMS as P } from "@/lib/collectorIndex"
 /**
  * Public methodology for the headline index. Every parameter quoted here is
  * read from `INDEX_PARAMS`, which mirrors the `params` CTE in
- * supabase/migrations/20261209060000_collector_car_index.sql.
+ * supabase/migrations/20261209030157_collector_car_index.sql.
  */
 
 const H2 = ({ children }: { children: React.ReactNode }) => (
@@ -171,7 +171,7 @@ const Methodology = () => {
         <Para>
           The index is computed in Postgres as the materialized view{" "}
           <code className="text-foreground">collector_car_index</code>, defined in{" "}
-          <code className="text-foreground">supabase/migrations/20261209060000_collector_car_index.sql</code>,
+          <code className="text-foreground">supabase/migrations/20261209030157_collector_car_index.sql</code>,
           and refreshed hourly. The dashboard reads that series directly; it does no index
           arithmetic of its own.
         </Para>

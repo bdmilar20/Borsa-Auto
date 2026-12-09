@@ -99,7 +99,7 @@ sold count over the prior 12 months; relatives outside 0.5–2 dropped; under 10
 carries forward and `published = false`. Current month has `provisional = true`. Columns:
 `month_start, level, constituents, window_sales, max_weight_share, published, provisional`.
 Refreshed at :12 hourly by pg_cron job `refresh-collector-car-index`; granted SELECT to anon.
-Defined in `supabase/migrations/20261209060000_collector_car_index.sql`; parameters are
+Defined in `supabase/migrations/20261209030157_collector_car_index.sql`; parameters are
 mirrored in `src/lib/collectorIndex.ts` (`INDEX_PARAMS`) for the `/methodology` page — change
 both together. Reads `auctions` directly, not `model_price_stats`.
 
