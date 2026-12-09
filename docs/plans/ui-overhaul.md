@@ -5,6 +5,13 @@ Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR 
 
 ## Progress log (newest first — resume from here after any pause)
 
+### Iteration 2 — 2026-12-09 (after usage reset)
+- Wave 1 agents hit the 5-hour limit mid-slice; resumed (work was uncommitted in their worktrees
+  `agent-ad4bcc36…` charts, `agent-a3b7927c…` data, `agent-a1fc21e1…` brand).
+- New requirement (loop doc updated): study 20–30+ fintech/AI-native sites and add a reference
+  table; every major screen must trace to named references. Research agent running → notes
+  `fintech-references.md`; fold into the "References" section below when it lands.
+
 ### Iteration 1 — 2026-12-09
 - Done: research digest (sources below), this spec, baseline screenshots at 1440.
 - Dev-only auth bypass added for visual review: `VITE_DEV_AUTH_BYPASS=1` in the gitignored

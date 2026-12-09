@@ -7,6 +7,15 @@ is met or usage runs out; after a usage pause, pick up from the progress log.
 Run this as a self-paced `/loop` (invoke the `loop` skill with this file as the prompt). The
 orchestrator (you, Opus) never writes feature code itself; it researches, reviews and directs.
 
+## Inspiration bar (Braeden, 2026-12-09)
+Before the spec is final, study 20-30+ real sites with an AI-native startup feel that work in finance:
+fintech and high-finance startups, trading terminals, data/market-intelligence products, modern
+institutions' dashboards (e.g. Ramp, Mercury, Brex, Arc, Rogo, Hebbia, Daloopa, AlphaSense, Koyfin,
+TradingView, Robinhood Legend, Public, Composer, Carta, Addepar, Linear, Vercel, Anthropic, Perplexity
+Finance, Fiscal.ai, Bloomberg web, Stripe dashboard). Screenshot or describe each, record in the spec
+a table of site, what to borrow (dashboard layout, chart, table, footer, onboarding), and link.
+Revisit this list during reviews; every major screen should trace to named references.
+
 ## Each iteration
 1. **Orient (Opus).** Read the progress log at the top of `docs/plans/ui-overhaul.md` and `git log`.
    On the first iteration, do the brief's Phase 1 research and Phase 2 spec first.
