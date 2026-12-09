@@ -181,8 +181,19 @@ async function signIn(page: Page) {
 // Preferences as the app stores them without the migration. Most tests are
 // about other pages, so their user has already been through onboarding.
 async function markOnboarded(page: Page) {
+  // Init scripts rerun on every reload, so merge rather than overwrite: tests that
+  // change a preference and reload must keep it.
   await page.addInitScript(() => {
-    window.localStorage.setItem("borsa.prefs.v1", JSON.stringify({ onboardedAt: "2026-01-01T00:00:00Z" }));
+    let prefs: Record<string, unknown> = {};
+    try {
+      prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
+    } catch {
+      prefs = {};
+    }
+    window.localStorage.setItem(
+      "borsa.prefs.v1",
+      JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }),
+    );
   });
 }
 
@@ -364,6 +375,84 @@ test.describe("signed in", () => {
     await expect(
       page.getByText("11 models priced from 90 sales", { exact: false }),
     ).toBeVisible();
+  });
+
+  test("dashboard has one range selector, and the info popover links to the methodology", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    // The index chart's buttons are the only time-range control on the page.
+    await expect(page.getByRole("group", { name: /time range/i })).toHaveCount(1);
+    await page.getByRole("button", { name: "3 months" }).click();
+    await expect(page.getByText("Window 3 months")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Window 3 months")).toBeVisible();
+
+    await page.getByRole("button", { name: "How the index works" }).click();
+    await page.getByRole("link", { name: "How the index works" }).first().click();
+    await expect(page).toHaveURL(/\/methodology$/);
+  });
+
+  test("command palette opens with the keyboard and jumps to a model (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await page.keyboard.press("Control+k");
+    const input = page.getByPlaceholder(/search models/i);
+    await expect(input).toBeVisible();
+    await input.fill("911 1980");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
+  });
+
+  test("customize hides a panel and the choice survives a reload (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(page.locator("#heatmap-heading")).toBeVisible();
+    await page.getByRole("button", { name: "Customize" }).click();
+    await page.getByRole("button", { name: "Hide Market heat map" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#heatmap-heading")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#screener-heading")).toBeVisible();
+    await expect(page.locator("#heatmap-heading")).toHaveCount(0);
+  });
+
+  test("movers leave out thin markets; the watchlist suggests liquid models (stubbed)", async ({
+    page,
+  }) => {
+    // One liquid model rising, one thin market (3 sales) with a huge jump.
+    const thin = {
+      ...stubModelRow,
+      slug: "yugo/gv",
+      make: "Yugo",
+      model: "GV",
+      sales_total: 6,
+      sales_12m: 3,
+      monthly_median: Array.from({ length: 60 }, (_, i) => (i < 58 ? 2000 : 80000)),
+    };
+    await page.route("**/rest/v1/model_price_stats**", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({
+            status: 200,
+            headers: { ...corsHeaders, "content-type": "application/json" },
+            body: JSON.stringify([stubModelRow, thin]),
+          }),
+    );
+    await page.goto("/dashboard");
+
+    const movers = page.locator("section", { has: page.locator("#movers-heading") });
+    await expect(movers.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
+    await expect(movers.getByText("Yugo GV")).toHaveCount(0);
+
+    // Nothing tracked yet: suggestions, liquid model first, one click to track.
+    const watchlist = page.locator("section", { has: page.locator("#watchlist-heading") });
+    await expect(watchlist.getByText("Nothing tracked yet")).toBeVisible();
+    await expect(watchlist.getByRole("listitem").first()).toContainText("Porsche 911 SC");
+    await watchlist.getByRole("button", { name: "Track Porsche 911 SC" }).click();
+    await expect(watchlist.getByText("1 tracked")).toBeVisible();
   });
 
   test("headline chart: crosshair readout, drag-to-zoom, no focus box (stubbed)", async ({
