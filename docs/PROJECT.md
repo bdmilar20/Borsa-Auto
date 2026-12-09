@@ -27,7 +27,7 @@ analytics. Think Robinhood meets Hagerty Price Guide.
 - **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui + Radix, Recharts,
   React Router v6, TanStack React Query (use for ALL Supabase queries)
 - **Backend/infra:** Supabase (DB + auth + RLS), Vercel (hosting, auto-deploy on push to
-  `main`), Apify (BaT scraper on schedule), Make.com (Apify webhook → Supabase upsert)
+  `main`); data ingest is being rebuilt (see Data pipeline)
 - **Testing:** Vitest (`npm test`); Playwright is installed with a config + fixture
 
 ## Environment variables
@@ -129,49 +129,28 @@ The migration files here extend an existing hosted database; they are not a comp
 
 ## Data pipeline
 
-```
-Apify (BaT scraper) → webhook on run complete → Make.com → Supabase upsert
-```
+**None running as of 2026-12-08.** The Apify → Make.com → Supabase pipeline was retired: the
+Apify actor (`parseforge/bringatrailer-auctions-scraper`) had degraded and the pipeline had
+written nothing since 2026-08-13. Make scenario `5342118` and webhook `2479090` are deleted.
+Apify schedules/tasks must be removed in the Apify console (the MCP can't delete them).
 
-- **Apify actor:** `parseforge/bringatrailer-auctions-scraper` — start URL
-  `https://bringatrailer.com/auctions/results/`, max 25 items/run, 512MB, webhook fires to
-  Make on "Run succeeded"
-- **Make.com:** scenario `5342118` "BaT → Supabase Pipeline", team `2146135`, runs every
-  15 minutes; flow: Custom Webhook → Apify Get Dataset Items → Supabase Upsert a Record;
-  webhook URL `https://hook.us2.make.com/ox8fvg3nn87p6eerxcs1mx03p0jsvkia`; Supabase
-  connection `9327921`, Apify connection `9327766`
+Replacement under evaluation: BaT's own results endpoint,
+`POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`
+(undocumented; tested 2026-12-08).
 
-### Failure modes & defenses (learned the hard way, July 2026)
+- Body: `{"page":n,"per_page":36,"get_items":1,"get_stats":0,"sort":"td","base_filter":{...},"filter":{"keyword_pages":[]}}`.
+  `base_filter.keyword_pages` is a list of BaT page IDs, copied from the `base_filter` JSON
+  embedded in a make/model page such as `https://bringatrailer.com/porsche/911/`.
+- **Every query caps at ~10,000 items (277 pages); later pages return empty.** An unfiltered
+  query only reaches ~2 months back. Backfill must walk model pages, splitting any model
+  with more than 10k results (911 has ~21k) into its sub-model pages.
+- Items carry title, url, `timestamp_end`, `current_bid`, `sold_text` ("Sold for" vs
+  "Bid to" = reserve not met), `noreserve`, `country_code`, `thumbnail_url`, `year`.
+  No mileage or VIN fields.
 
-- **Make's "Upsert a record" module is actually a plain INSERT.** Re-scraped listings hit the
-  `url` unique constraint and fail. Defense: an **Ignore error handler** on the Supabase
-  module silently skips duplicates so one dupe can't fail the run or block the rest of the
-  batch. Don't remove it.
-- **`maxErrors: 3` auto-deactivates the scenario** after 3 consecutive failed runs — this is
-  how the pipeline went deaf July 13–19 (duplicate-key errors × 3). Apify keeps running and
-  webhooks queue up; queued payloads can be drained by manually re-running the scenario after
-  reactivation (recovers data without spending Apify credits).
-- **The actor's parser degrades as BaT changes markup**: `model` disappeared ~July 9; by
-  July 13 `year` came through as `0` and `make` was gone. Defense: a before-insert trigger
-  (migration `derive_year_model_from_bat_url`) derives year/make/model from the URL slug
-  (`/listing/{year}-{make}-{model}-{instance}/`) via `parse_year_from_bat_url`,
-  `parse_model_from_bat_url`, and the make parser, whenever the scraper omits them.
-  **Open risk:** if the actor loses fields the URL can't recover (prices, dates), the trigger
-  can't help — the health check surfaces this as rising null rates. Candidate fix: switch BaT
-  actors (validate before switching).
-- **Non-vehicle listings** (luggage, memorabilia) get tagged `source =
-  'bringatrailer-non-vehicle'` by the trigger's guard (catches `year: 0` as well as NULL).
-  The frontend filters on this (`.neq("source", "bringatrailer-non-vehicle")`).
-- **Supabase free tier auto-pauses** after ~7 days without activity, causing connection
-  errors; it wakes on its own. A paused project is a symptom of upstream silence, not the
-  root problem.
-
-### Monitoring
-
-- Weekly Claude Code scheduled task `borsa-auto-data-pipeline-review` (Wednesdays 9:07am):
-  read-only health check of scenario status, row counts, and null rates.
-- Manual spot-check: is the Make scenario `isActive`, and is `max(created_at)` in `auctions`
-  recent relative to the 15-minute schedule?
+Still live in the database: the `auctions_before_insert` trigger derives year/make/model from
+the URL slug (`/listing/{year}-{make}-{model}-{instance}/`) and tags rows without a leading
+year as `source = 'bringatrailer-non-vehicle'`; the frontend filters those out.
 
 ### Known data quirks
 
@@ -188,8 +167,7 @@ Apify (BaT scraper) → webhook on run complete → Make.com → Supabase upsert
 ## Available MCP connectors
 
 Claude Code sessions have direct tool access to: Supabase (SQL, migrations, edge functions),
-Vercel (deployments, build/runtime logs), Make (scenario blueprints, webhooks), Apify (run
-actors, fetch datasets), plus GitHub via `gh`, Google Drive/Gmail/Calendar, Spotify.
+Vercel (deployments, build/runtime logs), Make and Apify (no longer used by the pipeline), plus GitHub via `gh`, Google Drive/Gmail/Calendar, Spotify.
 
 ## Roadmap notes
 
@@ -202,7 +180,7 @@ actors, fetch datasets), plus GitHub via `gh`, Google Drive/Gmail/Calendar, Spot
 
 - Cars & Bids abandoned as first scraping source — JS-rendered SPA, no free scraper
 - BaT chosen: WordPress/server-rendered, 230k+ completed auctions, audience overlap
-- Make HTTP module can't scrape JS-rendered sites — that's why Apify is used
+- Make HTTP module can't scrape JS-rendered sites — that's why Apify was used (pipeline retired 2026-12-08)
 - Lovable.dev did initial scaffolding — all development now in Claude Code
 - Schema-before-scraping discipline: audit and fix schema before running the scraper
 - RLS enabled with no policies = silent zero-row returns — always check before frontend wiring

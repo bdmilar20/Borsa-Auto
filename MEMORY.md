@@ -10,6 +10,16 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — Retire the Apify → Make pipeline
+
+- Deleted Make scenario `5342118` and its webhook `2479090` (12 undelivered payloads discarded).
+  The pipeline had written nothing since 2026-08-13; `auctions` holds 286 rows.
+- Apify schedules/tasks still need deleting by hand in the Apify console; the MCP can't.
+- Tested BaT's `listings-filter` endpoint as the free replacement: 278k completed auctions,
+  but every query caps at ~10k items, so backfill must walk model pages. Details in
+  `docs/PROJECT.md` → Data pipeline.
+- Old Cars Data free tier re-verified live: a 50-row query returns only the 20 newest auctions.
+
 ## 2026-10-09 — Waitlist email notifications live and verified
 
 - Deployed `5f68c4b` to both Vercel production projects. The live landing endpoint rejects

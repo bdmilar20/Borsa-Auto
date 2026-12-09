@@ -4,7 +4,7 @@ Bloomberg-style market intelligence for collector cars. React 18 + Vite + Tailwi
 Supabase backend, Vercel hosting (auto-deploys on push to `main`). Live at
 https://borsa-auto.vercel.app.
 
-Deep reference — DB schema, Apify/Make data pipeline, service IDs, roadmap, key decisions —
+Deep reference — DB schema, data pipeline, service IDs, roadmap, key decisions —
 lives in `docs/PROJECT.md`. Read it before touching the pipeline, database, or deployment.
 Recent history lives in `MEMORY.md` — read the top few entries at the start of a session.
 
