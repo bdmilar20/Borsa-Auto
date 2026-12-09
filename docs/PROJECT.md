@@ -86,8 +86,12 @@ One row per `bat_model_slug`: modal make/model, year range, `sales_total`, `sale
 each is the median `sold_price_usd` of sold auctions in that month and the two before).
 Refreshed at :07 every hour by pg_cron job `refresh-model-price-stats` (concurrently, so reads
 never block). Granted SELECT to anon. Defined in
-`supabase/migrations/20261209100000_model_price_stats.sql`, which also adds the
-`(bat_model_slug, sold_date desc)` index the car page's comps query needs.
+`supabase/migrations/20261209024200_model_price_stats.sql`, which also adds the
+`(bat_model_slug, sold_date desc)` index the car page's comps query needs. Recorded in the
+database as migration version `20261209024200`.
+
+Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
+aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it is empty.
 
 ### RLS
 

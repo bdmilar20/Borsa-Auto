@@ -12,7 +12,7 @@ import {
  * Live market data from Supabase.
  *
  * Model-level prices come from the `model_price_stats` materialized view (see
- * `supabase/migrations/20261209100000_model_price_stats.sql`), which aggregates every sold
+ * `supabase/migrations/20261209024200_model_price_stats.sql`), which aggregates every sold
  * BaT auction into a 60-month series of rolling three-month medians. Individual
  * sales come straight from `auctions`. Pages never call Supabase directly; they
  * use the hooks at the bottom of this file.

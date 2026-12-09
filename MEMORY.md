@@ -12,11 +12,14 @@ once the change is committed.
 
 ## 2026-12-08 — Dashboard, car and brand pages read live BaT data
 
-- New materialized view `model_price_stats` (migration `20261209100000_model_price_stats.sql`):
+- New materialized view `model_price_stats` (migration `20261209024200_model_price_stats.sql`):
   per-model 60-month rolling 3-month median USD price, refreshed hourly by pg_cron. A plain
-  view took ~1s at 8.5k rows and would time out for anon at 278k. **Not yet applied to
-  production** at time of writing: auto-mode blocked `apply_migration`, so it needs the
-  owner's OK. Until it is applied every live panel shows its "unavailable" state.
+  view took ~1s at 8.5k rows and would time out for anon at 278k. Applied to production as
+  version `20261209024200` (from the parent session; auto-mode blocks `apply_migration` in
+  side sessions). It is **not** `model_market_stats`: that name is an older August taxonomy
+  view keyed on `auctions.model_id`, which the BaT ingest never sets. Leave it alone.
+- Models with only one month of sales (common while the backfill loads) get a "needs two
+  months" message instead of a chart, and are left out of brand averages.
 - `src/lib/marketModel.ts` (types, `fillHistory`, `alignedChartRows`, `quantile`),
   `src/lib/auctionsQueries.ts` (queries + React Query hooks), `src/lib/marketIndexes.ts`
   (sales-weighted rebased indexes by region). Pure modules are split from the Supabase client
