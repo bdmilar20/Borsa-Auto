@@ -102,6 +102,44 @@ const stubSegmentRows = ["Market", "German", "Blue Chip"].flatMap((segment) =>
   })),
 );
 
+/**
+ * Two running auctions: one closing inside the hour and one tomorrow, so the
+ * LIVE grid and the 24-hour ENDING SOON list each have something to show. Times
+ * are relative to the run, because the page filters on "now".
+ */
+const stubLiveAuctions = [
+  {
+    bat_listing_id: 991,
+    url: "https://bringatrailer.com/listing/1975-pontiac-firebird-19/",
+    title: "1975 Pontiac Firebird Trans Am",
+    year: 1975,
+    make: "Pontiac",
+    current_bid: 30750,
+    currency: "USD",
+    no_reserve: true,
+    ends_at: new Date(Date.now() + 45 * 60_000).toISOString(),
+    thumbnail_url: null,
+    country_code: "US",
+    excerpt: null,
+    fetched_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+  },
+  {
+    bat_listing_id: 992,
+    url: "https://bringatrailer.com/listing/1991-mercedes-benz-560sec-97/",
+    title: "1991 Mercedes-Benz 560SEC",
+    year: 1991,
+    make: "Mercedes-Benz",
+    current_bid: 26000,
+    currency: "USD",
+    no_reserve: false,
+    ends_at: new Date(Date.now() + 40 * 3_600_000).toISOString(),
+    thumbnail_url: null,
+    country_code: "US",
+    excerpt: null,
+    fetched_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+  },
+];
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -132,6 +170,7 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
   await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
   await page.route("**/rest/v1/collector_index_segments**", fulfill(stubSegmentRows));
+  await page.route("**/rest/v1/live_auctions**", fulfill(stubLiveAuctions));
   // The per-user tables are not migrated yet: answer like PostgREST does for a
   // missing table, so preferences, watchlists and the garage use localStorage.
   const missingTable = (route: Route) =>
@@ -657,6 +696,28 @@ test.describe("signed in", () => {
     // "$85,000" also appears in the summary stats (avg price of the single
     // stub row), so target the table cell specifically.
     await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("auctions page shows auctions running now, and what closes today (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/auctions");
+    // Both running auctions are live; only the 45-minute one closes within 24 hours.
+    await expect(page.getByText("2 Live Now")).toBeVisible();
+    await expect(page.getByText("1 Ending Today")).toBeVisible();
+
+    const firebird = page.getByRole("link", { name: /Pontiac Firebird/ });
+    await expect(firebird).toBeVisible();
+    // A card goes to BaT: the bid and the bidding live there, not here.
+    await expect(firebird).toHaveAttribute("href", /bringatrailer\.com\/listing\//);
+    await expect(page.getByText("$30,750")).toBeVisible();
+    // The sync time is quoted so an hour-old bid is not read as live.
+    await expect(page.getByText(/Synced \d{2}:\d{2}/)).toBeVisible();
+
+    await page.getByRole("button", { name: "ENDING SOON" }).click();
+    await expect(page.getByText("1 closing in the next 24 hours")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Pontiac Firebird/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /560SEC/ })).toHaveCount(0);
   });
 
   test("settings shows profile, sign-in methods and two-factor", async ({

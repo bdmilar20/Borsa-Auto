@@ -9,6 +9,7 @@ import {
 } from "@/lib/marketModel";
 import { toCollectorIndex, type CollectorIndex, type CollectorIndexRow } from "@/lib/collectorIndex";
 import { toSegmentIndexes, type SegmentIndex, type SegmentIndexRow } from "@/lib/indexSegments";
+import { toLiveAuctions, type LiveAuctionFeed, type LiveAuctionRow } from "@/lib/liveAuctions";
 
 /**
  * Live market data from Supabase.
@@ -163,6 +164,23 @@ export async function fetchIndexSegments(): Promise<SegmentIndex[]> {
   return toSegmentIndexes((data ?? []) as SegmentIndexRow[]);
 }
 
+/**
+ * Auctions running now. `is_vehicle` filters out the parts, signs and
+ * memorabilia BaT runs alongside the cars; about 1,000 rows come back, which is
+ * one request.
+ */
+export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
+  const { data, error } = await supabase
+    .from("live_auctions")
+    .select(
+      "bat_listing_id, url, title, year, make, current_bid, currency, no_reserve, ends_at, thumbnail_url, country_code, excerpt, fetched_at",
+    )
+    .eq("is_vehicle", true)
+    .order("ends_at");
+  if (error) throw error;
+  return toLiveAuctions((data ?? []) as LiveAuctionRow[]);
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -208,3 +226,17 @@ export const useCollectorIndex = () =>
 
 export const useIndexSegments = () =>
   useQuery({ queryKey: ["index-segments"], queryFn: fetchIndexSegments, staleTime: STALE_MS });
+
+/**
+ * The sync runs hourly, so refetching sooner gains nothing — but a tab left open
+ * all afternoon should not show this morning's auctions, hence the refetch
+ * interval and the refetch on focus. The countdowns tick client-side.
+ */
+export const useLiveAuctions = () =>
+  useQuery({
+    queryKey: ["live-auctions"],
+    queryFn: fetchLiveAuctions,
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
+    refetchOnWindowFocus: true,
+  });

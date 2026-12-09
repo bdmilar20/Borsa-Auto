@@ -1,16 +1,25 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import AppLayout from "@/components/layout/AppLayout";
-import SectionLabel from "@/components/shared/SectionLabel";
 import LiveBadge from "@/components/shared/LiveBadge";
-import { auctions, Auction } from "@/data/mockData";
+import PanelMessage from "@/components/shared/PanelMessage";
 import { supabase } from "@/integrations/supabase/client";
-import { Heart, Car, Clock } from "lucide-react";
+import { useLiveAuctions } from "@/lib/auctionsQueries";
+import {
+  URGENT_MS,
+  endingWithin,
+  formatBid,
+  hasEnded,
+  syncedLabel,
+  thumbnailAt,
+  timeLeft,
+  type LiveAuction,
+  type LiveAuctionFeed,
+} from "@/lib/liveAuctions";
+import { Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChartTooltipProps } from "@/lib/chartTooltip";
+import { cn } from "@/lib/utils";
 
 type TabFilter = "live" | "ending-soon" | "results";
 
@@ -28,55 +37,205 @@ interface AuctionResult {
   condition_notes: string | null;
 }
 
-const BidTooltip = ({ active, payload, label }: ChartTooltipProps) => {
-  if (!active || !payload?.length) return null;
+/**
+ * A running auction. The whole card is a link to BaT: the bid, the bidder count
+ * and the comments live there and change by the second, and we hold an hourly
+ * snapshot — sending the reader to the source beats rendering a stale copy of it.
+ */
+const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
+  const left = auction.endsAt - now;
+  const urgent = left <= URGENT_MS;
   return (
-    // Surface from `--popover` rather than a hardcoded #1A1A1E, which was a
-    // blue-tinted grey retired with the old palette.
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-lg shadow-black/40">
-      <p className="tabular-nums text-foreground">${payload[0].value?.toLocaleString()}</p>
-      <p className="text-muted-foreground">{label}</p>
+    <a
+      href={auction.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex flex-col border border-border bg-background transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-surface">
+        {auction.thumbnailUrl && (
+          <img
+            src={thumbnailAt(auction.thumbnailUrl, 480)}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        )}
+        <div className="absolute right-2 top-2">
+          <LiveBadge fast={urgent} />
+        </div>
+        {auction.noReserve && (
+          <span className="absolute bottom-2 left-2 border border-border bg-background/90 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
+            No reserve
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-3">
+        <p className="line-clamp-2 text-[13px] leading-snug text-foreground">{auction.title}</p>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <span className="font-mono text-[17px] font-medium tabular-nums text-foreground">
+            {formatBid(auction.currentBid, auction.currency)}
+          </span>
+          <span
+            className={cn(
+              "font-mono text-[12px] tabular-nums",
+              urgent ? "text-highlight" : "text-muted-foreground",
+            )}
+          >
+            {timeLeft(auction.endsAt, now)}
+          </span>
+        </div>
+      </div>
+    </a>
+  );
+};
+
+/** Shared empty and error states, so both tabs say the same thing. */
+const FeedState = ({ isLoading, isError }: { isLoading: boolean; isError: boolean }) =>
+  isLoading ? (
+    <PanelMessage busy>Loading auctions running now…</PanelMessage>
+  ) : isError ? (
+    <PanelMessage>Live auctions are unavailable right now.</PanelMessage>
+  ) : (
+    <PanelMessage>No auctions are running. The next sync is within the hour.</PanelMessage>
+  );
+
+const LiveGrid = ({
+  feed,
+  now,
+  isLoading,
+  isError,
+}: {
+  feed: LiveAuctionFeed | undefined;
+  now: number;
+  isLoading: boolean;
+  isError: boolean;
+}) => {
+  const running = (feed?.auctions ?? []).filter((a) => !hasEnded(a, now));
+  if (running.length === 0) return <FeedState isLoading={isLoading} isError={isError} />;
+  return (
+    <div>
+      <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+        {running.length.toLocaleString("en-US")} running on Bring a Trailer
+        {feed?.fetchedAt != null && ` · ${syncedLabel(feed.fetchedAt)}`}
+      </p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2200px]:grid-cols-5">
+        {running.slice(0, 120).map((a) => (
+          <LiveCard key={a.id} auction={a} now={now} />
+        ))}
+      </div>
+      {running.length > 120 && (
+        <p className="mt-4 font-mono text-[11px] text-muted-foreground">
+          Showing the 120 closing soonest.{" "}
+          <a
+            href="https://bringatrailer.com/auctions/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            All {running.length.toLocaleString("en-US")} on BaT
+          </a>
+        </p>
+      )}
     </div>
   );
 };
 
-// Parse timeLeft string to hours for progress/urgency calculations
-function parseTimeLeftHours(timeLeft: string): number {
-  let hours = 0;
-  const dMatch = timeLeft.match(/(\d+)d/);
-  const hMatch = timeLeft.match(/(\d+)h/);
-  const mMatch = timeLeft.match(/(\d+)m/);
-  if (dMatch) hours += parseInt(dMatch[1]) * 24;
-  if (hMatch) hours += parseInt(hMatch[1]);
-  if (mMatch) hours += parseInt(mMatch[1]) / 60;
-  return hours;
-}
+const EndingSoonList = ({
+  feed,
+  now,
+  isLoading,
+  isError,
+}: {
+  feed: LiveAuctionFeed | undefined;
+  now: number;
+  isLoading: boolean;
+  isError: boolean;
+}) => {
+  const soon = endingWithin(feed?.auctions ?? [], 24, now);
+  if (soon.length === 0) return <FeedState isLoading={isLoading} isError={isError} />;
+  return (
+    <div>
+      <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+        {soon.length} closing in the next 24 hours
+        {feed?.fetchedAt != null && ` · ${syncedLabel(feed.fetchedAt)}`}
+      </p>
+      <div className="border border-border">
+        {soon.map((a) => {
+          const urgent = a.endsAt - now <= URGENT_MS;
+          return (
+            <a
+              key={a.id}
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "flex items-center gap-4 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+                urgent && "shadow-[inset_2px_0_0_hsl(var(--highlight))]",
+              )}
+            >
+              <div className="h-12 w-16 shrink-0 overflow-hidden bg-surface">
+                {a.thumbnailUrl && (
+                  <img
+                    src={thumbnailAt(a.thumbnailUrl, 160)}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] text-foreground">{a.title}</p>
+                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  {a.make ?? "—"}
+                  {a.noReserve && " · No reserve"}
+                  {a.countryCode && a.countryCode !== "US" && ` · ${a.countryCode}`}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono text-[16px] font-medium tabular-nums text-foreground">
+                {formatBid(a.currentBid, a.currency)}
+              </span>
+              <span
+                className={cn(
+                  "w-[76px] shrink-0 text-right font-mono text-[13px] tabular-nums",
+                  urgent ? "text-highlight" : "text-muted-foreground",
+                )}
+              >
+                {timeLeft(a.endsAt, now)}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
-// Estimate total auction duration as 7 days for progress bar
-function auctionProgress(timeLeft: string): number {
-  const hoursLeft = parseTimeLeftHours(timeLeft);
-  const totalHours = 7 * 24; // 7-day auction
-  return Math.min(100, Math.max(0, ((totalHours - hoursLeft) / totalHours) * 100));
+/**
+ * A clock for the countdowns. One interval for the page rather than one per
+ * card, and a second is the shortest unit any countdown shows.
+ */
+function useNow(intervalMs = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
 }
 
 const LiveAuctions = () => {
   const [tab, setTab] = useState<TabFilter>("live");
-  const [watched, setWatched] = useState<Set<string>>(new Set());
-  const [selectedAuction, setSelectedAuction] = useState<Auction | null>(null);
   const [selectedSold, setSelectedSold] = useState<AuctionResult | null>(null);
+  const now = useNow();
+  const { data: live, isLoading: liveLoading, isError: liveError } = useLiveAuctions();
 
   // Results tab filters
   const [resultsMake, setResultsMake] = useState("all");
   const [resultsDateRange, setResultsDateRange] = useState("90");
 
-  const liveAuctions = auctions.filter(a => a.status === "live");
-  const endingSoonAuctions = auctions.filter(a => a.status === "ending-soon")
-    .sort((a, b) => parseTimeLeftHours(a.timeLeft) - parseTimeLeftHours(b.timeLeft));
-
-  const liveCount = liveAuctions.length;
-  const endingTodayCount = auctions.filter(a =>
-    (a.status === "live" || a.status === "ending-soon") && parseTimeLeftHours(a.timeLeft) < 24
-  ).length;
+  const liveCount = (live?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
+  const endingTodayCount = endingWithin(live?.auctions ?? [], 24, now).length;
 
   const { data: auctionResults = [], isLoading: resultsLoading } = useQuery({
     queryKey: ["auction-results", resultsMake, resultsDateRange],
@@ -115,13 +274,6 @@ const LiveAuctions = () => {
     );
     return { total, avgSale, abovePct: 0 };
   }, [auctionResults]);
-
-  const toggleWatch = (id: string) => {
-    const next = new Set(watched);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setWatched(next);
-  };
 
   const tabs: { label: string; value: TabFilter }[] = [
     { label: "LIVE", value: "live" },
@@ -170,97 +322,12 @@ const LiveAuctions = () => {
 
       {/* ===== LIVE TAB ===== */}
       {tab === "live" && (
-        <div>
-          <p className="text-xs text-muted-foreground mb-4 uppercase tracking-[0.06em]">
-            Live · {liveCount} active auctions
-          </p>
-          <div className="grid grid-cols-3 gap-4">
-            {liveAuctions.map((a) => {
-              const hoursLeft = parseTimeLeftHours(a.timeLeft);
-              const progress = auctionProgress(a.timeLeft);
-              return (
-                <div
-                  key={a.id}
-                  onClick={() => setSelectedAuction(a)}
-                  className="rounded-xl border border-border bg-card overflow-hidden transition-colors hover:border-border-hover cursor-pointer"
-                >
-                  <div className="relative h-[180px] flex items-center justify-center bg-surface">
-                    <Car className="h-12 w-12 text-muted-foreground/20" />
-                    <button
-                      onClick={(e) => { e.stopPropagation(); toggleWatch(a.id); }}
-                      className="absolute top-3 left-3"
-                    >
-                      <Heart className={`h-5 w-5 ${watched.has(a.id) ? 'fill-highlight text-highlight' : 'text-muted-foreground/50'}`} />
-                    </button>
-                    <div className="absolute top-3 right-3">
-                      <LiveBadge fast={hoursLeft < 12} />
-                    </div>
-                    {a.noReserve && (
-                      <span className="absolute bottom-3 left-3 rounded-full border border-up/30 bg-up/10 px-2 py-0.5 text-[10px] font-medium text-up">No Reserve</span>
-                    )}
-                    {a.reserveNotMet && (
-                      <span className="absolute bottom-3 left-3 rounded-full border border-down/30 bg-down/10 px-2 py-0.5 text-[10px] font-medium text-down">Reserve Not Met</span>
-                    )}
-                  </div>
-                  <div className="p-5">
-                    <p className="text-[15px] text-foreground mb-1">{a.year} {a.carName}</p>
-                    <p className="text-[22px] font-semibold text-foreground tabular-nums mb-1">
-                      ${a.currentBid.toLocaleString()}
-                    </p>
-                    <p className="text-[13px] text-highlight mb-1">{a.timeLeft}</p>
-                    <p className="text-xs text-muted-foreground mb-3">{a.bidCount} bids</p>
-                    <Progress value={progress} className="h-1 bg-border" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <LiveGrid feed={live} now={now} isLoading={liveLoading} isError={liveError} />
       )}
 
       {/* ===== ENDING SOON TAB ===== */}
       {tab === "ending-soon" && (
-        <div>
-          <p className="text-xs text-muted-foreground mb-4 uppercase tracking-[0.06em]">
-            Ending Soon · {endingSoonAuctions.length} auctions closing
-          </p>
-          <div className="rounded-xl border border-border overflow-hidden">
-            {endingSoonAuctions.map((a) => {
-              const hoursLeft = parseTimeLeftHours(a.timeLeft);
-              const isUrgent = hoursLeft < 6;
-              return (
-                <div
-                  key={a.id}
-                  onClick={() => setSelectedAuction(a)}
-                  className={`flex items-center justify-between px-5 py-4 border-b border-border hover:bg-surface-hover transition-colors cursor-pointer ${isUrgent ? 'border-l-2 border-l-down' : ''}`}
-                >
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="h-10 w-10 rounded-lg bg-surface flex items-center justify-center shrink-0">
-                      <Car className="h-5 w-5 text-muted-foreground/30" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[15px] text-foreground font-medium truncate">{a.year} {a.carName}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground">{a.bidCount} bids</span>
-                        {a.noReserve && (
-                          <span className="rounded-full border border-up/30 bg-up/10 px-1.5 py-0.5 text-[10px] font-medium text-up">NR</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right flex items-center gap-8">
-                    <p className="text-[20px] font-semibold text-foreground tabular-nums">
-                      ${a.currentBid.toLocaleString()}
-                    </p>
-                    <p className={`text-[16px] font-semibold tabular-nums min-w-[100px] text-right ${isUrgent ? 'text-down' : 'text-highlight'}`}>
-                      {a.timeLeft}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <EndingSoonList feed={live} now={now} isLoading={liveLoading} isError={liveError} />
       )}
 
       {/* ===== RESULTS TAB ===== */}
@@ -353,66 +420,6 @@ const LiveAuctions = () => {
           </div>
         </div>
       )}
-
-      {/* Auction Detail Modal */}
-      <Dialog open={!!selectedAuction} onOpenChange={() => setSelectedAuction(null)}>
-        <DialogContent className="bg-card border-border sm:max-w-[560px] sm:rounded-2xl">
-          {selectedAuction && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-semibold text-foreground">
-                  {selectedAuction.year} {selectedAuction.carName}
-                </DialogTitle>
-              </DialogHeader>
-              <div className="mt-4">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Current Bid</p>
-                    <p className="text-3xl font-semibold text-foreground tabular-nums">${selectedAuction.currentBid.toLocaleString()}</p>
-                  </div>
-                  <div className="text-right">
-                    {selectedAuction.status !== "sold" && (
-                      <p className="text-highlight text-sm">{selectedAuction.timeLeft} remaining</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">{selectedAuction.bidCount} bids</p>
-                    {selectedAuction.estimate && (
-                      <p className="text-xs text-muted-foreground">Est. ${selectedAuction.estimate.toLocaleString()}</p>
-                    )}
-                  </div>
-                </div>
-                {selectedAuction.bidHistory && selectedAuction.bidHistory.length > 0 && (
-                  <div>
-                    <SectionLabel className="mb-2">BID HISTORY</SectionLabel>
-                    <div className="h-[200px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={selectedAuction.bidHistory}>
-                          <defs>
-                            <linearGradient id="bidGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="hsl(var(--up))" stopOpacity={0.12} />
-                              <stop offset="100%" stopColor="hsl(var(--up))" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <XAxis dataKey="time" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-                          <YAxis hide />
-                          <Tooltip content={<BidTooltip />} />
-                          <Area
-                            type="stepAfter"
-                            dataKey="amount"
-                            stroke="hsl(var(--up))"
-                            strokeWidth={2}
-                            fill="url(#bidGrad)"
-                            dot={{ r: 3, fill: 'hsl(var(--up))', stroke: 'none' }}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Sold Result Detail Modal */}
       <Dialog open={!!selectedSold} onOpenChange={() => setSelectedSold(null)}>

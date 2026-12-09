@@ -10,6 +10,46 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Live auctions are real
+
+- **The LIVE and ENDING SOON tabs run on real data.** `https://bringatrailer.com/auctions/`
+  server-renders every running listing into `var auctionsCurrentInitialData` — ~1,150 of them in
+  one request, no key, no rate limit hit. `scripts/ingest/live.ts` full-syncs it into the new
+  `live_auctions` table in ~3 seconds: upsert everything, then delete rows older than this run's
+  `fetched_at` (those auctions ended). Hourly via `.github/workflows/live-auctions.yml`.
+- **Why hourly, not every 30 minutes:** this repo is private, so Actions bills a minimum of a
+  minute per run against 2,000 free minutes a month. Hourly ≈ 720; half-hourly ≈ 1,440, which
+  leaves nothing for the daily ingest and CI. The UI quotes `fetched_at` ("Synced 02:00 PM") so
+  an hour-old bid is labelled rather than passed off as live.
+- The `listings-filter` POST route (what `daily.ts` uses) serves **completed** auctions only and
+  is not an alternative. Its `sort` has a short allowlist ("td" works, "te"/"ending" 400) and
+  `per_page` must be large — 3 returns HTTP 400, 60 works.
+- **BaT runs non-car lots in the same feed**: signs, Recaro seats, luggage, a pinball machine, a
+  horse-drawn Portland cutter, BBS wheels. Two guards, because `is_vehicle_lot` alone missed the
+  cutter and the pinball machine: the ingest requires a `year` (BaT sets it on vehicles only —
+  1,068 cars vs 68 lots on a full page, no misses), and `live_auctions.is_vehicle` is a generated
+  column calling `is_vehicle_lot(title, null)` for the ones that do carry a year ("1968 Chevrolet
+  Camaro Z/28 302 Engine"). The frontend reads `is_vehicle=true` only.
+- `keyword_pages` in the payload is **numeric page IDs, not slugs**, so a live listing cannot be
+  joined to `bat_model_slug` from it. `make` is derived from the listing URL slug against the
+  makes in `model_price_stats`, longest slug first (Land Rover beats Land); 1,014 of 1,068
+  matched. Linking a live auction to its model page is still open.
+- `fetchKnownMakes` reads `model_price_stats`, not `auctions`: PostgREST caps a response at
+  `max-rows`, so `select=make` from a 255k-row table returns 1,000 unordered rows — in practice
+  three makes. That bug made 1,154 of 1,157 listings "unmatched" before it was found.
+- `decodeEntities` in `scripts/ingest/bat.ts` gained `&#215;` (×) and `&#8243;` (″). BaT writes
+  "4&#215;4" in titles, which rendered raw on the page.
+- Live cards link out to BaT rather than opening a modal: bid count, bid history and comments are
+  not in this feed, and the old modal was mock-only. The mock `Auction` type, the bid-history
+  chart and the watch-heart are gone from `src/pages/LiveAuctions.tsx`.
+- `thumbnailAt(url, width)` appends BaT's CDN `?w=` — the ingest stores the bare URL. Originals
+  are ~250 KB 2,000px JPEGs; a grid of 120 was 30 MB of pictures drawn at 300px.
+- Migration note: `20261209160000_live_auctions.sql` is the full definition, but production got
+  it as two applied migrations (`live_auctions`, then `live_auctions_is_vehicle`) because the
+  generated column was added after the first apply. End state matches the file.
+- Playwright reuses a dev server already on :8080. A local server started with
+  `VITE_DEV_AUTH_BYPASS=1` makes three auth tests fail; stop it before trusting a run.
+
 ## 2026-12-09 — Index family (8 segments), monthly-safe ranges, screener sort, drag layout
 
 - **One index method, in Postgres, for every segment.** New migration
