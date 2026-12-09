@@ -64,7 +64,10 @@ const SiteFooter = () => (
         <p>
           &copy; {FOUNDED_YEAR} {LEGAL_ENTITY}. All rights reserved.
         </p>
-        <p>Auction data is aggregated from public sources ({DATA_SOURCE_NAME}) and provided for information only. Not investment advice.</p>
+        <div className="space-y-1 md:text-right">
+          <p>Data: {DATA_SOURCE_NAME} sold results, refreshed hourly.</p>
+          <p>Borsa Auto is market data, not an appraisal or investment advice.</p>
+        </div>
       </div>
     </div>
 

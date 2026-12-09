@@ -19,7 +19,6 @@ const navItems = [
   { label: "Dashboard", path: "/dashboard" },
   { label: "My Garage", path: "/garage" },
   { label: "Live Auctions", path: "/auctions" },
-  { label: "Methodology", path: "/methodology" },
 ];
 
 const TopNav = () => {
