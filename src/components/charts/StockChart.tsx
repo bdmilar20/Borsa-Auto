@@ -8,6 +8,7 @@ import { seriesStyle } from "@/lib/seriesPalette";
 import {
   ALL_MONTHS,
   CHART_RANGES,
+  SPARSE_POINTS,
   RangeKey,
   changeBetween,
   changeOver,
@@ -696,6 +697,7 @@ const StockChart = (props: StockChartProps) => {
               baseline={isMulti ? (percent ? 0 : null) : (view.rows[0].vis[0]?.v ?? null)}
               selection={measureBand}
               onPlot={onPlot}
+              showDots={view.times.length <= SPARSE_POINTS}
             />
           </div>
 

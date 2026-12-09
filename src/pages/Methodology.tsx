@@ -268,6 +268,13 @@ const Methodology = () => {
                 that ended with the reserve not met are excluded: their final figure is a bid the
                 seller refused, not a price.
               </Para>
+              <Para>
+                Two kinds of lot are filtered out before anything is priced. BaT files parts,
+                literature, memorabilia and bare trailers under the model page they relate to, and
+                on a thinly traded model one of those can become the month&rsquo;s median. It also
+                sells motorcycles, boats and ATVs, which are not collector cars. Both are excluded,
+                so the index prices cars and nothing else.
+              </Para>
             </Section>
 
             <Section id="construction" title="Construction">

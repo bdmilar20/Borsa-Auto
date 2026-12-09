@@ -11,6 +11,33 @@ Deep reference — DB schema, data pipeline, service IDs, roadmap, key decisions
 lives in `docs/PROJECT.md`. Read it before touching the pipeline, database, or deployment.
 Recent history lives in `MEMORY.md` — read the top few entries before starting work.
 
+## How we work — required
+
+Braeden is the only person on this project and is usually hands-off. The loop is:
+
+1. **He names a problem**, not a solution: something he doesn't like on the live site, or
+   something he wants to explore changing. Expect it to be imprecise ("the movers panel feels
+   dead", "the hero is too loud"). Don't ask him to specify it for you.
+2. **Research how it is actually done.** Before building, look at how the products in this
+   space solve it — Bloomberg Terminal, Koyfin, TradingView, Hagerty Valuation Tools,
+   Classic.com, BaT itself — and at practitioner sources over generic listicles. The standard
+   comes first; invention second. `docs/plans/ui-overhaul.md` holds the reference table from
+   the last pass — extend it rather than starting over.
+3. **Then either solve it or answer it.** If it's a change, come back with the finished thing:
+   implemented, typechecked, linted, smoke-tested, committed on a branch, PR open. If it's a
+   question or a judgment call, answer it in two paragraphs and offer the change — don't edit
+   files when he asked a question.
+
+Within that loop, do the whole job yourself. That includes console and dashboard work
+(Supabase, Vercel, GCP, GitHub) through the browser tools. Hand him only what genuinely needs
+him: logins, 2FA, pasting a secret, and a spending decision.
+
+Costs are his: this project stays free or near-free. Prefer a one-time spend to a
+subscription, and check whether a cost is self-inflicted before proposing a paid fix.
+
+Flag blockers the moment they appear, with the exact fix, rather than working around them
+quietly.
+
 ## Change log — required
 
 **Append a dated entry to `MEMORY.md` whenever you change code.**
@@ -87,6 +114,11 @@ Use **npm**; `package-lock.json` is the only lockfile.
 
 ## Git
 
-- Never push to `main`: it auto-deploys both Vercel projects. Work on a branch and open a PR.
+- Never commit or push directly to `main`: it auto-deploys both Vercel projects. Work on a
+  branch and open a PR.
+- **Merge your own PR once it does what was asked and CI is green.** Braeden is hands-off and
+  has said twice not to come back asking "should I merge this?" — merging is the deploy, and
+  that is intended. Do ask before anything he did not ask for: spending money, destructive
+  database work, or a change in direction.
 - Commit subjects are imperative and under ~60 characters; the body, if any, says why in a few
   lines. PR descriptions are short: what changed, why, how it was verified. No filler.

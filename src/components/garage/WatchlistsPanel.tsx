@@ -100,7 +100,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <RangeChips value={range} onChange={setRange} options={["1M", "3M", "6M", "YTD", "1Y", "5Y"]} label="Change window for watchlists" />
+        <RangeChips value={range} onChange={setRange} options={["3M", "6M", "YTD", "1Y", "5Y"]} label="Change window for watchlists" />
         {creating ? (
           <form onSubmit={create} className="flex items-center gap-2">
             <input

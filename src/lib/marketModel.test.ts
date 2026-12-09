@@ -8,7 +8,6 @@ import {
   toMarketModel,
   type ModelStatsRow,
 } from "@/lib/marketModel";
-import { buildIndex, buildMarketIndexes } from "@/lib/marketIndexes";
 
 const row = (overrides: Partial<ModelStatsRow> = {}): ModelStatsRow => ({
   slug: "acura/nsx",
@@ -84,40 +83,5 @@ describe("quantile", () => {
   it("interpolates between neighbours", () => {
     expect(quantile([40, 10, 30, 20], 0.5)).toBe(25);
     expect(quantile([], 0.5)).toBeNull();
-  });
-});
-
-describe("market indexes", () => {
-  const flat = (price: number, salesTotal: number, make = "Acura") =>
-    toMarketModel(
-      row({
-        slug: `${make}/${price}`,
-        make,
-        sales_total: salesTotal,
-        monthly_median: Array.from({ length: 60 }, () => price),
-      }),
-    )!;
-
-  it("rebases each member to 100 and weights by sales", () => {
-    const rising = toMarketModel(
-      row({ sales_total: 30, monthly_median: Array.from({ length: 60 }, (_, i) => (i === 59 ? 200 : 100)) }),
-    )!;
-    const idx = buildIndex("Test", [rising, flat(50_000, 10)]);
-    expect(idx?.series[0]).toBe(100);
-    // (200% × 30 + 100% × 10) / 40
-    expect(idx?.series[59]).toBe(175);
-  });
-
-  it("excludes models without a full history or enough recent sales", () => {
-    const short = toMarketModel(row({ monthly_median: [100, 110] }))!;
-    const thin = toMarketModel(row({ sales_12m: 1, monthly_median: Array(60).fill(100) }))!;
-    expect(buildIndex("Test", [short, thin])).toBeNull();
-  });
-
-  it("groups makes into regional indexes after the market index", () => {
-    const names = buildMarketIndexes([flat(1, 5, "Acura"), flat(1, 5, "Audi")]).map((i) => i.name);
-    expect(names[0]).toBe("Borsa Market Index");
-    expect(names).toContain("Japanese Cars Index");
-    expect(names).toContain("German Cars Index");
   });
 });

@@ -8,6 +8,7 @@ import {
   type ModelStatsRow,
 } from "@/lib/marketModel";
 import { toCollectorIndex, type CollectorIndex, type CollectorIndexRow } from "@/lib/collectorIndex";
+import { toSegmentIndexes, type SegmentIndex, type SegmentIndexRow } from "@/lib/indexSegments";
 
 /**
  * Live market data from Supabase.
@@ -148,6 +149,20 @@ export async function fetchCollectorIndex(): Promise<CollectorIndex | null> {
   return toCollectorIndex((data ?? []) as CollectorIndexRow[]);
 }
 
+/**
+ * The index family: every segment's full monthly history. Nine segments over
+ * about seven years is well under a thousand rows, so it comes in one request
+ * and the panel can switch segments without refetching.
+ */
+export async function fetchIndexSegments(): Promise<SegmentIndex[]> {
+  const { data, error } = await supabase
+    .from("collector_index_segments")
+    .select("segment, month_start, level, constituents, window_sales, published, provisional")
+    .order("month_start");
+  if (error) throw error;
+  return toSegmentIndexes((data ?? []) as SegmentIndexRow[]);
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -190,3 +205,6 @@ export const useMarketSnapshot = () =>
 
 export const useCollectorIndex = () =>
   useQuery({ queryKey: ["collector-index"], queryFn: fetchCollectorIndex, staleTime: STALE_MS });
+
+export const useIndexSegments = () =>
+  useQuery({ queryKey: ["index-segments"], queryFn: fetchIndexSegments, staleTime: STALE_MS });
