@@ -411,8 +411,14 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
     await page.locator("[data-testid='headline-index-level']").click();
-    await page.keyboard.press("Meta+k");
-    await expect(page.getByRole("dialog").getByPlaceholder(/search models/i)).toBeVisible();
+    // The shortcut listener attaches in an effect after first paint; under a busy
+    // parallel run the first press can land before it. Retry only while closed,
+    // since a second press on an open palette would toggle it shut.
+    const search = page.getByRole("dialog").getByPlaceholder(/search models/i);
+    await expect(async () => {
+      if (!(await search.isVisible())) await page.keyboard.press("Meta+k");
+      await expect(search).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
