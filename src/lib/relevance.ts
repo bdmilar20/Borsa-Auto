@@ -1,5 +1,5 @@
 import type { MarketModel } from "@/lib/marketModel";
-import { MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
+import { MIN_ENDPOINT_SALES, MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
 import { changeOver } from "@/lib/marketMetrics";
 import { decadesSpanned, isCollectorCar, segmentOf } from "@/lib/carContext";
 
@@ -9,8 +9,8 @@ import { decadesSpanned, isCollectorCar, segmentOf } from "@/lib/carContext";
  * Raw price history is a poor ranking key: the biggest percentage moves belong to
  * the thinnest markets (a model that sold twice, once cheap and once dear, "rose"
  * 3746%), and alphabetical or volume-only sorts bury the cars people actually
- * trade under obscure makes. These helpers rank by liquidity and recency, boost
- * what the user told us they follow, and keep statistical noise out of movers.
+ * trade under obscure makes. These helpers rank by dollar liquidity and recency,
+ * boost what the user told us they follow, and keep statistical noise out of movers.
  */
 
 /** What onboarding learned: makes by name, eras as decade buckets (`1980s`). */
@@ -51,6 +51,8 @@ const RECENCY_FLOOR = 0.2;
 const RECENCY_HALF_LIFE_DAYS = 120;
 const MAKE_BOOST = 1.5;
 const ERA_BOOST = 1.25;
+/** Dollar volume is scaled to units of this before the log, so boosts stay meaningful. */
+const DOLLAR_UNIT = 100_000;
 /** Work trucks that survive the filter (a 1970s F-Series) rank behind collector segments. */
 const TRUCK_PENALTY = 0.5;
 
@@ -78,17 +80,20 @@ function recency(lastSaleDate: string | null, now: number): number {
 }
 
 /**
- * `log(1 + sales_12m)` weighted by how recently the model last sold, boosted for
- * makes and eras the user follows. Log damps volume so a Mustang's 400 sales do
- * not drown a 911's 150; it only breaks ties between obscure and mainstream.
+ * Dollar volume over the last 12 months (`sales_12m` x current median price), on
+ * a log scale, weighted by how recently the model last sold and boosted for makes
+ * and eras the user follows. Dollar volume is how markets measure liquidity:
+ * counting lots alone ranked a $12k Volvo 240 (37 sales) above a $675k Ford GT
+ * (43 sales, $29M a year), which is backwards for a collector-car market. The log
+ * damps it so a busy mainstream model still ranks; it does not drown the rest.
  */
 export function liquidityScore(
   model: MarketModel,
   interests?: Interests,
   now: number = Date.now(),
 ): number {
-  let score =
-    Math.log1p(model.auctionVolume) * recency(model.lastSaleDate, now);
+  const dollarVolume = model.auctionVolume * Math.max(0, model.avgPrice || 0);
+  let score = Math.log1p(dollarVolume / DOLLAR_UNIT) * recency(model.lastSaleDate, now);
   const segment = segmentOf(model);
   if (segment === "Truck" || segment === "SUV & 4x4") score *= TRUCK_PENALTY;
   if (hasInterests(interests)) {
@@ -154,15 +159,22 @@ export function sanityCapPercent(months: number): number {
  * Whether a model may appear in gainers/losers over `months`.
  *
  * Motorcycles and work trucks are not collector cars ("Honda CR & CRF +258%"), so
- * they are out first. Then four guards, each aimed at a real defect from the baseline dashboard:
- *  1. Volume: fewer than `MIN_SALES_FOR_RANKING` sales in 12 months (24) is too thin; a
- *     rolling median of two sales is just those two sales ("Yugo GV +3746%").
- *  2. Real baseline: the window's starting price must come from an actual month of
- *     sales, not a gap carried forward. A stale carried price compared with today
- *     measures how long the model went unsold, not what the market did.
- *  3. Sanity band: beyond `sanityCapPercent` (or below `sanityFloorPercent`) the figure is almost always a slug that
- *     merges unlike cars (a "GT" slug mixing eras, "Ford GT +2898%") unless volume
- *     is deep enough to trust it.
+ * they are out first. Then the guards, each aimed at a real defect:
+ *  1. Volume: fewer than `MIN_SALES_FOR_RANKING` sales in 12 months (12) is a model
+ *     that sells a few times a year; its "move" is which few cars came up.
+ *  2. Real endpoints: the window's first and last prices must come from actual
+ *     months of sales, not a gap carried forward. A stale carried price compared
+ *     with today measures how long the model went unsold, not what the market did.
+ *  3. Sample size: each endpoint's rolling median must rest on `MIN_ENDPOINT_SALES`
+ *     (5) sales. This is the guard that matters. "Ford GT +2686%" was one $43k car
+ *     trailer that BaT filed under the Ford GT, alone in its window, so that month's
+ *     "median" was the trailer; "Yugo GV +3746%" was two sales. A flat volume floor
+ *     of 24 caught those only by also hiding every rarely traded blue chip.
+ *     (Non-vehicle lots are now also kept out of the data: `is_vehicle_lot` in
+ *     `supabase/migrations/20261209140000_model_price_stats_vehicle_lots.sql`.)
+ *  4. Sanity band: beyond `sanityCapPercent` (or below `sanityFloorPercent`) a thin
+ *     market's figure is almost always a slug that merges unlike cars, unless
+ *     volume is deep enough to trust it.
  */
 export function isMoverEligible(
   model: MarketModel,
@@ -180,6 +192,13 @@ export function isMoverEligible(
   // The same holds at the other end: a latest price carried forward from an
   // older sale is not today's market.
   if (model.observed && model.observed[history.length - 1] === false)
+    return false;
+  const sizes = model.sampleSizes;
+  if (
+    sizes &&
+    ((sizes[startIndex] ?? 0) < MIN_ENDPOINT_SALES ||
+      (sizes[history.length - 1] ?? 0) < MIN_ENDPOINT_SALES)
+  )
     return false;
 
   const change = changeOver(history, months);

@@ -10,6 +10,32 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Per-user tables live; Ford GT back; non-vehicle lots out of prices
+
+- Applied to production: `20261209120000_user_preferences.sql` (recorded version matches) and
+  `20261209130000_auctions_snapshot_index.sql` (run alone via execute_sql with `concurrently`, so
+  not in schema_migrations; index valid and used). RLS proven with two fake `auth.uid()`s in a
+  rolled-back transaction: each sees only own rows, cross-user update/delete hit 0 rows, insert or
+  upsert as another user is 42501, anon is 42501. Advisors: nothing new beyond "unused index" on
+  the fresh index.
+- `src/lib/preferences.ts`: the first remote read for a user with no rows copies pre-migration
+  localStorage prefs, watchlists and garage up, then clears the local key, so local-mode users
+  are not re-onboarded. `src/lib/watchlist.ts` records which user the local default list mirrors
+  (`borsa.watchlist.owner.v1`) and never merges one account's list into another's.
+- Ford GT "+2686%" was a $43,000 JIMGLO enclosed trailer BaT filed under the 2nd-gen GT, alone in
+  its rolling window. Same class of junk hid the F40 (8 of 9 "sales" were manuals, wheels, a hood,
+  a sign, kids' rides) and the 300SL (replicas and "Gullwing-Style" SLK/230CE stretched it to
+  1954-2001, past the 25-year umbrella cut). Fix in data: `public.is_vehicle_lot(title, slug)` +
+  rebuilt `model_price_stats` with `monthly_count` (`20261209140000_...vehicle_lots.sql`, applied,
+  version recorded). The view was redefined once more after the first apply (percentile year range
+  dropped: it un-hid the `mercedes-benz/amg` umbrella); the file is the live definition.
+- `src/lib/relevance.ts`: rank by 12-month dollar volume (log), not lot count; movers need 12+
+  sales a year (was 24) and 5+ sales behind each endpoint median (`MIN_ENDPOINT_SALES`, matches the
+  index's 5+ rule; 3 let RS-vs-base GT3 mix shifts through). Real data: Ford GT 1st gen ranks #2 in
+  default lists, 2nd gen #6; GT 1st gen is +39% 1Y (eligible), +71% 5Y (#4 gainer). 300SL, F40,
+  Carrera GT, P1 are listable; too thin for movers by design.
+- `collector_car_index` does not use `is_vehicle_lot` yet.
+
 ## 2026-12-09 — UI overhaul, wave 3 (PR #3)
 
 - Default lists exclude motorcycles and work trucks and drop umbrella slugs (`src/lib/relevance.ts`);

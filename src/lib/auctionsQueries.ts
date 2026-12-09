@@ -20,7 +20,7 @@ import { toCollectorIndex, type CollectorIndex, type CollectorIndexRow } from "@
  */
 
 const STATS_COLUMNS =
-  "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median";
+  "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median, monthly_count";
 const SALE_COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
 
 /** PostgREST's default `max-rows`; larger reads are paged. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MarketModel } from "@/lib/marketModel";
+import { changeOver } from "@/lib/marketMetrics";
 import {
   filterToInterests,
   isMoverEligible,
@@ -78,6 +79,7 @@ describe("rankByRelevance", () => {
       make: "Ford",
       model: "Mustang",
       auctionVolume: 60,
+      avgPrice: 50_000,
       yearStart: 1965,
       yearEnd: 1973,
     });
@@ -86,6 +88,7 @@ describe("rankByRelevance", () => {
       make: "Lancia",
       model: "Delta",
       auctionVolume: 30,
+      avgPrice: 50_000,
       yearStart: 1986,
       yearEnd: 1993,
     });
@@ -242,9 +245,9 @@ describe("isMoverEligible", () => {
     expect(isMoverEligible(amg, 12, { includeNonCollector: true })).toBe(true);
   });
 
-  it("requires at least 24 sales in the last year", () => {
-    expect(isMoverEligible(model({ auctionVolume: 23 }), 12)).toBe(false);
-    expect(isMoverEligible(model({ auctionVolume: 24 }), 12)).toBe(true);
+  it("requires at least 12 sales in the last year", () => {
+    expect(isMoverEligible(model({ auctionVolume: 11 }), 12)).toBe(false);
+    expect(isMoverEligible(model({ auctionVolume: 12 }), 12)).toBe(true);
   });
 
   it("scales the cap with the window", () => {
@@ -342,5 +345,99 @@ describe("default suggestions", () => {
       auctionVolume: 150,
     });
     expect(rankByRelevance([f150, e30], undefined, NOW)[0].id).toBe("bmw/e30");
+  });
+});
+
+/*
+ * Real series from model_price_stats (2026-12-09), last 16 months. The Ford GT
+ * vanished from the dashboard after "Ford GT +2686%": BaT had filed a $43,000
+ * enclosed car trailer under the 2nd-generation GT, alone in its rolling window.
+ */
+describe("Ford GT and other blue chips", () => {
+  const months = (n: number) => Array.from({ length: n }, (_, i) => `M${i}`);
+  const gt1History = [
+    486002, 484002, 484500, 486000, 502184, 504369, 508000, 542500, 542500, 540000, 588000, 690000,
+    715000, 696000, 685500, 675000,
+  ];
+  const gt1 = model({
+    id: "ford/gt",
+    make: "Ford",
+    model: "GT 1st Generation",
+    yearStart: 2005,
+    yearEnd: 2006,
+    auctionVolume: 43,
+    totalSales: 269,
+    avgPrice: 675000,
+    priceHistory: gt1History,
+    monthLabels: months(16),
+    observed: gt1History.map(() => true),
+    sampleSizes: [8, 14, 13, 15, 14, 13, 11, 6, 6, 7, 7, 11, 9, 15, 14, 13],
+  });
+
+  it("puts the Ford GT in movers with a believable one-year change", () => {
+    expect(isMoverEligible(gt1, 12)).toBe(true);
+    expect(Math.round(changeOver(gt1.priceHistory, 12))).toBe(39);
+  });
+
+  it("refuses a change whose starting price is one stray lot", () => {
+    // Before is_vehicle_lot: the trailer month, then the GT's real market.
+    const history = [813000, 43000, 43000, 755000, 750000, 726010, 750000, 728510, 755000, 755000, 839500, 958000, 958000, 1198000];
+    const contaminated = model({
+      id: "ford/gt-2nd-generation",
+      make: "Ford",
+      model: "GT 2nd Generation",
+      yearStart: 2017,
+      yearEnd: 2022,
+      auctionVolume: 13,
+      avgPrice: 1198000,
+      priceHistory: history,
+      monthLabels: months(history.length),
+      observed: history.map(() => true),
+      sampleSizes: [1, 1, 1, 1, 2, 3, 2, 1, 1, 0, 2, 3, 5, 7],
+    });
+    expect(Math.round(changeOver(history, 12))).toBe(2686);
+    expect(isMoverEligible(contaminated, 12)).toBe(false);
+  });
+
+  it("refuses endpoints too thin to rule out a change of mix", () => {
+    const sizes = Array(24).fill(8);
+    expect(isMoverEligible(model({ sampleSizes: sizes }), 12)).toBe(true);
+    sizes[23] = 4;
+    expect(isMoverEligible(model({ sampleSizes: sizes }), 12)).toBe(false);
+  });
+
+  it("ranks by dollar volume, so a $675k GT outranks a busier $12k sedan", () => {
+    const volvo = model({
+      id: "volvo/240",
+      make: "Volvo",
+      model: "240",
+      yearStart: 1975,
+      yearEnd: 1993,
+      auctionVolume: 37,
+      avgPrice: 12000,
+    });
+    expect(rankByRelevance([volvo, gt1], undefined, NOW)[0].id).toBe("ford/gt");
+  });
+
+  it("keeps rarely traded blue chips in default lists", () => {
+    const blueChips = [
+      model({ id: "mercedes-benz/300sl", make: "Mercedes-Benz", model: "300SL Gullwing & Roadster", yearStart: 1954, yearEnd: 1962, auctionVolume: 6, avgPrice: 1401000 }),
+      model({ id: "ferrari/f40", make: "Ferrari", model: "F40", yearStart: 1992, yearEnd: 1992, auctionVolume: 0, avgPrice: 2440444 }),
+      model({ id: "porsche/carrera-gt", make: "Porsche", model: "Carrera GT", yearStart: 2004, yearEnd: 2005, auctionVolume: 1, avgPrice: 1500000 }),
+      model({ id: "mclaren/f1", make: "McLaren", model: "F1", yearStart: 1994, yearEnd: 1998, auctionVolume: 0, avgPrice: 20000000 }),
+      gt1,
+    ];
+    expect(rankByRelevance(blueChips, undefined, NOW)).toHaveLength(blueChips.length);
+    expect(filterToInterests(blueChips, { makes: ["Ferrari"], eras: [] }).map((m) => m.id)).toEqual(["ferrari/f40"]);
+  });
+
+  it("still drops a decades-wide umbrella slug", () => {
+    const amg = model({ id: "mercedes-benz/amg", make: "Mercedes-Benz", model: "AMG", yearStart: 1984, yearEnd: 2026 });
+    expect(rankByRelevance([amg], undefined, NOW)).toHaveLength(0);
+  });
+
+  it("keeps thinly traded blue chips out of movers rather than quoting noise", () => {
+    const thin = model({ id: "mercedes-benz/300sl", auctionVolume: 6, sampleSizes: Array(24).fill(3) });
+    expect(isMoverEligible(thin, 12)).toBe(false);
   });
 });
