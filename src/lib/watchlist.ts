@@ -1,4 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useAuth } from "@/lib/useAuth";
+import {
+  DEFAULT_WATCHLIST_NAME,
+  useSaveWatchlist,
+  useWatchlists,
+  type Watchlist,
+} from "@/lib/preferences";
 
 /**
  * The set of car ids the user is tracking.
@@ -8,6 +15,11 @@ import { useSyncExternalStore } from "react";
  * the car page all have to reflect the same list — a per-component `useState`
  * would give each of them a private copy that silently drifts. `useSyncExternal-
  * Store` keeps them in step without threading a provider through the tree.
+ *
+ * This is the "default watchlist" (name "Watchlist", position 0 in
+ * `user_watchlists`). Signed out, or before the migration is applied, it is
+ * localStorage only. Signed in with the table present, `useWatchlist` merges the
+ * remote list in once per user and `toggleWatch` pushes every change back.
  */
 
 const KEY = "borsa.watchlist.v1";
@@ -44,8 +56,13 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+/** Registered by a mounted `useWatchlist` when remote sync is live; null otherwise. */
+let push: ((next: string[]) => void) | null = null;
+
 export function toggleWatch(id: string) {
-  commit(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+  commit(next);
+  push?.(next);
 }
 
 export function isWatched(id: string) {
@@ -54,5 +71,57 @@ export function isWatched(id: string) {
 
 /** Subscribe to the watchlist. Re-renders only when the list actually changes. */
 export function useWatchlist(): string[] {
+  useDefaultWatchlistSync();
   return useSyncExternalStore(subscribe, () => ids, () => ids);
+}
+
+export const findDefaultWatchlist = (lists: Watchlist[]): Watchlist | undefined =>
+  lists.find((w) => w.name === DEFAULT_WATCHLIST_NAME && w.position === 0);
+
+/** Union keeping `remote` order first, then local-only additions. */
+export const mergeIds = (remote: string[], local: string[]): string[] => [
+  ...remote,
+  ...local.filter((x) => !remote.includes(x)),
+];
+
+function useDefaultWatchlistSync() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const { watchlists, source, isSuccess } = useWatchlists();
+  const save = useSaveWatchlist();
+  const saveRef = useRef(save.mutate);
+  saveRef.current = save.mutate;
+  const defaultRef = useRef<Watchlist | undefined>();
+  defaultRef.current = findDefaultWatchlist(watchlists);
+  const hydratedFor = useRef<string | null>(null);
+
+  const live = Boolean(userId) && isSuccess && source === "supabase";
+
+  // Register the push handler while sync is live.
+  useEffect(() => {
+    if (!live) return;
+    const handler = (next: string[]) => {
+      saveRef.current({
+        id: defaultRef.current?.id,
+        name: DEFAULT_WATCHLIST_NAME,
+        modelSlugs: next,
+        position: 0,
+      });
+    };
+    push = handler;
+    return () => {
+      if (push === handler) push = null;
+    };
+  }, [live]);
+
+  // Merge once per user: remote list plus anything saved locally while signed out.
+  useEffect(() => {
+    if (!live || !userId || hydratedFor.current === userId) return;
+    hydratedFor.current = userId;
+    const remote = defaultRef.current?.modelSlugs ?? [];
+    const merged = mergeIds(remote, ids);
+    const same = merged.length === ids.length && merged.every((x, i) => x === ids[i]);
+    if (!same) commit(merged);
+    if (merged.length !== remote.length) push?.(merged);
+  }, [live, userId]);
 }

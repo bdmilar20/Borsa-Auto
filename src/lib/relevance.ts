@@ -1,0 +1,118 @@
+import type { MarketModel } from "@/lib/marketModel";
+import { MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
+import { changeOver } from "@/lib/marketMetrics";
+import { decadesSpanned } from "@/lib/carContext";
+
+/**
+ * What a default list should show first.
+ *
+ * Raw price history is a poor ranking key: the biggest percentage moves belong to
+ * the thinnest markets (a model that sold twice, once cheap and once dear, "rose"
+ * 3746%), and alphabetical or volume-only sorts bury the cars people actually
+ * trade under obscure makes. These helpers rank by liquidity and recency, boost
+ * what the user told us they follow, and keep statistical noise out of movers.
+ */
+
+/** What onboarding learned: makes by name, eras as decade buckets (`1980s`). */
+export interface Interests {
+  makes: string[];
+  eras: string[];
+}
+
+const DAY_MS = 86_400_000;
+/** Sales older than this contribute a floor of recency, not zero: a quiet model is still a model. */
+const RECENCY_FLOOR = 0.2;
+const RECENCY_HALF_LIFE_DAYS = 120;
+const MAKE_BOOST = 1.5;
+const ERA_BOOST = 1.25;
+
+const hasInterests = (i?: Interests): i is Interests =>
+  Boolean(i && (i.makes.length > 0 || i.eras.length > 0));
+
+export const matchesMake = (model: MarketModel, interests?: Interests) =>
+  Boolean(interests?.makes.some((m) => m.toLowerCase() === model.make.toLowerCase()));
+
+export const matchesEra = (model: MarketModel, interests?: Interests) =>
+  Boolean(interests && interests.eras.length > 0 && decadesSpanned(model).some((d) => interests.eras.includes(d)));
+
+/** 1 for a sale today, halving every four months, never below the floor. */
+function recency(lastSaleDate: string | null, now: number): number {
+  if (!lastSaleDate) return RECENCY_FLOOR;
+  const days = Math.max(0, (now - new Date(lastSaleDate).getTime()) / DAY_MS);
+  if (Number.isNaN(days)) return RECENCY_FLOOR;
+  return Math.max(RECENCY_FLOOR, Math.pow(0.5, days / RECENCY_HALF_LIFE_DAYS));
+}
+
+/**
+ * `log(1 + sales_12m)` weighted by how recently the model last sold, boosted for
+ * makes and eras the user follows. Log damps volume so a Mustang's 400 sales do
+ * not drown a 911's 150; it only breaks ties between obscure and mainstream.
+ */
+export function liquidityScore(model: MarketModel, interests?: Interests, now: number = Date.now()): number {
+  let score = Math.log1p(model.auctionVolume) * recency(model.lastSaleDate, now);
+  if (hasInterests(interests)) {
+    if (matchesMake(model, interests)) score *= MAKE_BOOST;
+    if (matchesEra(model, interests)) score *= ERA_BOOST;
+  }
+  return score;
+}
+
+/** Best first. Ties fall back to total sales, then name, so the order is stable. */
+export function rankByRelevance(models: MarketModel[], interests?: Interests, now: number = Date.now()): MarketModel[] {
+  return models
+    .map((m) => ({ m, score: liquidityScore(m, interests, now) }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.m.totalSales - a.m.totalSales ||
+        `${a.m.make} ${a.m.model}`.localeCompare(`${b.m.make} ${b.m.model}`),
+    )
+    .map(({ m }) => m);
+}
+
+/** Models matching any followed make or era. An empty interest set filters nothing. */
+export function filterToInterests(models: MarketModel[], interests?: Interests): MarketModel[] {
+  if (!hasInterests(interests)) return models;
+  return models.filter((m) => matchesMake(m, interests) || matchesEra(m, interests));
+}
+
+/**
+ * Volume at which a huge move is believable. Above this a market is deep enough
+ * that a +400% run reflects real repricing (a model that went from $60k to $300k
+ * across hundreds of sales) rather than one lot.
+ */
+const DEEP_MARKET_SALES = 100;
+
+/** Largest believable rise, in percent, for a given window; scaled up for longer windows. */
+export function sanityCapPercent(months: number): number {
+  if (months <= 12) return 300;
+  if (months <= 36) return 600;
+  return 1000;
+}
+
+/**
+ * Whether a model may appear in gainers/losers over `months`.
+ *
+ * Three guards, each aimed at a real defect from the baseline dashboard:
+ *  1. Volume: fewer than `MIN_SALES_FOR_RANKING` sales in 12 months (24) is too thin; a
+ *     rolling median of two sales is just those two sales ("Yugo GV +3746%").
+ *  2. Real baseline: the window's starting price must come from an actual month of
+ *     sales, not a gap carried forward. A stale carried price compared with today
+ *     measures how long the model went unsold, not what the market did.
+ *  3. Sanity cap: beyond `sanityCapPercent` the figure is almost always a slug that
+ *     merges unlike cars (a "GT" slug mixing eras, "Ford GT +2898%") unless volume
+ *     is deep enough to trust it.
+ */
+export function isMoverEligible(model: MarketModel, months: number): boolean {
+  if (model.auctionVolume < MIN_SALES_FOR_RANKING) return false;
+
+  const history = model.priceHistory;
+  if (history.length < 2) return false;
+
+  const startIndex = Math.max(0, history.length - 1 - months);
+  if (model.observed && model.observed[startIndex] === false) return false;
+
+  const change = changeOver(history, months);
+  if (Math.abs(change) > sanityCapPercent(months) && model.auctionVolume < DEEP_MARKET_SALES) return false;
+  return true;
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   alignedChartRows,
   fillHistory,
+  MIN_SALES_FOR_RANKING,
   quantile,
   toMarketModel,
   type ModelStatsRow,
@@ -29,6 +30,10 @@ describe("fillHistory", () => {
     expect(monthLabels).toEqual(["Mar 2022", "Apr 2022", "May 2022"]);
   });
 
+  it("marks carried-forward months as not observed", () => {
+    expect(fillHistory([null, null, 100, null, 120], "2022-01-01").observed).toEqual([true, false, true]);
+  });
+
   it("returns nothing for a model with no priced month", () => {
     expect(fillHistory([null, null], "2022-01-01").priceHistory).toEqual([]);
   });
@@ -40,6 +45,11 @@ describe("toMarketModel", () => {
     expect(m?.avgPrice).toBe(120);
     expect(m?.id).toBe("acura/nsx");
     expect(m?.auctionVolume).toBe(10);
+    expect(m?.observed).toEqual([true, false, true]);
+  });
+
+  it("ranks movers only from 24 sales a year", () => {
+    expect(MIN_SALES_FOR_RANKING).toBe(24);
   });
 
   it("skips models without prices or names", () => {
