@@ -108,7 +108,7 @@ const MarketIndexes = ({ range }: { range: RangeKey }) => {
         <p className="text-[11px] text-muted-foreground">Change over {rangeLabel(range)}</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((idx) => (
           <div
             key={idx.name}

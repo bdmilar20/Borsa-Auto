@@ -10,6 +10,17 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — App layout fills wide screens
+
+- `AppLayout` dropped the `max-w-[1400px]` column; it now fills the viewport (2560px ceiling),
+  with responsive side padding and a right rail that widens at 2xl and 2200px.
+- Market movers rank up to 6. The 5th and 6th appear as extra columns at a viewport width of
+  1800px and 2200px (`display:none` below, so they aren't focusable). Index cards are 2 columns,
+  then 4 from `lg`. The brand-page model grid and the car-page similar-cars grid add columns as
+  the window grows. Car and brand charts get taller at 2xl.
+- Breakpoints are viewport widths, not container widths (no container-query plugin), so they
+  assume the 300–380px right rail is present.
+
 ## 2026-12-09 — Ship brand Direction A (Terminal) with the Twill mark
 
 - App and landing now use Direction A from `docs/brand/`: true-black ground, radius 0, Geist

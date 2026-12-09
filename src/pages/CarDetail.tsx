@@ -246,7 +246,7 @@ const CarDetail = () => {
       </div>
 
       {/* Chart with annotations */}
-      <div className="relative mb-4 h-[280px]">
+      <div className="relative mb-4 h-[280px] 2xl:h-[360px] min-[2200px]:h-[420px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
@@ -331,7 +331,7 @@ const CarDetail = () => {
           {car.description && (
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">WHY THIS CAR?</SectionLabel>
-              <p className="text-sm text-muted-foreground leading-relaxed">{car.description}</p>
+              <p className="max-w-prose text-sm text-muted-foreground leading-relaxed">{car.description}</p>
             </div>
           )}
         </div>
@@ -406,7 +406,7 @@ const CarDetail = () => {
       {similarCars.length > 0 && (
         <div className="mt-8">
           <SectionLabel className="mb-3">SIMILAR CARS</SectionLabel>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 min-[1800px]:grid-cols-4">
             {similarCars.map(sc => (
               <div
                 key={sc.id}

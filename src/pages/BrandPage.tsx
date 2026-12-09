@@ -186,7 +186,7 @@ const BrandPage = () => {
             <RangeChips value={range} onChange={setRange} label="Brand chart time range" />
           </div>
         </div>
-        <div className="h-[320px] rounded-xl border border-border bg-card p-4">
+        <div className="h-[320px] rounded-xl border border-border bg-card p-4 2xl:h-[400px] min-[2200px]:h-[460px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               {/* Axis labels read from the token rather than the hardcoded
@@ -261,7 +261,7 @@ const BrandPage = () => {
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 min-[1800px]:grid-cols-3 min-[2400px]:grid-cols-4">
           {sortedCars.map((c) => {
             const change = changeFor(c.id, c.priceHistory);
             return (
