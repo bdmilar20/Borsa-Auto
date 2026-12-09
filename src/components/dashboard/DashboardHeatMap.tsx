@@ -1,181 +1,188 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import SectionLabel from "@/components/shared/SectionLabel";
+import Panel from "@/components/dashboard/Panel";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
-import { RangeKey, changeOver, formatPct, monthsIn, rangeLabel } from "@/lib/marketMetrics";
+import { HeatCell, HeatGroup, buildHeatCells, colourCap } from "@/lib/dashboardHeat";
+import { RangeKey, formatPct, monthsIn, rangeLabel } from "@/lib/marketMetrics";
+import { usePersistentState } from "@/lib/usePersistentState";
+import { squarify } from "@/lib/treemap";
+import { cn } from "@/lib/utils";
 
-const TILES_PER_ROW = 4;
-const GRID_HEIGHT = 460;
-const MIN_ROW_HEIGHT = 88;
-const MIN_TILE_WIDTH = 92;
-/** The full dataset has well over a hundred makes; past this the tiles are unreadable slivers. */
-const MAX_MAKES = 16;
-
-interface MakeCell {
-  make: string;
-  volume: number;
-  change: number;
-  models: number;
-}
+const GROUPS: { key: HeatGroup; label: string; note: string }[] = [
+  { key: "make", label: "Make", note: "The 28 most-traded makes" },
+  { key: "segment", label: "Segment", note: "Cars grouped by segment" },
+  { key: "era", label: "Era", note: "Cars grouped by the decade of their production run" },
+];
 
 /**
- * Split into rows of roughly equal length rather than filling rows of four and
- * leaving a stub. Fourteen makes become 4/4/3/3, not 4/4/4/2 — a two-tile final
- * row would render two enormous boxes for the market's smallest marques.
+ * Opacity of the up/down token over the page surface, one value per step of
+ * |change| / cap. Four steps, capped at 50%: large tiles stay legible and the
+ * map reads as a quiet field with a few louder cells, not a wall of solid colour.
  */
-function chunkEvenly<T>(items: T[], perRow: number): T[][] {
-  if (items.length === 0) return [];
-  const rowCount = Math.ceil(items.length / perRow);
-  const base = Math.floor(items.length / rowCount);
-  const extra = items.length % rowCount;
-  const rows: T[][] = [];
-  let cursor = 0;
-  for (let r = 0; r < rowCount; r++) {
-    const size = base + (r < extra ? 1 : 0);
-    rows.push(items.slice(cursor, cursor + size));
-    cursor += size;
-  }
-  return rows;
+const STEPS = [0.14, 0.26, 0.38, 0.5] as const;
+
+/** Content tiers by tile size: a name and figures, a short label and change, or colour alone. */
+const FULL = { w: 120, h: 58 };
+const SHORT = { w: 54, h: 34 };
+
+/**
+ * Live size of an element, so the treemap lays out against real pixels. Returns a
+ * callback ref (not a ref object) because the box only mounts once data arrives.
+ */
+function useSize<T extends HTMLElement>() {
+  const [el, setEl] = useState<T | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    if (!el) return;
+    const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, size] as const;
 }
 
 /**
- * Market heat by marque.
+ * Market heat map: a squarified treemap where area is trailing-12-month sales and
+ * colour is the volume-weighted price change over the dashboard's window.
  *
- * Two things changed here. The data is aggregated from the model list instead of a
- * parallel hand-written table that disagreed with the screener, so the map now
- * answers to the page's time range. And colour is continuous rather than
- * four buckets — the old scale put everything above +15% in one shade, which
- * rendered a +38% marque and a +14% marque identically and turned the whole
- * panel into a flat wall of green.
+ * Colour is the only thing green and red encode here, and only direction and
+ * size of change; intensity is scaled to the 90th percentile of |change| on
+ * screen so one runaway cell does not flatten the rest. Group by make, segment
+ * or era; make tiles open the brand page.
  */
-const DashboardHeatMap = ({ range }: { range: RangeKey }) => {
+const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: string }) => {
   const navigate = useNavigate();
   const months = monthsIn(range);
+  const [group, setGroup] = usePersistentState<HeatGroup>("borsa.heatmap.group", "make");
   const { data: models = [], isLoading, isError } = useMarketModels();
+  const [boxRef, size] = useSize<HTMLDivElement>();
 
-  const cells = useMemo<MakeCell[]>(() => {
-    const byMake = new Map<string, { volume: number; weighted: number; models: number }>();
-    models.forEach((car) => {
-      const entry = byMake.get(car.make) ?? { volume: 0, weighted: 0, models: 0 };
-      const change = changeOver(car.priceHistory, months);
-      entry.volume += car.auctionVolume;
-      // Volume-weighted: a marque's headline number should follow the models
-      // that actually trade, not average a 156-sale model with an 18-sale one.
-      entry.weighted += change * car.auctionVolume;
-      entry.models += 1;
-      byMake.set(car.make, entry);
-    });
-    return [...byMake.entries()]
-      .map(([make, e]) => ({
-        make,
-        volume: e.volume,
-        change: e.volume > 0 ? e.weighted / e.volume : 0,
-        models: e.models,
-      }))
-      .filter((cell) => cell.volume > 0)
-      .sort((a, b) => b.volume - a.volume)
-      .slice(0, MAX_MAKES);
-  }, [models, months]);
+  const cells = useMemo(() => buildHeatCells(models, months, group), [models, months, group]);
+  const cap = colourCap(cells);
+  const totalVolume = cells.reduce((s, c) => s + c.volume, 0) || 1;
+  const tiles = useMemo(() => squarify(cells.map((c) => ({ ...c, value: c.volume })), size.w, size.h), [cells, size]);
 
-  const maxAbs = Math.max(...cells.map((c) => Math.abs(c.change)), 1);
-  const rows = chunkEvenly(cells, TILES_PER_ROW);
-  const totalVolume = cells.reduce((sum, c) => sum + c.volume, 0) || 1;
-
-  // Intensity tracks magnitude against the strongest move on screen, so the
-  // scale re-normalises with the time range instead of clipping.
   const tint = (change: number) => {
-    const t = Math.min(1, Math.abs(change) / maxAbs);
-    return `hsl(var(--${change >= 0 ? "up" : "down"}) / ${(0.07 + t * 0.6).toFixed(3)})`;
+    const step = Math.min(STEPS.length - 1, Math.floor((Math.abs(change) / cap) * STEPS.length));
+    return `hsl(var(--${change >= 0 ? "up" : "down"}) / ${STEPS[step]})`;
   };
 
+  const activeGroup = GROUPS.find((g) => g.key === group) ?? GROUPS[0];
+
+  const swatch = (dir: "up" | "down", step: number) => (
+    <span key={`${dir}${step}`} className="h-2 w-4" style={{ backgroundColor: `hsl(var(--${dir}) / ${STEPS[step]})` }} />
+  );
+  const legend = (
+    <span className="flex items-center gap-1.5" aria-label="Colour scale: price change, from decline to rise">
+      <span>{formatPct(-cap)}</span>
+      <span aria-hidden className="flex items-center gap-px">
+        {[3, 2, 1, 0].map((i) => swatch("down", i))}
+        <span className="mx-0.5 h-2 w-px bg-border-hover" />
+        {[0, 1, 2, 3].map((i) => swatch("up", i))}
+      </span>
+      <span>{formatPct(cap)}</span>
+    </span>
+  );
+
+  const toggle = (
+    <div role="group" aria-label="Group the heat map by" className="flex items-center gap-0.5">
+      {GROUPS.map((g) => (
+        <button
+          key={g.key}
+          type="button"
+          aria-pressed={group === g.key}
+          onClick={() => setGroup(g.key)}
+          className={cn(
+            "px-2 py-0.5 font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+            group === g.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {g.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const tileLabel = (cell: HeatCell) =>
+    `${cell.label}, ${formatPct(cell.change)} over ${rangeLabel(range)}, ${cell.volume} sales in 12 months`;
+
   return (
-    <section aria-labelledby="heatmap-heading" className="mt-10">
-      <div className="mb-4 flex items-end justify-between gap-6">
-        <SectionLabel id="heatmap-heading">MARKET HEAT MAP</SectionLabel>
-
-        {/* Legend. A continuous scale is unreadable without one. */}
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] tabular-nums text-muted-foreground">
-            {formatPct(-maxAbs)}
-          </span>
-          <span
-            aria-hidden
-            className="h-1.5 w-28 rounded-full"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, hsl(var(--down) / 0.67), hsl(var(--down) / 0.07), hsl(var(--up) / 0.07), hsl(var(--up) / 0.67))",
-            }}
-          />
-          <span className="text-[10px] tabular-nums text-muted-foreground">
-            {formatPct(maxAbs)}
-          </span>
-        </div>
-      </div>
-
+    <Panel id="heatmap-heading" title="MARKET HEAT MAP" meta={legend} actions={toggle} className={className} bodyClassName="flex flex-col">
       {isLoading ? (
-        <PanelMessage busy>Loading market data…</PanelMessage>
+        <PanelMessage busy className="m-4 border-0">
+          Loading market data…
+        </PanelMessage>
       ) : isError ? (
-        <PanelMessage>Market data is unavailable right now.</PanelMessage>
+        <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
       ) : cells.length === 0 ? (
-        <PanelMessage>No sales recorded in the last 12 months yet.</PanelMessage>
+        <PanelMessage className="m-4 border-0">No sales recorded in the last 12 months yet.</PanelMessage>
       ) : (
-        <div className="flex flex-col gap-1.5" style={{ height: GRID_HEIGHT }}>
-          {rows.map((row, rowIndex) => {
-            const rowVolume = row.reduce((sum, c) => sum + c.volume, 0);
-            return (
-              <div
-                key={rowIndex}
-                className="flex gap-1.5"
-                style={{
-                  // Row height carries the marque group's share of total volume;
-                  // tile width carries each marque's share within the row. Together
-                  // that is area ≈ volume, without the ragged holes a span-based
-                  // grid leaves behind.
-                  flexGrow: rowVolume,
-                  flexBasis: 0,
-                  minHeight: MIN_ROW_HEIGHT,
-                }}
+        <div ref={boxRef} className="relative min-h-[440px] w-full flex-1 bg-background md:min-h-[540px] min-[1920px]:min-h-[600px]">
+          {tiles.map((tile) => {
+            const full = tile.w >= FULL.w && tile.h >= FULL.h;
+            const short = !full && tile.w >= SHORT.w && tile.h >= SHORT.h;
+            const style = {
+              // Half a pixel off every edge leaves a 1px background-coloured gap between tiles.
+              left: tile.x + 0.5,
+              top: tile.y + 0.5,
+              width: Math.max(0, tile.w - 1),
+              height: Math.max(0, tile.h - 1),
+              backgroundColor: tint(tile.change),
+            };
+            const body = (
+              <>
+                {full && (
+                  <>
+                    <span className="block truncate text-[13px] font-medium leading-tight text-foreground">
+                      {tile.label}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[13px] tabular-nums leading-tight text-foreground/90">
+                      {formatPct(tile.change)}
+                    </span>
+                    <span className="mt-0.5 block truncate font-mono text-[10.5px] tabular-nums leading-tight text-foreground/55">
+                      {tile.volume} sales · {Math.round((tile.volume / totalVolume) * 100)}%
+                    </span>
+                  </>
+                )}
+                {short && (
+                  <>
+                    <span className="block truncate text-[11px] font-medium leading-tight text-foreground">{tile.label}</span>
+                    <span className="block font-mono text-[10.5px] tabular-nums leading-tight text-foreground/80">
+                      {formatPct(tile.change)}
+                    </span>
+                  </>
+                )}
+              </>
+            );
+            const base = "absolute flex flex-col justify-start overflow-hidden p-2 text-left";
+            return group === "make" ? (
+              <button
+                key={tile.id}
+                type="button"
+                title={tileLabel(tile)}
+                aria-label={tileLabel(tile)}
+                onClick={() => navigate(`/brand/${encodeURIComponent(tile.id)}`)}
+                className={cn(base, "transition-[filter] duration-150 hover:brightness-125 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring")}
+                style={style}
               >
-                {row.map((cell) => (
-                  <button
-                    key={cell.make}
-                    type="button"
-                    onClick={() => navigate(`/brand/${encodeURIComponent(cell.make)}`)}
-                    aria-label={`${cell.make}, ${formatPct(cell.change)} over ${rangeLabel(range)}, ${cell.volume} auctions tracked`}
-                    className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-3 text-left transition-[transform,box-shadow] duration-150 hover:z-10 hover:shadow-lg hover:shadow-black/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    style={{
-                      backgroundColor: tint(cell.change),
-                      flexGrow: cell.volume,
-                      flexBasis: 0,
-                      minWidth: MIN_TILE_WIDTH,
-                    }}
-                  >
-                    {/* A hairline that only appears on hover — a border on every
-                        tile would fight the colour scale it sits inside. */}
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-foreground/0 transition-colors duration-150 group-hover:ring-foreground/25"
-                    />
-                    <p className="truncate text-sm font-medium text-foreground">{cell.make}</p>
-                    <p className="tabular-nums text-xs text-foreground/75">{formatPct(cell.change)}</p>
-                    <p className="truncate text-[11px] tabular-nums text-foreground/45">
-                      {cell.volume} sales · {Math.round((cell.volume / totalVolume) * 100)}%
-                    </p>
-                  </button>
-                ))}
+                {body}
+              </button>
+            ) : (
+              <div key={tile.id} role="img" title={tileLabel(tile)} aria-label={tileLabel(tile)} className={base} style={style}>
+                {body}
               </div>
             );
           })}
         </div>
       )}
-
-      <p className="mt-3 text-[11px] text-muted-foreground/60">
-        The {MAX_MAKES} most-traded marques by sales in the last 12 months. Area is
-        each marque's share of that volume; colour is the volume-weighted price
-        change over {rangeLabel(range)}.
+      <p className="border-t border-border px-[var(--dash-pad)] py-2 font-mono text-[10.5px] leading-relaxed text-muted-foreground">
+        {activeGroup.note}. Area is sales in the last 12 months; colour is the volume-weighted price change over{" "}
+        {rangeLabel(range)}, in four steps up to the 90th percentile.
       </p>
-    </section>
+    </Panel>
   );
 };
 

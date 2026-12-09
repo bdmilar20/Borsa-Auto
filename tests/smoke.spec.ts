@@ -114,6 +114,19 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
   await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
   await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
+  // The per-user tables are not migrated yet: answer like PostgREST does for a
+  // missing table, so preferences, watchlists and the garage use localStorage.
+  const missingTable = (route: Route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 200, headers: corsHeaders })
+      : route.fulfill({
+          status: 404,
+          headers: { ...corsHeaders, "content-type": "application/json" },
+          body: JSON.stringify({ code: "PGRST205", message: "Could not find the table in the schema cache" }),
+        });
+  for (const table of ["user_preferences", "user_watchlists", "user_garage"]) {
+    await page.route(`**/rest/v1/${table}**`, missingTable);
+  }
 }
 
 // A signed-in session, written where supabase-js looks for it:
@@ -165,6 +178,43 @@ async function signIn(page: Page) {
   }, stubSession);
 }
 
+/**
+ * Open the command palette with its shortcut and return the search input.
+ *
+ * The shortcut listener lives in TopNav, which mounts only once RequireAuth has
+ * the session, MFA level and preferences, so an early press reaches nobody (CI
+ * failed this way). Retry, but only while no dialog is mounted: the shortcut
+ * toggles, and a second press on a palette that is still opening would shut it.
+ */
+async function openPalette(page: Page, shortcut: "Meta+k" | "Control+k") {
+  const dialog = page.getByRole("dialog");
+  const input = dialog.getByPlaceholder(/search models/i);
+  await expect(async () => {
+    if ((await dialog.count()) === 0) await page.keyboard.press(shortcut);
+    await expect(input).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  return input;
+}
+
+// Preferences as the app stores them without the migration. Most tests are
+// about other pages, so their user has already been through onboarding.
+async function markOnboarded(page: Page) {
+  // Init scripts rerun on every reload, so merge rather than overwrite: tests that
+  // change a preference and reload must keep it.
+  await page.addInitScript(() => {
+    let prefs: Record<string, unknown> = {};
+    try {
+      prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
+    } catch {
+      prefs = {};
+    }
+    window.localStorage.setItem(
+      "borsa.prefs.v1",
+      JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }),
+    );
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await stubSupabase(page);
   // GET /auth/v1/user: no MFA factors, so no second step.
@@ -194,6 +244,7 @@ test.describe("signed out", () => {
     await page.route("**/auth/v1/settings**", json(authSettings));
     await page.route("**/auth/v1/otp**", json({}));
     await page.route("**/auth/v1/verify**", json(stubSession));
+    await markOnboarded(page);
 
     await page.goto("/car/porsche/911-sc");
     await expect(page).toHaveURL(/\/login\?next=%2Fcar%2Fporsche%2F911-sc$/);
@@ -223,15 +274,83 @@ test.describe("signed out", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Borsa Collector Car Index",
+        name: "How the index works",
       }),
     ).toBeVisible();
+  });
+});
+
+test.describe("first sign-in", () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
+  test("a fresh user lands on the welcome questions, can skip through, and reaches the dashboard", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/welcome$/);
+    await expect(page.getByRole("heading", { level: 1, name: "What do you use Borsa for?" })).toBeFocused();
+
+    for (const question of [
+      "Which makes and eras do you follow?",
+      "Do you own a collector car?",
+      "Typical budget per car?",
+      "Your dashboard is ready",
+    ]) {
+      await page.getByRole("button", { name: "Skip", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: question })).toBeFocused();
+    }
+    await page.getByRole("button", { name: "Open my dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Skipping still marks the user onboarded: no bounce back, even on reload.
+    await page.reload();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test("answers build a watchlist and a garage car", async ({ page }) => {
+    await page.goto("/welcome");
+    await page.getByRole("button", { name: "Buying" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "Porsche", exact: true }).click();
+    await page.getByRole("button", { name: "1980s" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "Yes", exact: true }).click();
+    await page.getByRole("combobox", { name: "Search for a car you own" }).fill("911");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByRole("button", { name: "$75–200k" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Your dashboard is ready" })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /Porsche 911 SC/ })).toBeChecked();
+    await page.getByRole("button", { name: "Open my dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto("/garage");
+    await expect(page.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
+    await expect(page.getByText("$89,500").first()).toBeVisible();
+  });
+
+  test("Skip for now finishes immediately", async ({ page }) => {
+    await page.goto("/welcome");
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test("settings stays reachable before onboarding", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
   });
 });
 
 test.describe("signed in", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
+    await markOnboarded(page);
   });
 
   test("root redirects to the dashboard and it renders", async ({ page }) => {
@@ -276,6 +395,128 @@ test.describe("signed in", () => {
     ).toBeVisible();
   });
 
+  test("dashboard has one range selector, and the info popover links to the methodology", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    // The index chart's buttons are the only time-range control on the page.
+    await expect(page.getByRole("group", { name: /time range/i })).toHaveCount(1);
+    await page.getByRole("button", { name: "3 months" }).click();
+    await expect(page.getByText("Window 3 months")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Window 3 months")).toBeVisible();
+
+    await page.getByRole("button", { name: "How the index works" }).click();
+    await page.getByRole("link", { name: "How the index works" }).first().click();
+    await expect(page).toHaveURL(/\/methodology$/);
+  });
+
+  test("command palette opens with the keyboard and jumps to a model (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const input = await openPalette(page, "Control+k");
+    await input.fill("911 1980");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await expect(page).toHaveURL(/\/car\/porsche\/911-sc$/);
+  });
+
+  test("command palette opens with Cmd+K, even from inside the chart (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
+    await page.locator("[data-testid='headline-index-level']").click();
+    await openPalette(page, "Meta+k");
+    // Radix registers the dialog as the top dismissable layer in a re-render one
+    // tick after it mounts and focuses the input; an Escape inside that gap is
+    // ignored as "not the top layer" (CI lost ~1 run in 15 to it). No person types
+    // that fast. Escape never reopens anything, so pressing until closed is safe.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5_000 });
+  });
+
+  test("customize hides a panel and the choice survives a reload (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    await expect(page.locator("#heatmap-heading")).toBeVisible();
+    await page.getByRole("button", { name: "Customize" }).click();
+    await page.getByRole("button", { name: "Hide Market heat map" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#heatmap-heading")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#screener-heading")).toBeVisible();
+    await expect(page.locator("#heatmap-heading")).toHaveCount(0);
+  });
+
+  test("movers leave out thin markets; the watchlist suggests liquid models (stubbed)", async ({
+    page,
+  }) => {
+    // One liquid model rising, one thin market (3 sales) with a huge jump.
+    const thin = {
+      ...stubModelRow,
+      slug: "yugo/gv",
+      make: "Yugo",
+      model: "GV",
+      sales_total: 6,
+      sales_12m: 3,
+      monthly_median: Array.from({ length: 60 }, (_, i) => (i < 58 ? 2000 : 80000)),
+    };
+    await page.route("**/rest/v1/model_price_stats**", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({
+            status: 200,
+            headers: { ...corsHeaders, "content-type": "application/json" },
+            body: JSON.stringify([stubModelRow, thin]),
+          }),
+    );
+    await page.goto("/dashboard");
+
+    const movers = page.locator("section", { has: page.locator("#movers-heading") });
+    await expect(movers.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
+    await expect(movers.getByText("Yugo GV")).toHaveCount(0);
+
+    // Nothing tracked yet: suggestions, liquid model first, one click to track.
+    const watchlist = page.locator("section", { has: page.locator("#watchlist-heading") });
+    await expect(watchlist.getByText("Nothing tracked yet")).toBeVisible();
+    await expect(watchlist.getByRole("listitem").first()).toContainText("Porsche 911 SC");
+    await watchlist.getByRole("button", { name: "Track Porsche 911 SC" }).click();
+    await expect(watchlist.getByText("1 tracked")).toBeVisible();
+  });
+
+  test("headline chart: crosshair readout, drag-to-zoom, no focus box (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard");
+    const chart = page.getByTestId("stock-chart").first();
+    await expect(chart).toBeVisible();
+    // Wait for Recharts to lay out the plot before measuring.
+    await expect(chart.locator(".recharts-cartesian-grid")).toBeVisible();
+    const box = await chart.boundingBox();
+    const y = box.y + box.height / 2;
+
+    // Hovering the first month reads that month's level in the header.
+    await page.mouse.move(box.x + 30, y);
+    await expect(page.getByTestId("headline-index-level")).toHaveText("100.00");
+
+    // Press-drag across the plot measures, then zooms on release.
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: "Reset zoom" })).toBeVisible();
+    await page.getByRole("button", { name: "Reset zoom" }).click();
+    await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveCount(0);
+
+    // A mouse click never leaves a focus outline on the chart.
+    await page.mouse.click(box.x + 40, y);
+    const outline = await chart.evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).toBe("none");
+  });
+
   test("methodology page renders with the latest reading (stubbed)", async ({
     page,
   }) => {
@@ -283,7 +524,7 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Borsa Collector Car Index",
+        name: "How the index works",
       }),
     ).toBeVisible();
     await expect(
@@ -299,6 +540,10 @@ test.describe("signed in", () => {
       page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
     ).toBeVisible();
     await expect(page.getByText("$89,500").first()).toBeVisible();
+    // Stat strip, sale legend and breadcrumb come from the same stubbed rows.
+    await expect(page.getByText("Sales · 12 mo")).toBeVisible();
+    await expect(page.getByText("Individual sale")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
     await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
     await expect(
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
@@ -313,15 +558,46 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /porsche/i }),
     ).toBeVisible();
-    await expect(page.getByText("1 model", { exact: true })).toBeVisible();
+    // The stat strip leads with the tracked-model count.
+    await expect(page.getByText("Models tracked")).toBeVisible();
+    await expect(page.getByRole("link", { name: "911 SC", exact: true }).first()).toBeVisible();
     await expect(
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
     ).toBeVisible();
   });
 
-  test("garage page renders", async ({ page }) => {
+  test("garage: add, value and remove a car (stubbed)", async ({ page }) => {
     await page.goto("/garage");
-    await expect(page.getByText("Borsa Auto")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();
+    await expect(page.getByText("Add the first car you own")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add a car" }).click();
+    await page.getByRole("combobox", { name: "Search for your car's model" }).fill("911");
+    await page.getByRole("option", { name: /Porsche 911 SC/ }).click();
+    await page.getByLabel("Purchase price").fill("70000");
+    await page.getByRole("button", { name: "Add to garage" }).click();
+
+    const row = page.getByRole("listitem").filter({ hasText: "Porsche 911 SC" });
+    await expect(row.getByText("$70,000")).toBeVisible();
+    await expect(row.getByText("$89,500")).toBeVisible();
+    await expect(row.getByText("+$19,500")).toBeVisible();
+
+    await page.getByRole("button", { name: /^Remove .*911 SC/ }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Add the first car you own")).toBeVisible();
+  });
+
+  test("garage: watchlists can be created and renamed (stubbed)", async ({ page }) => {
+    await page.goto("/garage");
+    await page.getByRole("tab", { name: "Saved watchlists" }).click();
+    await page.getByRole("button", { name: "New watchlist" }).click();
+    await page.getByLabel("Watchlist name").fill("Air-cooled");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Air-cooled/ })).toBeVisible();
+    await page.getByRole("button", { name: "Rename Air-cooled" }).click();
+    await page.getByLabel("New watchlist name").fill("Aircooled 911s");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Aircooled 911s/ })).toBeVisible();
   });
 
   test("auctions page shows live Supabase results (stubbed)", async ({

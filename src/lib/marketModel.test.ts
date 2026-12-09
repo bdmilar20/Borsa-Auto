@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   alignedChartRows,
   fillHistory,
+  MIN_ENDPOINT_SALES,
+  MIN_SALES_FOR_RANKING,
   quantile,
   toMarketModel,
   type ModelStatsRow,
@@ -29,6 +31,10 @@ describe("fillHistory", () => {
     expect(monthLabels).toEqual(["Mar 2022", "Apr 2022", "May 2022"]);
   });
 
+  it("marks carried-forward months as not observed", () => {
+    expect(fillHistory([null, null, 100, null, 120], "2022-01-01").observed).toEqual([true, false, true]);
+  });
+
   it("returns nothing for a model with no priced month", () => {
     expect(fillHistory([null, null], "2022-01-01").priceHistory).toEqual([]);
   });
@@ -40,6 +46,21 @@ describe("toMarketModel", () => {
     expect(m?.avgPrice).toBe(120);
     expect(m?.id).toBe("acura/nsx");
     expect(m?.auctionVolume).toBe(10);
+    expect(m?.observed).toEqual([true, false, true]);
+  });
+
+  it("ranks movers from 12 sales a year and 5 sales behind each endpoint", () => {
+    expect(MIN_SALES_FOR_RANKING).toBe(12);
+    expect(MIN_ENDPOINT_SALES).toBe(5);
+  });
+
+  it("aligns sample sizes with the trimmed history and zeroes carried months", () => {
+    const m = toMarketModel(row({ monthly_median: [null, null, 100, null, 120], monthly_count: [0, 0, 4, 9, 6] }));
+    expect(m?.sampleSizes).toEqual([4, 0, 6]);
+  });
+
+  it("leaves sample sizes out when the row has none", () => {
+    expect(toMarketModel(row())?.sampleSizes).toBeUndefined();
   });
 
   it("skips models without prices or names", () => {

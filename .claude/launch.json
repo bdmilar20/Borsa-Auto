@@ -4,14 +4,33 @@
     {
       "name": "dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 8080
     },
     {
       "name": "landing",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:landing"],
+      "runtimeArgs": [
+        "run",
+        "dev:landing"
+      ],
       "port": 8081
+    },
+    {
+      "name": "dev-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "8095",
+        "--strictPort"
+      ],
+      "port": 8095
     }
   ]
 }

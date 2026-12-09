@@ -24,6 +24,17 @@ export interface MarketModel {
   priceHistory: number[];
   /** `Mon YYYY` label for each point of `priceHistory`. */
   monthLabels: string[];
+  /**
+   * Aligned with `priceHistory`: true where that month's rolling median came from
+   * real sales, false where the price was carried forward over a gap. Optional so
+   * hand-built models (tests, mocks) need not supply it; absent means "assume real".
+   */
+  observed?: boolean[];
+  /**
+   * Aligned with `priceHistory`: how many sales each month's rolling median rests
+   * on (0 where the price was carried forward). Optional like `observed`.
+   */
+  sampleSizes?: number[];
 }
 
 export interface ModelStatsRow {
@@ -37,6 +48,8 @@ export interface ModelStatsRow {
   last_sale_date: string | null;
   first_month: string;
   monthly_median: (number | null)[];
+  /** Sales behind each rolling median; absent on rows from before the column existed. */
+  monthly_count?: number[] | null;
 }
 
 export interface AuctionSale {
@@ -58,8 +71,23 @@ export interface MarketSnapshot {
   topSale: AuctionSale | null;
 }
 
-/** Models with fewer recent sales than this are too thin to rank as movers. */
+/**
+ * Models with fewer sales in the last 12 months than this are too thin to rank as
+ * movers: one a month. The finer guard is `MIN_ENDPOINT_SALES`; this floor only
+ * keeps models that sell a few times a year out of a list about market moves.
+ * It was 24, which also hid the blue chips that trade rarely by nature (Ford GT
+ * 2nd generation, 300SL); see `isMoverEligible`.
+ */
 export const MIN_SALES_FOR_RANKING = 12;
+
+/**
+ * A change is quoted only when the rolling medians at both ends of the window
+ * each rest on at least this many sales. Below it one lot is the price: a $43k
+ * trailer filed under the Ford GT made a month read $43k ("Ford GT +2686%"), and
+ * two Yugo sales made "+3746%". Three was tried and is too few: three sales can
+ * be all GT3 RS one quarter and all base GT3 the next ("997 GT3 +145%").
+ */
+export const MIN_ENDPOINT_SALES = 5;
 
 const monthLabel = (date: Date) =>
   date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -75,26 +103,37 @@ const monthLabel = (date: Date) =>
 export function fillHistory(
   medians: (number | null)[],
   firstMonth: string,
-): { priceHistory: number[]; monthLabels: string[] } {
+  counts?: number[] | null,
+): { priceHistory: number[]; monthLabels: string[]; observed: boolean[]; sampleSizes?: number[] } {
   const start = medians.findIndex((v) => v != null && v > 0);
-  if (start === -1) return { priceHistory: [], monthLabels: [] };
+  if (start === -1) return { priceHistory: [], monthLabels: [], observed: [] };
 
   const [y, m] = firstMonth.split("-").map(Number);
   const priceHistory: number[] = [];
   const monthLabels: string[] = [];
+  const observed: boolean[] = [];
   let last = 0;
   for (let i = start; i < medians.length; i++) {
     const v = medians[i];
-    if (v != null && v > 0) last = v;
+    const real = v != null && v > 0;
+    if (real) last = v;
+    observed.push(real);
     priceHistory.push(last);
     monthLabels.push(monthLabel(new Date(Date.UTC(y, m - 1 + i, 1))));
   }
-  return { priceHistory, monthLabels };
+  const sampleSizes = Array.isArray(counts) && counts.length === medians.length
+    ? counts.slice(start).map((n, i) => (observed[i] ? Number(n) || 0 : 0))
+    : undefined;
+  return { priceHistory, monthLabels, observed, ...(sampleSizes ? { sampleSizes } : {}) };
 }
 
 /** Null when the model has no priced month in the last five years. */
 export function toMarketModel(row: ModelStatsRow): MarketModel | null {
-  const { priceHistory, monthLabels } = fillHistory(row.monthly_median ?? [], row.first_month);
+  const { priceHistory, monthLabels, observed, sampleSizes } = fillHistory(
+    row.monthly_median ?? [],
+    row.first_month,
+    row.monthly_count,
+  );
   if (priceHistory.length === 0 || !row.make || !row.model) return null;
   return {
     id: row.slug,
@@ -108,6 +147,8 @@ export function toMarketModel(row: ModelStatsRow): MarketModel | null {
     lastSaleDate: row.last_sale_date,
     priceHistory,
     monthLabels,
+    observed,
+    ...(sampleSizes ? { sampleSizes } : {}),
   };
 }
 

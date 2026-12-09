@@ -90,6 +90,15 @@ never block). Granted SELECT to anon. Defined in
 `(bat_model_slug, sold_date desc)` index the car page's comps query needs. Recorded in the
 database as migration version `20261209024200`.
 
+Rebuilt by `20261209140000_model_price_stats_vehicle_lots.sql` (applied 2026-12-09): it counts
+only lots where `public.is_vehicle_lot(title, slug)` is true. BaT files parts, manuals, signs,
+children's rides, bare trailers, replicas and "300SL-Style" conversions under model pages, and
+the ingest stores them as sales (a $43k trailer under the Ford GT made "+2686%"). The rule is
+title-based and narrow (~900 of ~200k sales); broad price or year heuristics were measured and
+rejected (see the migration header). It also adds `monthly_count` (sales behind each rolling
+median), which the client uses to refuse movers whose endpoints rest on fewer than 5 sales.
+`collector_car_index` still reads `auctions` without this filter.
+
 #### `collector_car_index` (materialized view)
 
 The headline Borsa Collector Car Index: one row per month from 2020-01 (= 100). Each month's

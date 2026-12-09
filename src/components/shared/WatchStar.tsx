@@ -31,11 +31,14 @@ const WatchStar = ({ carId, label, revealOnHover = false, className }: WatchStar
         toggleWatch(carId);
       }}
       className={cn(
-        "inline-flex h-6 w-6 items-center justify-center rounded-md transition-all duration-150",
+        "inline-flex h-6 w-6 max-md:h-10 max-md:w-10 items-center justify-center rounded-md transition-all duration-150",
         "hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
         // A watched star always shows, whatever the reveal setting — otherwise
         // hiding it would hide the state it represents.
-        revealOnHover && !watched && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+        // Touch screens have no hover, so a hidden star would be unreachable there.
+        revealOnHover &&
+          !watched &&
+          "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
         watched ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         className,
       )}

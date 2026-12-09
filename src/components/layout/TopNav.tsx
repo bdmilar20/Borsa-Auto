@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, User } from "lucide-react";
+import { Bell, Search, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,23 +10,41 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PlansModal from "@/components/plans/PlansModal";
+import CommandPalette from "@/components/command/CommandPalette";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
+/* `short` is what fits a 375px bar; the full label returns from `sm` up. */
 const navItems = [
-  { label: "Dashboard", path: "/dashboard" },
-  { label: "My Garage", path: "/garage" },
-  { label: "Live Auctions", path: "/auctions" },
-  { label: "Methodology", path: "/methodology" },
+  { label: "Dashboard", short: "Home", path: "/dashboard" },
+  { label: "My Garage", short: "Garage", path: "/garage" },
+  { label: "Live Auctions", short: "Auctions", path: "/auctions" },
 ];
 
 const TopNav = () => {
   const location = useLocation();
   const [plansOpen, setPlansOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const { session } = useAuth();
   const navigate = useNavigate();
+
+  // ⌘K (Ctrl+K elsewhere) opens the command palette from any page. Listens in the
+  // capture phase so a component that stops key events (the chart owns keyboard
+  // focus for its crosshair) cannot swallow it, and accepts `code` as well as `key`
+  // so a synthetic event that sets only one of them still works.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isK = event.key?.toLowerCase() === "k" || event.code === "KeyK";
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && isK) {
+        event.preventDefault();
+        if (!event.repeat) setSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -37,9 +55,9 @@ const TopNav = () => {
     <>
       {/* Direction A app bar: true black, 1px rules between tabs, mono labels,
           and a 2px inset rule under the active tab instead of a pill. */}
-      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-stretch border-b border-border bg-background/90 px-6 backdrop-blur-xl">
-        <Link to="/dashboard" className="mr-10 flex items-center">
-          <BrandLogo wordmarkClassName="text-[12px]" markClassName="h-[18px] w-[18px]" />
+      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-stretch border-b border-border bg-background/90 px-3 backdrop-blur-xl sm:px-6">
+        <Link to="/dashboard" className="mr-2 flex items-center sm:mr-10">
+          <BrandLogo wordmarkClassName="hidden text-[12px] md:inline" markClassName="h-[18px] w-[18px]" />
         </Link>
 
         <nav className="flex items-stretch" aria-label="Primary">
@@ -51,22 +69,36 @@ const TopNav = () => {
                 to={item.path}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center border-l border-border px-5 font-mono text-xs tracking-[0.06em] transition-colors last:border-r",
+                  "flex items-center whitespace-nowrap border-l border-border px-2 font-mono text-[11px] tracking-[0.04em] transition-colors last:border-r sm:px-5 sm:text-xs sm:tracking-[0.06em]",
                   active
                     ? "text-foreground shadow-[inset_0_-2px_0_hsl(var(--foreground))]"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {item.label}
+                <span className="sm:hidden">{item.short}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex items-center gap-1 sm:gap-4">
+          {/* A command field, not a button: Bloomberg's command line, reached with ⌘K. */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search models"
+            className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8 md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden font-mono text-xs md:inline">Search models…</span>
+            <kbd className="ml-auto hidden border border-border px-1.5 py-px font-mono text-[10px] text-muted-foreground md:inline">
+              ⌘K
+            </kbd>
+          </button>
           <button
             aria-label="Notifications"
-            className="flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            className="hidden h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground sm:flex"
           >
             <Bell className="h-4 w-4" />
           </button>
@@ -74,7 +106,7 @@ const TopNav = () => {
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Account"
-                className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground"
+                className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8"
               >
                 <User className="h-4 w-4" />
               </DropdownMenuTrigger>
@@ -87,26 +119,28 @@ const TopNav = () => {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate("/settings")}>Settings</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPlansOpen(true)}>Plans</DropdownMenuItem>
                 <DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <Link
               to="/login"
-              className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
+              className="flex min-h-10 items-center whitespace-nowrap px-1 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground transition-opacity hover:opacity-80"
             >
               Sign in
             </Link>
           )}
           <button
             onClick={() => setPlansOpen(true)}
-            className="font-mono text-[11px] uppercase tracking-[0.1em] text-highlight transition-colors hover:text-foreground"
+            className="hidden whitespace-nowrap border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:block"
           >
             Free plan
           </button>
         </div>
       </header>
       <PlansModal open={plansOpen} onOpenChange={setPlansOpen} />
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </>
   );
 };

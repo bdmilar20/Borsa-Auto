@@ -1,157 +1,156 @@
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import SectionLabel from "@/components/shared/SectionLabel";
-import Sparkline from "@/components/shared/Sparkline";
+import { Pin } from "lucide-react";
+import Panel from "@/components/dashboard/Panel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
+import Sparkline from "@/components/shared/Sparkline";
+import StockChart from "@/components/charts/StockChart";
+import { INDEX_FORMAT } from "@/components/charts/adapters";
 import { useMarketModels } from "@/lib/auctionsQueries";
+import { usePreferences, useUpdatePreferences } from "@/lib/preferences";
 import { INDEX_MIN_SALES_12M, buildMarketIndexes } from "@/lib/marketIndexes";
-import { RangeKey, changeOver, monthsIn, rangeLabel, windowOf } from "@/lib/marketMetrics";
-
-/** Cards across the top; any further segments go in the expandable table. */
-const CARD_COUNT = 4;
+import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { monthLabelToIso } from "@/lib/timeAxis";
+import { cn } from "@/lib/utils";
 
 /**
- * "Recovering" is a real state and worth naming: up over the selected window
- * while still down over three years. Derived rather than hardcoded, so it can
- * stop being true.
+ * Segment indexes as ranked rows: level, change over the window, and a trend
+ * line each. Click a row to chart it under the list (the same chart as the
+ * headline, in compact form, driven by the same range). The pin on each row keeps
+ * an index at the top of the list; pins persist as the `pinnedIndexes` preference.
  */
-function trendLabel(change: number, threeYear: number): string {
-  if (change > 1 && threeYear < 0) return "Recovering";
-  if (change > 1) return "Rising";
-  if (change < -1) return "Declining";
-  return "Flat";
-}
-
-const MarketIndexes = ({ range }: { range: RangeKey }) => {
-  const [expanded, setExpanded] = useState(false);
+const MarketIndexes = ({ range, className }: { range: RangeKey; className?: string }) => {
+  const [selectedName, setSelectedName] = useState<string | null>(null);
   const months = monthsIn(range);
   const { data: models = [], isLoading, isError } = useMarketModels();
+  const { preferences } = usePreferences();
+  const updatePreferences = useUpdatePreferences();
+  const pinned = preferences.pinnedIndexes;
 
   // Borsa Auto's own indexes, built from auction results (see marketIndexes.ts).
   // Never display a third party's index name or values here without a licence.
-  const all = useMemo(
-    () =>
-      buildMarketIndexes(models).map((idx) => {
-        const change = changeOver(idx.series, months);
-        return {
-          ...idx,
-          change,
-          level: idx.series[idx.series.length - 1],
-          window: windowOf(idx.series, months),
-          label: trendLabel(change, changeOver(idx.series, 36)),
-          summary: `${idx.models} ${idx.models === 1 ? "model" : "models"} · ${idx.sales12m.toLocaleString("en-US")} sales in the last 12 months`,
-        };
-      }),
-    [models, months],
-  );
-  const cards = all.slice(0, CARD_COUNT);
-  const more = all.slice(CARD_COUNT);
+  const rows = useMemo(() => {
+    const built = buildMarketIndexes(models).map((idx) => {
+      const window = windowOf(idx.series, months);
+      return {
+        ...idx,
+        window,
+        change: changeOver(idx.series, months),
+        level: idx.series[idx.series.length - 1],
+        points: idx.series.map((v, i) => ({ t: monthLabelToIso(idx.labels[i]), v })),
+        pinned: pinned.includes(idx.name),
+      };
+    });
+    // Pinned first; Array.sort is stable, so the sales ranking holds within each group.
+    return [...built].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  }, [models, months, pinned]);
+
+  const selected = rows.find((r) => r.name === selectedName) ?? rows[0];
+
+  const togglePin = (name: string) =>
+    updatePreferences.mutate({
+      pinnedIndexes: pinned.includes(name) ? pinned.filter((n) => n !== name) : [...pinned, name],
+    });
 
   return (
-    <section aria-labelledby="indexes-heading" className="mt-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <SectionLabel id="indexes-heading">MARKET INDEXES</SectionLabel>
-        <p className="text-[11px] text-muted-foreground">Change over {rangeLabel(range)}</p>
-      </div>
-
+    <Panel
+      id="indexes-heading"
+      title="MARKET INDEXES"
+      meta={`Change over ${rangeLabel(range)}`}
+      className={className}
+      bodyClassName="flex flex-col"
+    >
       {isLoading ? (
-        <PanelMessage busy>Loading market data…</PanelMessage>
+        <PanelMessage busy className="m-4 border-0">
+          Loading market data…
+        </PanelMessage>
       ) : isError ? (
-        <PanelMessage>Market data is unavailable right now.</PanelMessage>
-      ) : cards.length === 0 ? (
-        <PanelMessage>
-          Indexes need models with five years of sales history and{" "}
-          {INDEX_MIN_SALES_12M}+ sales in the last year. None qualify yet.
+        <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
+      ) : rows.length === 0 ? (
+        <PanelMessage className="m-4 border-0">
+          Indexes need models with five years of sales history and {INDEX_MIN_SALES_12M}+ sales in the last year. None
+          qualify yet.
         </PanelMessage>
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {cards.map((idx) => (
-            <div
-              key={idx.name}
-              className="flex flex-col rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover"
-            >
-              <p className="mb-1 text-[13px] text-muted-foreground">{idx.name}</p>
-              <div className="flex items-baseline gap-2.5">
-                {/* One index level, one delta — this card used to headline "58.28"
-                    on one tile and "+2%" on the next, mixing a level with a change. */}
-                <p className="text-2xl font-semibold tabular-nums text-foreground">
-                  {idx.level.toFixed(2)}
-                </p>
-                <DeltaBadge value={idx.change} className="text-xs" />
-              </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">{idx.label}</p>
-
-              {/* `flex-1` pushes the chart to the bottom of every card so the row
-                  stays aligned, and the summary is no longer line-clamped — the
-                  truncation ellipsis read as unfinished rather than concise. */}
-              <p className="mt-2 flex-1 text-[11px] leading-relaxed text-muted-foreground">
-                {idx.summary}
-              </p>
-              <div className="mt-4">
-                <Sparkline data={idx.window} positive={idx.change >= 0} width="100%" height={44} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {more.length > 0 && (
-        <button
-          onClick={() => setExpanded(!expanded)}
-          aria-expanded={expanded}
-          className="mt-4 flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md"
-        >
-          {expanded ? "Hide indexes" : "Show all indexes"}{" "}
-          <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`} />
-        </button>
-      )}
-
-      {expanded && more.length > 0 && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                {[
-                  ["Index", "left"],
-                  ["Level", "right"],
-                  [`Change ${range}`, "right"],
-                  ["Coverage", "left"],
-                ].map(([label, align]) => (
-                  <th
-                    key={label}
-                    scope="col"
-                    className={`h-9 px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground ${
-                      align === "right" ? "text-right" : "text-left"
-                    }`}
+        <>
+          <ul>
+            {rows.map((idx) => {
+              const active = selected?.name === idx.name;
+              return (
+                <li
+                  key={idx.name}
+                  className={cn(
+                    "group flex items-stretch border-b border-border transition-colors hover:bg-surface-hover focus-within:bg-surface-hover",
+                    active && "bg-surface shadow-[inset_2px_0_0_hsl(var(--foreground))]",
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedName(idx.name)}
+                    className="flex min-h-[calc(var(--dash-row)+8px)] min-w-0 flex-1 items-center gap-3 py-2 pl-[var(--dash-pad)] pr-1 text-left focus-visible:outline-none"
                   >
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {more.map((idx) => (
-                <tr key={idx.name} className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover">
-                  <td className="px-4 py-3 text-foreground">{idx.name}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-foreground">{idx.level.toFixed(2)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <DeltaBadge value={idx.change} className="text-[13px]" />
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{idx.summary}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] leading-tight text-foreground">{idx.name}</span>
+                      <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
+                        {idx.models} {idx.models === 1 ? "model" : "models"} · {idx.sales12m.toLocaleString("en-US")}{" "}
+                        sales 12 mo
+                      </span>
+                    </span>
+                    <Sparkline
+                      data={toPercentChange(idx.window)}
+                      positive={idx.change >= 0}
+                      width={64}
+                      height={24}
+                    />
+                    <span className="w-[68px] shrink-0 text-right font-mono tabular-nums">
+                      <span className="block text-[13px] font-medium leading-tight text-foreground">
+                        {idx.level.toFixed(2)}
+                      </span>
+                      <DeltaBadge value={idx.change} showArrow={false} className="block text-[11px] leading-tight" />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={idx.pinned}
+                    aria-label={idx.pinned ? `Unpin ${idx.name}` : `Pin ${idx.name} to the top`}
+                    title={idx.pinned ? "Unpin" : "Pin to top"}
+                    onClick={() => togglePin(idx.name)}
+                    className={cn(
+                      "flex w-8 shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                      idx.pinned
+                        ? "text-foreground"
+                        : "text-muted-foreground/50 hover:text-foreground focus-visible:text-foreground",
+                    )}
+                  >
+                    <Pin className={cn("h-3.5 w-3.5", idx.pinned && "fill-current")} strokeWidth={1.5} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {selected && (
+            <div className="flex min-h-0 flex-1 flex-col justify-end bg-surface px-[var(--dash-pad)] py-3">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                {selected.name} · since five years ago
+              </p>
+              <StockChart
+                points={selected.points}
+                format={INDEX_FORMAT}
+                range={range}
+                rangeOptions={[]}
+                label={selected.name}
+                height="h-[150px] min-[1920px]:h-[190px]"
+                compact
+              />
+              <p className="mt-1 font-mono text-[10.5px] leading-snug text-muted-foreground">
+                100 = five years ago · sales-weighted change of models with a full five-year history
+              </p>
+            </div>
+          )}
+        </>
       )}
-
-      <p className="mt-3 text-[11px] text-muted-foreground/60">
-        Each index starts at 100 five years ago: the sales-weighted average price
-        change of models with a full five-year history and {INDEX_MIN_SALES_12M}+
-        sales in the last year, from Bring a Trailer results.
-      </p>
-    </section>
+    </Panel>
   );
 };
 

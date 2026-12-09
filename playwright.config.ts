@@ -17,6 +17,8 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: "http://supabase.test",
       VITE_SUPABASE_ANON_KEY: "test-anon-key",
+      // A local .env.local may turn on the dev-only auth bypass; tests need the real gate.
+      VITE_DEV_AUTH_BYPASS: "0",
     },
   },
 });

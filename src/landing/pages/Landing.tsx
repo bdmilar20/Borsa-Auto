@@ -1,10 +1,9 @@
 import SiteHeader from "../components/SiteHeader";
 import Hero from "../components/Hero";
-import MarqueTicker from "../components/MarqueTicker";
 import Product from "../components/Product";
-import Audiences from "../components/Audiences";
-import IndexPreview from "../components/IndexPreview";
-import GetStarted from "../components/GetStarted";
+import HowItWorks from "../components/HowItWorks";
+import Coverage from "../components/Coverage";
+import ClosingCta from "../components/ClosingCta";
 import SiteFooter from "../components/SiteFooter";
 
 const Landing = () => (
@@ -12,11 +11,10 @@ const Landing = () => (
     <SiteHeader />
     <main>
       <Hero />
-      <MarqueTicker />
-      <IndexPreview />
       <Product />
-      <Audiences />
-      <GetStarted />
+      <HowItWorks />
+      <Coverage />
+      <ClosingCta />
     </main>
     <SiteFooter />
   </div>

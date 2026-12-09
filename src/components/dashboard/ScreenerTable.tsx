@@ -3,11 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import Sparkline from "@/components/shared/Sparkline";
 import DeltaBadge from "@/components/shared/DeltaBadge";
-import SectionLabel from "@/components/shared/SectionLabel";
+import Panel from "@/components/dashboard/Panel";
+import CarIdentity from "@/components/dashboard/CarIdentity";
 import WatchStar from "@/components/shared/WatchStar";
 import CompareTray, { MAX_COMPARE } from "@/components/dashboard/CompareTray";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
+import { toInterests, usePreferences } from "@/lib/preferences";
+import { rankByRelevance } from "@/lib/relevance";
+import { segmentOf } from "@/lib/carContext";
 import type { MarketModel } from "@/lib/marketModel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePersistentState } from "@/lib/usePersistentState";
@@ -16,13 +20,14 @@ import {
   RangeKey,
   changeOver,
   formatUsd,
+  formatUsdCompact,
   monthsIn,
   sharedDomain,
   toPercentChange,
   windowOf,
 } from "@/lib/marketMetrics";
 
-type SortKey = "name" | "avgPrice" | "change" | "volume";
+type SortKey = "relevance" | "name" | "avgPrice" | "change" | "volume";
 type PriceBand = "any" | "under50" | "50to100" | "over100";
 type Direction = "all" | "up" | "down";
 
@@ -35,7 +40,8 @@ interface ScreenerPrefs {
 }
 
 const DEFAULT_PREFS: ScreenerPrefs = {
-  sortKey: "change",
+  // Relevance, not change: raw change puts the thinnest markets first. See relevance.ts.
+  sortKey: "relevance",
   sortAsc: false,
   makes: [],
   price: "any",
@@ -59,7 +65,7 @@ const PAGE_SIZE = 50;
 const FilterButton = ({ label, active }: { label: string; active: boolean }) => (
   <span
     className={cn(
-      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors duration-150",
+      "inline-flex items-center gap-1 rounded-none px-2 py-1 text-xs transition-colors duration-150",
       active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
     )}
   >
@@ -68,22 +74,83 @@ const FilterButton = ({ label, active }: { label: string; active: boolean }) => 
   </span>
 );
 
+
+const THREE_YEARS = 36;
+
+/** Plain label headers (the sortable ones use SortHeader). Never wrap. */
+const PlainHeader = ({ children, align = "right", className }: { children: string; align?: "left" | "right"; className?: string }) => (
+  <th
+    scope="col"
+    className={cn(
+      "h-8 whitespace-nowrap px-4 text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground",
+      align === "right" ? "text-right" : "text-left",
+      className,
+    )}
+  >
+    {children}
+  </th>
+);
+
+/**
+ * Low-to-high of the last 12 months of monthly prices, with a tick where the
+ * model trades now. Neutral on purpose: position within a range is not a change,
+ * so green and red stay out of it.
+ */
+const RangeBar = ({ history }: { history: number[] }) => {
+  const year = windowOf(history, 12);
+  if (year.length < 2) return <span className="text-muted-foreground">—</span>;
+  const low = Math.min(...year);
+  const high = Math.max(...year);
+  const now = year[year.length - 1];
+  const pos = high > low ? ((now - low) / (high - low)) * 100 : 50;
+  return (
+    <div
+      className="flex items-center justify-end gap-2 font-mono text-[11px] tabular-nums text-muted-foreground"
+      title={`12-month range: ${formatUsd(low)} to ${formatUsd(high)}; now ${formatUsd(now)}`}
+    >
+      <span className="w-[42px] text-right">{formatUsdCompact(low)}</span>
+      <span aria-hidden className="relative h-px w-[72px] bg-border-hover">
+        <span
+          className="absolute top-1/2 h-2.5 w-[3px] -translate-x-1/2 -translate-y-1/2 bg-foreground"
+          style={{ left: `${pos}%` }}
+        />
+      </span>
+      <span className="w-[42px] text-left">{formatUsdCompact(high)}</span>
+    </div>
+  );
+};
+
+const SALE_DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const formatSaleDate = (iso: string | null) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : SALE_DATE.format(d);
+};
+
 interface ScreenerTableProps {
   range: RangeKey;
   /** The compare dialog offers its own range chips; they drive the whole page. */
   onRangeChange: (next: RangeKey) => void;
+  className?: string;
 }
 
-const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
+const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) => {
   const navigate = useNavigate();
   const months = monthsIn(range);
-  const [prefs, setPrefs] = usePersistentState<ScreenerPrefs>("borsa.screener.v1", DEFAULT_PREFS);
+  const [prefs, setPrefs] = usePersistentState<ScreenerPrefs>("borsa.screener.v2", DEFAULT_PREFS);
   // The text filter is deliberately not persisted: a query restored on a later
   // visit reads as an empty table rather than as a filter someone set.
   const [query, setQuery] = useState("");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const { data: models = [], isLoading, isError } = useMarketModels();
+  const { preferences } = usePreferences();
+  // Position of each model in relevance order; built once per data/interest change.
+  const relevanceRank = useMemo(() => {
+    const rank = new Map<string, number>();
+    rankByRelevance(models, toInterests(preferences)).forEach((m, i) => rank.set(m.id, i));
+    return rank;
+  }, [models, preferences]);
   const allMakes = useMemo(() => [...new Set(models.map((c) => c.make))].sort(), [models]);
 
   const update = (patch: Partial<ScreenerPrefs>) => setPrefs((prev) => ({ ...prev, ...patch }));
@@ -111,6 +178,9 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
     const dir = prefs.sortAsc ? 1 : -1;
     return [...filtered].sort((a, b) => {
       switch (prefs.sortKey) {
+        case "relevance":
+          // Rank 0 is best, so "descending" (the default) means ascending rank.
+          return -dir * ((relevanceRank.get(a.car.id) ?? 0) - (relevanceRank.get(b.car.id) ?? 0));
         case "name":
           return dir * `${a.car.make} ${a.car.model}`.localeCompare(`${b.car.make} ${b.car.model}`);
         case "avgPrice":
@@ -121,7 +191,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
           return dir * (a.change - b.change);
       }
     });
-  }, [filtered, prefs.sortKey, prefs.sortAsc]);
+  }, [filtered, prefs.sortKey, prefs.sortAsc, relevanceRank]);
 
   /**
    * One y-domain shared by every row's trend chart.
@@ -141,20 +211,6 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
   const trendDomain = useMemo(
     () => sharedDomain(shown.map(({ car }) => toPercentChange(windowOf(car.priceHistory, months)))),
     [shown, months],
-  );
-
-  // "Trending" goes to the three strongest movers in the current view rather
-  // than to a hardcoded list of three car ids, which is what it used to be.
-  const trendingIds = useMemo(
-    () =>
-      new Set(
-        [...filtered]
-          .sort((a, b) => b.change - a.change)
-          .slice(0, 3)
-          .filter(({ change }) => change > 0)
-          .map(({ car }) => car.id),
-      ),
-    [filtered],
   );
 
   const selectedCars = useMemo(
@@ -200,7 +256,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
         scope="col"
         aria-sort={active ? (prefs.sortAsc ? "ascending" : "descending") : "none"}
         className={cn(
-          "h-9 select-none px-4 text-[11px] font-medium uppercase tracking-[0.08em]",
+          "h-8 select-none whitespace-nowrap px-4 text-[10.5px] font-medium uppercase tracking-[0.1em]",
           align === "right" ? "text-right" : "text-left",
           className,
         )}
@@ -231,22 +287,23 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
   };
 
   return (
-    <section aria-labelledby="screener-heading" className="mt-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <SectionLabel id="screener-heading">MARKET SCREENER</SectionLabel>
-        <p className="text-[11px] tabular-nums text-muted-foreground">
-          {isLoading
-            ? ""
-            : sorted.length === models.length
-              ? `${models.length.toLocaleString("en-US")} model${models.length === 1 ? "" : "s"}`
-              : `${sorted.length.toLocaleString("en-US")} of ${models.length.toLocaleString("en-US")} models`}
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-border">
+    <Panel
+      id="screener-heading"
+      title="MARKET SCREENER"
+      className={className}
+      bodyClassName="min-[2560px]:overflow-y-auto"
+      meta={
+        isLoading
+          ? undefined
+          : sorted.length === models.length
+            ? `${models.length.toLocaleString("en-US")} model${models.length === 1 ? "" : "s"}`
+            : `${sorted.length.toLocaleString("en-US")} of ${models.length.toLocaleString("en-US")} models`
+      }
+    >
+      <div>
         {/* Filter bar, attached to the table rather than floating above it so the
             two read as one instrument. */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-border px-[var(--dash-pad)] py-2">
           <div className="relative mr-1 flex min-w-[11rem] items-center">
             <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground" />
             <input
@@ -255,12 +312,12 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter models"
               aria-label="Filter models by name"
-              className="h-7 w-full rounded-md bg-transparent pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 w-full rounded-none bg-transparent pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
 
           <Popover>
-            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md">
+            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-none">
               <FilterButton
                 label={prefs.makes.length ? `Make · ${prefs.makes.length}` : "Make"}
                 active={prefs.makes.length > 0}
@@ -281,7 +338,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                             : [...prefs.makes, make],
                         })
                       }
-                      className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-surface-hover"
+                      className="flex w-full items-center gap-2.5 rounded-none px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-surface-hover"
                     >
                       <span
                         className={cn(
@@ -300,7 +357,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
           </Popover>
 
           <Popover>
-            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-md">
+            <PopoverTrigger className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-none">
               <FilterButton
                 label={PRICE_BANDS.find((b) => b.key === prefs.price)?.label ?? "Any price"}
                 active={prefs.price !== "any"}
@@ -313,7 +370,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                   type="button"
                   onClick={() => update({ price: band.key })}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover",
+                    "flex w-full items-center justify-between rounded-none px-2 py-1.5 text-left text-xs transition-colors hover:bg-surface-hover",
                     prefs.price === band.key ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
@@ -323,6 +380,19 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
               ))}
             </PopoverContent>
           </Popover>
+
+          <button
+            type="button"
+            onClick={() => update({ sortKey: "relevance", sortAsc: false })}
+            aria-pressed={prefs.sortKey === "relevance"}
+            title="Rank by how actively a model trades and how recently, boosted for the makes and eras you follow"
+            className={cn(
+              "rounded-none px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              prefs.sortKey === "relevance" ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Relevance
+          </button>
 
           <div role="group" aria-label="Direction" className="ml-1 flex items-center gap-0.5">
             {(
@@ -338,7 +408,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                 onClick={() => update({ direction: key })}
                 aria-pressed={prefs.direction === key}
                 className={cn(
-                  "rounded-md px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "rounded-none px-2 py-1 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   prefs.direction === key
                     ? "bg-secondary text-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -357,7 +427,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                 setQuery("");
                 update({ makes: [], price: "any", direction: "all" });
               }}
-              className="ml-auto rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="ml-auto rounded-none px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Reset
             </button>
@@ -366,30 +436,23 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
 
         <table className="w-full text-sm">
           <thead>
-            {/* Sticky under the 56px fixed nav — a fifteen-row screener scrolls
-                past its own headers otherwise. */}
-            <tr className="sticky top-14 z-10 border-b border-border bg-surface">
+            {/* Sticky under the 56px fixed nav — a long screener scrolls past its
+                own headers otherwise. */}
+            <tr className="sticky top-14 z-10 border-b border-border bg-surface min-[2560px]:top-0">
               {/* Both control columns are narrow on purpose: their contents are
                   hidden until hover, and wide empty columns leave the model
                   names floating a third of the way into the table. */}
-              <th scope="col" className="w-7 pl-3 pr-0" aria-label="Select for comparison" />
+              <th scope="col" className="hidden w-7 pl-3 pr-0 sm:table-cell" aria-label="Select for comparison" />
               <th scope="col" className="w-7 px-0" aria-label="Track" />
               <SortHeader label="Make + Model" k="name" align="left" className="pl-2" />
-              <th
-                scope="col"
-                className="h-9 px-4 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
-              >
-                Years
-              </th>
-              <SortHeader label="Avg Price" k="avgPrice" />
-              <SortHeader label={`Change ${range}`} k="change" />
-              <SortHeader label="Volume" k="volume" />
-              <th
-                scope="col"
-                className="h-9 px-4 text-right text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
-              >
-                Trend
-              </th>
+              <PlainHeader align="left" className="hidden xl:table-cell">Segment</PlainHeader>
+              <SortHeader label="Avg Price" k="avgPrice" className="px-2 sm:px-4" />
+              <SortHeader label={`Chg ${range}`} k="change" className="px-2 sm:px-4" />
+              <PlainHeader className="hidden lg:table-cell">Chg 3Y</PlainHeader>
+              <SortHeader label="Sales 12M" k="volume" className="hidden md:table-cell" />
+              <PlainHeader className="hidden xl:table-cell">12M range</PlainHeader>
+              <PlainHeader className="hidden min-[1440px]:table-cell">Last sale</PlainHeader>
+              <PlainHeader className="hidden sm:table-cell">Trend</PlainHeader>
             </tr>
           </thead>
           <tbody>
@@ -411,12 +474,12 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                     }
                   }}
                   className={cn(
-                    "group cursor-pointer border-b border-border transition-colors duration-150 last:border-0",
+                    "group h-[var(--dash-row)] cursor-pointer border-b border-border transition-colors duration-150 last:border-0",
                     "hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none",
                     selected && "bg-surface",
                   )}
                 >
-                  <td className="pl-3 pr-0">
+                  <td className="hidden pl-3 pr-0 sm:table-cell">
                     <button
                       type="button"
                       role="checkbox"
@@ -448,34 +511,43 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
                   <td className="px-0">
                     <WatchStar carId={car.id} label={label} revealOnHover />
                   </td>
-                  <td className="py-3 pl-2 pr-4">
-                    <span className="font-medium text-foreground">{label}</span>
-                    {trendingIds.has(car.id) && (
-                      <span className="ml-2 text-[11px] text-highlight">Trending</span>
-                    )}
-                    {change < 0 && <span className="ml-2 text-[11px] text-muted-foreground">Cooling</span>}
+                  <td className="w-full max-w-0 py-1.5 pl-2 pr-2 sm:pr-4 xl:w-[26%]">
+                    <CarIdentity car={car} />
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-muted-foreground">
-                    {car.yearStart}–{car.yearEnd}
+                  <td className="hidden whitespace-nowrap px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground xl:table-cell">
+                    {segmentOf(car)}
                   </td>
                   {/* Figures right-align so their digits line up column-wise —
                       left-aligned prices of different lengths cannot be scanned. */}
-                  <td className="px-4 py-3 text-right tabular-nums text-foreground">
+                  <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono text-[13px] font-medium tabular-nums text-foreground sm:px-4">
                     {formatUsd(car.avgPrice)}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <DeltaBadge value={change} className="text-[13px]" />
+                  <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono text-[13px] tabular-nums sm:px-4">
+                    <DeltaBadge value={change} />
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                    {car.auctionVolume}
+                  <td className="hidden whitespace-nowrap px-4 py-1.5 text-right font-mono text-[13px] tabular-nums lg:table-cell">
+                    {car.priceHistory.length > THREE_YEARS ? (
+                      <DeltaBadge value={changeOver(car.priceHistory, THREE_YEARS)} showArrow={false} />
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </td>
-                  <td className="py-3 pl-4 pr-4">
+                  <td className="hidden px-4 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground md:table-cell">
+                    {car.auctionVolume.toLocaleString("en-US")}
+                  </td>
+                  <td className="hidden px-4 py-1.5 xl:table-cell">
+                    <RangeBar history={car.priceHistory} />
+                  </td>
+                  <td className="hidden whitespace-nowrap px-4 py-1.5 text-right font-mono text-[12px] tabular-nums text-muted-foreground min-[1440px]:table-cell">
+                    {formatSaleDate(car.lastSaleDate)}
+                  </td>
+                  <td className="hidden py-1.5 pl-4 pr-4 sm:table-cell">
                     <div className="flex justify-end">
                       <Sparkline
                         data={toPercentChange(windowOf(car.priceHistory, months))}
                         positive={change >= 0}
                         width={72}
-                        height={26}
+                        height={24}
                         domain={trendDomain}
                       />
                     </div>
@@ -491,7 +563,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
             <button
               type="button"
               onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="rounded-none px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Show {Math.min(PAGE_SIZE, sorted.length - visible)} more of{" "}
               {(sorted.length - visible).toLocaleString("en-US")}
@@ -523,7 +595,7 @@ const ScreenerTable = ({ range, onRangeChange }: ScreenerTableProps) => {
         onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
         onClear={() => setCompareIds([])}
       />
-    </section>
+    </Panel>
   );
 };
 
