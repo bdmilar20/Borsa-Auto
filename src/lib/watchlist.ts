@@ -23,6 +23,8 @@ import {
  */
 
 const KEY = "borsa.watchlist.v1";
+/** The user whose list the local copy mirrors, so it never leaks into another account. */
+const OWNER_KEY = "borsa.watchlist.owner.v1";
 
 function read(): string[] {
   if (typeof window === "undefined") return [];
@@ -78,6 +80,14 @@ export function useWatchlist(): string[] {
 export const findDefaultWatchlist = (lists: Watchlist[]): Watchlist | undefined =>
   lists.find((w) => w.name === DEFAULT_WATCHLIST_NAME && w.position === 0);
 
+/**
+ * The local ids to merge into `userId`'s remote list: all of them when the local
+ * copy was never tied to an account or belongs to this user; none when it
+ * mirrors someone else's list (another person signed in on this browser).
+ */
+export const localIdsFor = (owner: string | null, userId: string, local: string[]): string[] =>
+  owner && owner !== userId ? [] : local;
+
 /** Union keeping `remote` order first, then local-only additions. */
 export const mergeIds = (remote: string[], local: string[]): string[] => [
   ...remote,
@@ -119,7 +129,14 @@ function useDefaultWatchlistSync() {
     if (!live || !userId || hydratedFor.current === userId) return;
     hydratedFor.current = userId;
     const remote = defaultRef.current?.modelSlugs ?? [];
-    const merged = mergeIds(remote, ids);
+    let owner: string | null = null;
+    try {
+      owner = window.localStorage.getItem(OWNER_KEY);
+      window.localStorage.setItem(OWNER_KEY, userId);
+    } catch {
+      // Storage unavailable; treat the local list as unowned.
+    }
+    const merged = mergeIds(remote, localIdsFor(owner, userId, ids));
     const same = merged.length === ids.length && merged.every((x, i) => x === ids[i]);
     if (!same) commit(merged);
     if (merged.length !== remote.length) push?.(merged);

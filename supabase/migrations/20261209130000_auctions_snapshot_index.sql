@@ -1,4 +1,6 @@
--- UNAPPLIED. Written for review; run it by hand once approved.
+-- Applied to production 2026-12-09 by running the statement on its own (execute_sql),
+-- so it is not in supabase_migrations.schema_migrations. Index verified valid and
+-- used by the snapshot's sold-in-12-months count (Index Only Scan).
 --
 -- Why: the dashboard's market snapshot counts sold / bid_to auctions over the last
 -- 12 months and picks the top sale. On a cold anon connection those queries scan

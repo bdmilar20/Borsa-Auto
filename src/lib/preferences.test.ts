@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import {
+  adoptableItems,
+  adoptablePreferences,
   DEFAULT_PREFERENCES,
   isMissingTable,
   mergePreferences,
@@ -14,7 +16,7 @@ import {
   toInterests,
   upsertById,
 } from "@/lib/preferences";
-import { mergeIds } from "@/lib/watchlist";
+import { localIdsFor, mergeIds } from "@/lib/watchlist";
 
 describe("preferences", () => {
   it("has the documented defaults", () => {
@@ -73,5 +75,32 @@ describe("list helpers", () => {
   });
   it("merges default watchlist ids keeping remote first", () => {
     expect(mergeIds(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("adopting data saved before the tables existed", () => {
+  it("copies local preferences into a brand-new user's first row", () => {
+    const adopted = adoptablePreferences(null, { onboardedAt: "2026-12-09T00:00:00Z", interestsMakes: ["ford"] });
+    expect(adopted?.onboardedAt).toBe("2026-12-09T00:00:00Z");
+    expect(adopted?.interestsMakes).toEqual(["ford"]);
+    expect(adopted?.defaultRange).toBe(DEFAULT_PREFERENCES.defaultRange);
+  });
+  it("never overwrites an existing remote row", () => {
+    expect(adoptablePreferences({ user_id: "u" }, { onboardedAt: "x" })).toBeNull();
+  });
+  it("adopts nothing when nothing was saved locally", () => {
+    expect(adoptablePreferences(null, null)).toBeNull();
+    expect(adoptablePreferences(null, {})).toBeNull();
+  });
+  it("copies local list items only when the remote list is empty", () => {
+    expect(adoptableItems([], [1, 2])).toEqual([1, 2]);
+    expect(adoptableItems(null, [1])).toEqual([1]);
+    expect(adoptableItems([{}], [1])).toEqual([]);
+    expect(adoptableItems([], null)).toEqual([]);
+  });
+  it("does not merge another account's local watchlist", () => {
+    expect(localIdsFor(null, "b", ["x"])).toEqual(["x"]);
+    expect(localIdsFor("b", "b", ["x"])).toEqual(["x"]);
+    expect(localIdsFor("a", "b", ["x"])).toEqual([]);
   });
 });

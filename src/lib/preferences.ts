@@ -12,6 +12,9 @@ import type { Interests } from "@/lib/relevance";
  * signed out, or the tables do not exist yet (migration unapplied), everything
  * reads and writes localStorage instead, so the UI works either way. Hooks expose
  * `source` so a screen can say where the data lives. All writes are optimistic.
+ * The first remote read for a user with no rows copies any data saved locally
+ * before the tables existed, then clears the local copy so it moves to exactly
+ * one account.
  */
 
 export type DataSource = "supabase" | "local";
@@ -159,6 +162,25 @@ export function isMissingTable(error: unknown): boolean {
   return e.code === "42P01" || e.code === "PGRST205" || e.status === 404;
 }
 
+/**
+ * Preferences saved to localStorage before the tables existed, to copy into a
+ * user's first remote row. Returns null when the user already has a row or
+ * nothing was saved locally, so a returning user is never overwritten and a
+ * user who onboarded in local mode is not sent through the questionnaire again.
+ */
+export function adoptablePreferences(
+  remoteRow: Row | null,
+  local: Partial<Preferences> | null,
+): Preferences | null {
+  if (remoteRow) return null;
+  if (!local || typeof local !== "object" || Object.keys(local).length === 0) return null;
+  return normalizePreferences(local);
+}
+
+/** Local items to copy up: only when the user has nothing remote yet. */
+export const adoptableItems = <T>(remote: unknown[] | null, local: T[] | null): T[] =>
+  (remote?.length ?? 0) === 0 && Array.isArray(local) ? local : [];
+
 export const sortWatchlists = (lists: Watchlist[]) =>
   [...lists].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 
@@ -181,6 +203,14 @@ function readLocal<T>(key: string, fallback: T): T {
     return raw === null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
+  }
+}
+
+function clearLocal(key: string) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage unavailable; nothing to clear.
   }
 }
 
@@ -247,6 +277,15 @@ export function usePreferences() {
             .eq("user_id", uid)
             .maybeSingle();
           if (error) throw error;
+          const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, null));
+          if (adopt) {
+            const { error: upsertError } = await supabase
+              .from("user_preferences")
+              .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id" });
+            if (upsertError) throw upsertError;
+            clearLocal(LOCAL_KEYS.preferences);
+            return adopt;
+          }
           return preferencesFromRow(data);
         },
         () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, {})),
@@ -322,6 +361,16 @@ export function useWatchlists() {
             .eq("user_id", uid)
             .order("position");
           if (error) throw error;
+          const adopt = adoptableItems(data, readLocal<Watchlist[] | null>(LOCAL_KEYS.watchlists, null));
+          if (adopt.length > 0) {
+            const { data: inserted, error: insertError } = await supabase
+              .from("user_watchlists")
+              .insert(adopt.map((w) => ({ user_id: uid, name: w.name, model_slugs: w.modelSlugs, position: w.position })))
+              .select("id, name, model_slugs, position");
+            if (insertError) throw insertError;
+            clearLocal(LOCAL_KEYS.watchlists);
+            return sortWatchlists((inserted ?? []).map(watchlistFromRow));
+          }
           return sortWatchlists((data ?? []).map(watchlistFromRow));
         },
         () => sortWatchlists(readLocal<Watchlist[]>(LOCAL_KEYS.watchlists, [])),
@@ -454,6 +503,25 @@ export function useGarage() {
             .eq("user_id", uid)
             .order("created_at");
           if (error) throw error;
+          const adopt = adoptableItems(data, readLocal<GarageCar[] | null>(LOCAL_KEYS.garage, null));
+          if (adopt.length > 0) {
+            const { data: inserted, error: insertError } = await supabase
+              .from("user_garage")
+              .insert(
+                adopt.map((c) => ({
+                  user_id: uid,
+                  model_slug: c.modelSlug,
+                  year: c.year,
+                  purchase_price: c.purchasePrice,
+                  purchase_date: c.purchaseDate,
+                  notes: c.notes,
+                })),
+              )
+              .select("id, model_slug, year, purchase_price, purchase_date, notes");
+            if (insertError) throw insertError;
+            clearLocal(LOCAL_KEYS.garage);
+            return (inserted ?? []).map(garageFromRow);
+          }
           return (data ?? []).map(garageFromRow);
         },
         () => readLocal<GarageCar[]>(LOCAL_KEYS.garage, []),

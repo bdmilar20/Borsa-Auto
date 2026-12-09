@@ -1,9 +1,7 @@
 -- Per-user preferences, watchlists and garage for the UI overhaul.
 --
--- Additive: creates three new tables, touches nothing existing. Not applied
--- anywhere yet. Until it is, the app falls back to localStorage (see
--- src/lib/preferences.ts), so applying it is safe at any time:
---   supabase db push            (or paste this file into the SQL editor)
+-- Additive: creates three new tables, touches nothing existing. Applied to
+-- production 2026-12-09, recorded as migration version 20261209120000.
 --
 -- Every table is owned by auth.users(id), cascades on user delete, has RLS on,
 -- and exposes per-operation policies to `authenticated` only. Policies use
