@@ -10,6 +10,14 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Drag measures, it no longer zooms
+
+- Removed drag-to-zoom from `StockChart`. Dragging still measures the span and shows the change
+  between the two months; releasing now leaves the window alone. The window is the range buttons'
+  job, and nothing else in the app moved it, so a drag that silently rewrote the x-axis read as a
+  glitch. The "Reset zoom" button, the double-click reset and the `zoomed` field on `ChartReadout`
+  (read by nothing) are gone with it.
+
 ## 2026-12-09 — Live auctions are real
 
 - **The LIVE and ENDING SOON tabs run on real data.** `https://bringatrailer.com/auctions/`

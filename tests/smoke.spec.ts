@@ -570,7 +570,7 @@ test.describe("signed in", () => {
     await expect(watchlist.getByText("1 tracked")).toBeVisible();
   });
 
-  test("headline chart: crosshair readout, drag-to-zoom, no focus box (stubbed)", async ({
+  test("headline chart: crosshair readout, drag measures only, no focus box (stubbed)", async ({
     page,
   }) => {
     await page.goto("/dashboard");
@@ -585,13 +585,13 @@ test.describe("signed in", () => {
     await page.mouse.move(box.x + 30, y);
     await expect(page.getByTestId("headline-index-level")).toHaveText("100.00");
 
-    // Press-drag across the plot measures, then zooms on release.
+    // Press-drag measures the span and then lets go of it: the window is
+    // the reader's to choose from the range buttons, and a drag never changes it.
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
     await page.mouse.up();
-    await expect(page.getByRole("button", { name: "Reset zoom" })).toBeVisible();
-    await page.getByRole("button", { name: "Reset zoom" }).click();
     await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveCount(0);
+    await expect(page.getByTestId("headline-index-level")).toBeVisible();
 
     // A mouse click never leaves a focus outline on the chart.
     await page.mouse.click(box.x + 40, y);

@@ -137,7 +137,7 @@ const DotMark = ({
 
 /**
  * The one time-series chart. Single series reads like a stock chart (hero
- * readout, crosshair, drag-to-measure, drag-to-zoom); several series share a
+ * readout, crosshair, drag-to-measure); several series share a
  * y axis in dollars or in percent change from the window's start.
  */
 const StockChart = (props: StockChartProps) => {
@@ -165,16 +165,13 @@ const StockChart = (props: StockChartProps) => {
 
   const gradientId = `stock-${useId().replace(/:/g, "")}`;
 
-  // ---- range + zoom ------------------------------------------------------
+  // ---- range -------------------------------------------------------------
   const [innerRange, setInnerRange] = useState<RangeKey>(defaultRange);
   const range = rangeProp ?? innerRange;
-  const [zoom, setZoom] = useState<[number, number] | null>(null);
   const setRange = (next: RangeKey) => {
     setInnerRange(next);
-    setZoom(null);
     onRangeChange?.(next);
   };
-  useEffect(() => setZoom(null), [range]);
 
   // ---- data --------------------------------------------------------------
   const inputs = useMemo<ChartSeries[]>(
@@ -223,9 +220,8 @@ const StockChart = (props: StockChartProps) => {
   const view = useMemo(() => {
     if (allTimes.length === 0) return null;
     const windowed = windowOf(allTimes, months);
-    let from = windowed[0];
-    let to = allTimes[allTimes.length - 1];
-    if (zoom) [from, to] = zoom;
+    const from = windowed[0];
+    const to = allTimes[allTimes.length - 1];
     const times = allTimes.filter((t) => t >= from && t <= to);
     if (times.length < 2) return null;
 
@@ -294,7 +290,7 @@ const StockChart = (props: StockChartProps) => {
       xDomain: [times[0], times[times.length - 1]] as [number, number],
       up,
     };
-  }, [allTimes, months, zoom, prepared, inputs, percent, isMulti, markerRows, compact, volume]);
+  }, [allTimes, months, prepared, inputs, percent, isMulti, markerRows, compact, volume]);
 
   const defs = useMemo<SeriesDef[]>(
     () =>
@@ -329,7 +325,7 @@ const StockChart = (props: StockChartProps) => {
   const drag = useRef<{ x: number; idx: number; id: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // A new window or zoom invalidates indexes held against the old one.
+  // A new window invalidates indexes held against the old one.
   useEffect(() => {
     setHover(null);
     setAnchor(null);
@@ -379,7 +375,7 @@ const StockChart = (props: StockChartProps) => {
     const hit = xToIndex(e.clientX);
     if (!hit) return;
     setHover(hit.idx);
-    if (e.pointerType === "touch") return; // touch scrubs, never zooms
+    if (e.pointerType === "touch") return; // touch scrubs rather than measuring
     if (!inPlot(e)) return;
     drag.current = { x: hit.x, idx: hit.idx, id: e.pointerId };
     setAnchor(hit.idx);
@@ -403,11 +399,6 @@ const StockChart = (props: StockChartProps) => {
   const endDrag = (e: PointerEvent, commit: boolean) => {
     const d = drag.current;
     if (d && e.currentTarget.hasPointerCapture?.(d.id)) e.currentTarget.releasePointerCapture(d.id);
-    if (commit && measuring && view && anchor != null && hover != null && anchor !== hover) {
-      const [a, b] = anchor < hover ? [anchor, hover] : [hover, anchor];
-      // Two points at least, or there is nothing to draw.
-      if (b - a >= 1) setZoom([view.times[a], view.times[b]]);
-    }
     drag.current = null;
     setAnchor(null);
     setMeasuring(false);
@@ -423,15 +414,12 @@ const StockChart = (props: StockChartProps) => {
       setHover(Math.min(last, Math.max(0, from + (e.key === "ArrowLeft" ? -1 : 1))));
     } else if (e.key === "Home") setHover(0);
     else if (e.key === "End") setHover(last);
-    else if (e.key === "Escape") {
-      setHover(null);
-      setZoom(null);
-    }
+    else if (e.key === "Escape") setHover(null);
   };
 
   // ---- readout -----------------------------------------------------------
   const readout = useMemo<ChartReadout>(() => {
-    const base = { range, zoomed: zoom != null };
+    const base = { range };
     const counts = !isMulti && volume != null;
     const volumeAt = (t: number) => (counts ? (volumeByMonth.get(t) ?? 0) : null);
     if (!view)
@@ -447,9 +435,7 @@ const StockChart = (props: StockChartProps) => {
         marker: null,
       };
 
-    const idle = zoom
-      ? `${formatMonthYear(view.times[0])} → ${formatMonthYear(view.times[view.times.length - 1])}`
-      : `over ${rangeLabel(range)}`;
+    const idle = `over ${rangeLabel(range)}`;
     const main = view.rows[0];
     const single = !isMulti;
 
@@ -497,7 +483,7 @@ const StockChart = (props: StockChartProps) => {
       volume: volumeAt(view.times[view.times.length - 1]),
       marker: null,
     };
-  }, [view, zoom, range, hover, anchor, measuring, isMulti, volume, volumeByMonth, markerHover]);
+  }, [view, range, hover, anchor, measuring, isMulti, volume, volumeByMonth, markerHover]);
 
   // ---- range buttons -----------------------------------------------------
   const disabledKeys = useMemo(
@@ -640,7 +626,6 @@ const StockChart = (props: StockChartProps) => {
             }
             if (e.pointerType === "touch") setHover(null);
           }}
-          onDoubleClick={() => setZoom(null)}
           onKeyDown={onKeyDown}
           onBlur={() => setHover(null)}
           data-testid="stock-chart"
@@ -819,18 +804,9 @@ const StockChart = (props: StockChartProps) => {
           />
         )}
         <div className="flex items-center gap-3">
-          {zoom && (
-            <button
-              type="button"
-              onClick={() => setZoom(null)}
-              className="rounded px-1 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground max-md:min-h-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              Reset zoom
-            </button>
-          )}
-          {!zoom && view && !compact && (
+          {view && !compact && (
             <span className="hidden font-mono text-[11px] text-muted-foreground/60 md:inline">
-              Drag to measure and zoom
+              Drag to measure
             </span>
           )}
         </div>
