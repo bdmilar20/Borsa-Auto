@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
-import IndexChart from "@/landing/components/IndexChart";
+import IndexStockChart from "@/components/charts/IndexStockChart";
 import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { BASE_LABEL, INDEX_NAME, INDEX_PARAMS as P } from "@/lib/collectorIndex";
 import { cn } from "@/lib/utils";
@@ -222,7 +222,7 @@ const Methodology = () => {
 
         {index && (
           <div className="mb-14 border border-border bg-surface p-5 sm:p-6">
-            <IndexChart index={index} height={280} size="md" />
+            <IndexStockChart index={index} size="md" rangeOptions={["1Y", "5Y", "All"]} height="h-[280px]" />
           </div>
         )}
 
