@@ -24,6 +24,12 @@ export interface MarketModel {
   priceHistory: number[];
   /** `Mon YYYY` label for each point of `priceHistory`. */
   monthLabels: string[];
+  /**
+   * Aligned with `priceHistory`: true where that month's rolling median came from
+   * real sales, false where the price was carried forward over a gap. Optional so
+   * hand-built models (tests, mocks) need not supply it; absent means "assume real".
+   */
+  observed?: boolean[];
 }
 
 export interface ModelStatsRow {
@@ -58,8 +64,12 @@ export interface MarketSnapshot {
   topSale: AuctionSale | null;
 }
 
-/** Models with fewer recent sales than this are too thin to rank as movers. */
-export const MIN_SALES_FOR_RANKING = 12;
+/**
+ * Models with fewer sales in the last 12 months than this are too thin to rank as
+ * movers. 24 is two sales a month: below it a single lot can swing a rolling
+ * median by hundreds of percent (Yugo GV +3746% on two sales).
+ */
+export const MIN_SALES_FOR_RANKING = 24;
 
 const monthLabel = (date: Date) =>
   date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -75,26 +85,29 @@ const monthLabel = (date: Date) =>
 export function fillHistory(
   medians: (number | null)[],
   firstMonth: string,
-): { priceHistory: number[]; monthLabels: string[] } {
+): { priceHistory: number[]; monthLabels: string[]; observed: boolean[] } {
   const start = medians.findIndex((v) => v != null && v > 0);
-  if (start === -1) return { priceHistory: [], monthLabels: [] };
+  if (start === -1) return { priceHistory: [], monthLabels: [], observed: [] };
 
   const [y, m] = firstMonth.split("-").map(Number);
   const priceHistory: number[] = [];
   const monthLabels: string[] = [];
+  const observed: boolean[] = [];
   let last = 0;
   for (let i = start; i < medians.length; i++) {
     const v = medians[i];
-    if (v != null && v > 0) last = v;
+    const real = v != null && v > 0;
+    if (real) last = v;
+    observed.push(real);
     priceHistory.push(last);
     monthLabels.push(monthLabel(new Date(Date.UTC(y, m - 1 + i, 1))));
   }
-  return { priceHistory, monthLabels };
+  return { priceHistory, monthLabels, observed };
 }
 
 /** Null when the model has no priced month in the last five years. */
 export function toMarketModel(row: ModelStatsRow): MarketModel | null {
-  const { priceHistory, monthLabels } = fillHistory(row.monthly_median ?? [], row.first_month);
+  const { priceHistory, monthLabels, observed } = fillHistory(row.monthly_median ?? [], row.first_month);
   if (priceHistory.length === 0 || !row.make || !row.model) return null;
   return {
     id: row.slug,
@@ -108,6 +121,7 @@ export function toMarketModel(row: ModelStatsRow): MarketModel | null {
     lastSaleDate: row.last_sale_date,
     priceHistory,
     monthLabels,
+    observed,
   };
 }
 
