@@ -10,6 +10,23 @@ once the change is committed.
 
 ---
 
+## 2026-12-08 — BaT backfill ingest and shared agent instructions
+
+- New `scripts/ingest/` (Node 26 runs the .ts files directly, no build step): `backfill.ts`
+  walks all ~2,350 BaT model pages; `load.ts` loads a `--dry-run` NDJSON file; `bat.ts` holds
+  parsing, covered by `bat.test.ts` (vitest now also includes `scripts/**/*.test.ts`).
+- Model IDs must come from each model page's embedded `base_filter`. The alert-bell IDs on
+  `/models/` are post IDs and silently return zero listings for many models.
+- `listings-filter` rejects `per_page` > 60 and stops at ~10k items per query. Models over the
+  cap are listed at the end of a backfill run.
+- Migration `20261209020636_prepare_auctions_for_bat_backfill` deleted all 286 Apify rows
+  (owner approved), added `title`, `outcome`, `bat_listing_id`, `bat_model_slug`, dropped
+  `raw_payload` and the duplicate `auctions_url_key` index, added model/date indexes.
+- Instructions moved to `AGENTS.md` (read by Codex, Gemini, Cursor, Buzz); `CLAUDE.md` imports
+  it and keeps only Claude-specific notes. `.gemini/settings.json` points Gemini CLI at it.
+- `npx tsc --noEmit` checks nothing: root `tsconfig.json` has `files: []` and only references.
+  `npx tsc -b` does check, and currently reports 4 errors in pages. Not fixed yet.
+
 ## 2026-12-08 — Retire the Apify → Make pipeline
 
 - Deleted Make scenario `5342118` and its webhook `2479090` (12 undelivered payloads discarded).
