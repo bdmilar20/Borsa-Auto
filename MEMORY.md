@@ -10,6 +10,11 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Add a Cars & Bids file importer
+
+- `scripts/ingest/cars-and-bids.ts` validates a local NDJSON file of authorized results and optionally imports it to `auctions` with `source = 'carsandbids'`. It uses the shared URL-conflict writer, so re-running a file skips existing URLs.
+- An approved Cars & Bids export or collection agreement is still needed for the first backfill. The importer preserves sold and reserve-not-met outcomes and leaves model matching to a future integration.
+
 ## 2026-12-09 — Make → model → variant: split BaT's coarse model pages
 
 - BaT model pages lump variants and even different cars together: `lamborghini/aventador` held
