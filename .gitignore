@@ -40,3 +40,10 @@ playwright-report/
 
 # Ingest checkpoints and dry-run output
 .cache/
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Agent skills installed per machine (e.g. `npx skills add`), not part of the app
+.agents/
+skills-lock.json

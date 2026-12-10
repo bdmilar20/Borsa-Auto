@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 38"><mask id="k-hm"><path d="M7 0H57L64 7V31L57 38H7L0 31V7Z" fill="#fff"/>
-<g fill="none" stroke="#000" stroke-width="4.2" stroke-linejoin="miter">
-<path d="M13.5 9.5V28.5M13.5 9.5H22.5a4.75 4.75 0 0 1 0 9.5H13.5M13.5 19H23.5a4.75 4.75 0 0 1 0 9.5H13.5"/>
-<path d="M36 30L43.5 8H45.5L53 30M38.6 23H50.4"/></g></mask>
-<rect width="64" height="38" fill="#f5f5f5" mask="url(#k-hm)"/></svg>
