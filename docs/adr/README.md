@@ -19,3 +19,5 @@ write a new one that supersedes it.
 | [0007](0007-derive-every-change-from-the-series.md) | Derive every percentage change from the plotted series | Accepted |
 | [0008](0008-monotone-palette.md) | Monotone palette; green and red mean only up and down | Accepted |
 | [0009](0009-hourly-live-auction-sync.md) | Sync live auctions hourly from BaT's auctions page | Accepted |
+| [0010](0010-licensed-model-photos.md) | Show licensed Wikimedia photos per model, never auction listing photos | Accepted |
+| [0011](0011-research-briefs.md) | Build research briefs from daily materialized aggregates and gate what they quote | Accepted |

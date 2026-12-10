@@ -10,6 +10,8 @@ import Garage from "./pages/Garage";
 import LiveAuctions from "./pages/LiveAuctions";
 import Methodology from "./pages/Methodology";
 import DataQuality from "./pages/DataQuality";
+import Research from "./pages/Research";
+import ResearchBrief from "./pages/ResearchBrief";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
@@ -34,6 +36,9 @@ const App = () => (
             {/* Public so the marketing site can link to it. */}
             <Route path="/methodology" element={<Methodology />} />
             <Route path="/data" element={<DataQuality />} />
+            {/* Public too: a brief is made to be shared, and it reads only public results. */}
+            <Route path="/research" element={<Research />} />
+            <Route path="/research/:kind/:slug" element={<ResearchBrief />} />
             <Route element={<RequireAuth />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/brand/:make" element={<BrandPage />} />

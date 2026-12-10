@@ -18,7 +18,7 @@ const AppLayout = ({ children, rightPanel }: AppLayoutProps) => (
       Skip to content
     </a>
     <TopNav />
-    <div className="mx-auto flex min-h-screen w-full flex-col lg:flex-row max-w-[2560px] pt-14">
+    <div className="mx-auto flex min-h-screen w-full flex-col lg:flex-row max-w-[2560px] pt-14 print:pt-0">
       <main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none px-6 py-8 lg:px-8 2xl:px-12 ${rightPanel ? "lg:pr-6 2xl:pr-8" : ""}`}>
         {children}
       </main>
