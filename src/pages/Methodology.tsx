@@ -166,7 +166,7 @@ const useActiveSection = () => {
 };
 
 const Methodology = () => {
-  const { data: index } = useCollectorIndex();
+  const { data: index, isLoading } = useCollectorIndex();
   const latest = index?.latest;
   const active = useActiveSection();
 
@@ -197,9 +197,15 @@ const Methodology = () => {
           </Para>
         </header>
 
-        {index && (
-          <div className="mb-14 border border-border bg-surface p-5 sm:p-6">
-            <IndexStockChart index={index} size="md" rangeOptions={["1Y", "5Y", "All"]} height="h-[280px]" />
+        {/* The frame keeps the loaded chart's height (measured at 412px and
+            1280px wide) while the index loads, so the text below never moves. */}
+        {(index || isLoading) && (
+          <div className="mb-14 min-h-[490px] border border-border bg-surface p-5 sm:min-h-[466px] sm:p-6">
+            {index ? (
+              <IndexStockChart index={index} size="md" rangeOptions={["1Y", "5Y", "All"]} height="h-[280px]" />
+            ) : (
+              <div role="status" aria-label="Loading the index chart" className="h-[440px] animate-pulse bg-muted/40 sm:h-[418px]" />
+            )}
           </div>
         )}
 

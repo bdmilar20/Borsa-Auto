@@ -58,6 +58,16 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   components and 30 unused dependencies. `npm run lint` now covers the whole repo and runs
   in CI, which also builds the landing site. Added a license, Dependabot, ADRs and this
   changelog, which replaces the agent work log.
+- Faster first load. Each page now loads its own code, with a placeholder in the page's
+  shape while it arrives, and charts download only on pages that draw one. The app's
+  first download is about half what it was (one 1.2 MB script before). The search palette
+  loads when first opened, and market data no longer refetches each time the tab regains
+  focus.
+
+### Fixed
+
+- Content no longer jumps while the dashboard's index chart and the methodology page's
+  chart load: both hold the space the loaded chart takes.
 
 ### Fixed
 
