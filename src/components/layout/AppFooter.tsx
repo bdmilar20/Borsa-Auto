@@ -11,6 +11,9 @@ const AppFooter = () => (
         <Link to="/methodology" className={link}>
           How the index works
         </Link>
+        <Link to="/data" className={link}>
+          Data quality
+        </Link>
         <a href={PRIVACY_URL} className={link}>
           Privacy
         </a>

@@ -57,7 +57,7 @@ Use npm; `package-lock.json` is the only lockfile. Ask before adding a dependenc
   (plans, notifications, price alerts, cost of ownership). Don't add a figure the data can't
   back; leave the feature out.
 - **Auth:** Supabase (Google, GitHub, email code; optional TOTP). App routes sit behind
-  `RequireAuth` (`src/components/auth/`); `/login`, `/auth/callback` and `/methodology` are
+  `RequireAuth` (`src/components/auth/`); `/login`, `/auth/callback`, `/methodology` and `/data` are
   public.
 - **Data:** `scripts/ingest/` fills `auctions` and `live_auctions` from BaT. Prices come
   from the `model_price_stats` materialized view and the index from `collector_index_segments`,

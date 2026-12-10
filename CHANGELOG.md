@@ -9,6 +9,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Added
 
+- Public [Data quality](https://borsa-auto.vercel.app/data) page: every BaT result counted
+  from ingest to index with the reason each exclusion applies, coverage by year and make,
+  model-mapping and outlier counts, self-checks, and live pipeline freshness.
 - Car page depth: a sortable comparable-sales table (date, year, mileage, result, price,
   link to the listing) covering five years of priced results; a Price drivers tab with
   price against mileage on a log scale and a model-year breakdown; and a model-family

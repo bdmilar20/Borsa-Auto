@@ -192,6 +192,37 @@ const corsHeaders = {
   "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
 };
 
+// The data quality views: a funnel that sums to 1,000 results, one late source
+// (live sync, three hours old on an hourly schedule) and passing self-checks.
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+const stubFunnel = [
+  ["reserve_not_met", 200],
+  ["non_usd", 20],
+  ["not_vehicle", 5],
+  ["modified", 75],
+  ["priced_other", 100],
+  ["index", 600],
+].map(([stage, n]) => ({ stage, n, priced_flag_disagrees: 0, reason_disagrees: 0 }));
+const stubFreshness = [
+  { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
+  { source: "live_sync", last_at: hoursAgo(3), expected_every: "01:00:00" },
+  { source: "index", last_at: hoursAgo(0.25), expected_every: "01:00:00" },
+];
+const stubDataQuality: Record<string, object[]> = {
+  data_quality_funnel: stubFunnel,
+  data_quality_by_year: [{ sale_year: 2026, results: 1000, sold: 800, priced: 700, indexed: 600 }],
+  data_quality_by_make: [
+    { make: "Porsche", results: 1000, sold: 800, priced: 700, rule_matched: 70, first_year: 2014, last_year: 2026 },
+  ],
+  data_quality_currencies: [{ currency: "EUR", n: 20 }],
+  data_quality_metrics: [
+    { key: "outlier:links_dropped", value: 3 },
+    { key: "outlier:links_eligible", value: 400 },
+    { key: "refreshed_at", value: Date.now() / 1000 },
+  ],
+  "rpc/data_freshness": stubFreshness,
+};
+
 async function stubSupabase(page: Page) {
   const fulfill =
     (rows: object[]) =>
@@ -220,6 +251,9 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/price_model_terms**", fulfill(stubPriceTerms));
   await page.route("**/rest/v1/model_price_drivers**", fulfill(stubDrivers));
   await page.route("**/rest/v1/model_photos**", fulfill(stubPhotoRows));
+  for (const [path, rows] of Object.entries(stubDataQuality)) {
+    await page.route(`**/rest/v1/${path}**`, fulfill(rows));
+  }
   await page.route("https://upload.wikimedia.org/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: onePixelPng }),
   );
@@ -376,6 +410,22 @@ test.describe("signed out", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
     ).toBeVisible();
+  });
+
+  test("data quality is public and reconciles the funnel (stubbed)", async ({ page }) => {
+    await page.goto("/data");
+    await expect(page.getByRole("heading", { level: 1, name: "Data quality" })).toBeVisible();
+    await expect(page.getByText("1,000", { exact: true }).first()).toBeVisible();
+    const funnel = page.getByRole("table", { name: /first rule that excludes it/ });
+    await expect(funnel.locator('tr[data-stage="index"]')).toContainText("60.0%");
+    await expect(funnel.getByRole("row", { name: /All results ingested/ })).toContainText("1,000");
+    const live = page.locator('tr[data-source="live_sync"]');
+    await expect(live).toContainText("Late");
+    await expect(page.locator('tr[data-source="index"]')).toContainText("On time");
+    await expect(page.getByText("1 of 3 stages is behind schedule")).toBeVisible();
+    await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Data quality" }).click();
+    await expect(page).toHaveURL(/\/data$/);
   });
 
   test("methodology stays public", async ({ page }) => {
