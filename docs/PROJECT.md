@@ -281,7 +281,8 @@ Post-login redirects go through `safeNext` (`src/lib/authProviders.ts`), which a
 same-origin paths.
 
 **Edge.** `vercel.json` sends a CSP (`script-src 'self'`; `connect-src` to the Supabase
-project only; fonts from Google; images from any https host), HSTS, `nosniff`,
+project only; fonts from Google; images only from Wikimedia Commons and the Google/GitHub
+avatar hosts, never BaT's CDN, whose terms forbid hotlinking), HSTS, `nosniff`,
 `X-Frame-Options: DENY` / `frame-ancestors 'none'`, a strict referrer policy and a
 Permissions-Policy, on both Vercel projects. A new external script, API or websocket host
 must be added to the CSP or it is blocked. `api/waitlist-notification.ts` accepts only
