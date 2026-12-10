@@ -31,7 +31,6 @@ interface AuctionResult {
   sold_date: string | null;
   bid_count: number | null;
   has_reserve: boolean | null;
-  photo_url: string | null;
   url: string | null;
   condition_notes: string | null;
 }
@@ -51,7 +50,8 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
       rel="noopener noreferrer"
       className="group flex flex-col border border-border bg-background transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      {/* No listing photo: BaT's terms forbid in-line links to its images. */}
+      {/* No listing photo: BaT's terms forbid in-line links to its images
+          (docs/adr/0010-licensed-model-photos.md). The card links out instead. */}
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         {auction.noReserve ? (
           <span className="border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
@@ -224,7 +224,7 @@ const LiveAuctions = () => {
     queryFn: async () => {
       let query = supabase
         .from("auctions")
-        .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, photo_url, url, condition_notes")
+        .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, url, condition_notes")
         .neq("source", "bringatrailer-non-vehicle")
         .order("sold_date", { ascending: false })
         .limit(20);

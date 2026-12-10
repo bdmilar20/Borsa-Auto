@@ -168,6 +168,24 @@ const stubDrivers = [
   },
 ];
 
+// The 911 SC's curated photo: a Commons thumbnail, answered below with a 1px PNG.
+const stubPhotoRows = [
+  {
+    slug: "porsche/911-sc",
+    image_url:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Porsche_911_SC.jpg/960px-Porsche_911_SC.jpg",
+    file_page_url: "https://commons.wikimedia.org/wiki/File:Porsche_911_SC.jpg",
+    author: "Test Author",
+    licence: "CC BY-SA 4.0",
+    licence_url: "https://creativecommons.org/licenses/by-sa/4.0",
+    depicts: "1981 Porsche 911 SC",
+  },
+];
+const onePixelPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -201,6 +219,10 @@ async function stubSupabase(page: Page) {
   await page.route("**/rest/v1/live_auctions**", fulfill(stubLiveAuctions));
   await page.route("**/rest/v1/price_model_terms**", fulfill(stubPriceTerms));
   await page.route("**/rest/v1/model_price_drivers**", fulfill(stubDrivers));
+  await page.route("**/rest/v1/model_photos**", fulfill(stubPhotoRows));
+  await page.route("https://upload.wikimedia.org/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: onePixelPng }),
+  );
   // The per-user tables are not migrated yet: answer like PostgREST does for a
   // missing table, so preferences, watchlists and the garage use localStorage.
   const missingTable = (route: Route) =>
@@ -732,6 +754,33 @@ test.describe("signed in", () => {
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
     ).toBeVisible();
     await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
+  });
+
+  test("car page shows the model's licensed photo with its credit (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/car/porsche/911-sc");
+    await expect(page.getByRole("img", { name: "1981 Porsche 911 SC" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Photo: Test Author" })).toHaveAttribute(
+      "href",
+      "https://commons.wikimedia.org/wiki/File:Porsche_911_SC.jpg",
+    );
+    await expect(page.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
+    // Listing photos are never rendered: no image may come from BaT.
+    await expect(page.locator('img[src*="bringatrailer.com"]')).toHaveCount(0);
+  });
+
+  test("car page shows a placeholder when no photo is curated (stubbed)", async ({
+    page,
+  }) => {
+    await page.route("**/rest/v1/model_photos**", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({ status: 200, headers: { ...corsHeaders, "content-type": "application/json" }, body: "[]" }),
+    );
+    await page.goto("/car/porsche/911-sc");
+    await expect(page.getByRole("img", { name: "No photo of the Porsche yet" })).toBeVisible();
+    await expect(page.getByText("No licensed photo yet")).toBeVisible();
   });
 
   test("car page prices one specific car from the model's weights (stubbed)", async ({

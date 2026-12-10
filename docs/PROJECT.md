@@ -63,7 +63,7 @@ Shared client: `src/integrations/supabase/client.ts`.
 | sold_price / sold_price_usd | bigint | final sale price / USD equivalent |
 | mileage | bigint | nullable |
 | url | text | **UNIQUE — used as upsert key** |
-| photo_url | text | hero image |
+| photo_url | text | BaT listing thumbnail. **Stored, never rendered**: BaT's terms forbid in-line linking (ADR 0010) |
 | sold_date | date | auction end date |
 | has_reserve | boolean | inverted from BaT's `noReserve` |
 | reserve_met | boolean | |
@@ -74,6 +74,23 @@ Shared client: `src/integrations/supabase/client.ts`.
 | source | text | `bringatrailer`, `bringatrailer-non-vehicle` or `carsandbids` |
 | currency | text | default `"USD"` |
 | created_at | timestamptz | default now() |
+
+#### `model_photos` (curated, licensed photo per model)
+
+One reviewed Wikimedia Commons photo per model slug, shown on the car page. See
+`docs/adr/0010-licensed-model-photos.md`. RLS on; anon and authenticated may read.
+
+| Column | Type | Notes |
+|---|---|---|
+| slug | text | PK; `model_price_stats.slug` / `auctions.model_slug` |
+| image_url | text | Commons thumbnail at 960px; check constraint: `https://upload.wikimedia.org/wikipedia/commons/thumb/%` |
+| file_page_url | text | Commons file page (author, licence, original) |
+| author / licence / licence_url | text | Credit "Photo: Author / Licence"; licence_url null for public domain |
+| depicts | text | What the photo shows, e.g. "2003 Porsche 911 Carrera 4S (996)"; also the alt text |
+| year_from / year_to | int | Years of the car shown (nullable when unknown) |
+| reviewed_at | date | Reviewed by eye against the model's generation and body style |
+
+Add photos by migration after reviewing them; only CC BY, CC BY-SA, CC0 or public domain.
 
 #### Empty/planned tables
 

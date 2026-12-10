@@ -13,6 +13,7 @@ import MakeMark from "@/components/shared/MakeMark";
 import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
 import PriceModelPanel from "@/components/car/PriceModelPanel";
 import ModelFamily from "@/components/car/ModelFamily";
+import ModelPhoto from "@/components/car/ModelPhoto";
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
@@ -193,6 +194,8 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const parent = root.id === car.id ? null : root;
   const rightPanel = (
     <div className="space-y-6">
+      {wide && <ModelPhoto slug={car.id} make={car.make} />}
+
       {/* Value Estimator */}
       {/* This card used to repeat the hero price verbatim, 300px to its right,
           and hang the thresholds off two colour-coded pills that wrapped onto
@@ -289,6 +292,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       </nav>
 
       <ModelFamily car={car} models={models} />
+
+      {/* On wide screens the photo heads the right panel; narrower, it leads the page. */}
+      {!wide && <ModelPhoto slug={car.id} make={car.make} className="mb-6 max-w-xl" />}
 
       {/* The chart owns the readout: hovering or dragging rewrites the price and
           change beside the title, and falls back to the window's close. */}
