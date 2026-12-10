@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
-import { useEffect, useRef, useState } from "react";
-import CommandPalette from "@/components/command/CommandPalette";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +21,10 @@ const navItems = [
   { label: "Live Auctions", short: "Live", path: "/auctions" },
   { label: "Research", short: "Research", path: "/research" },
 ];
+
+// Loaded on first open: the palette brings cmdk, the dialog and the full model
+// list query, none of which a page needs until someone searches.
+const CommandPalette = lazy(() => import("@/components/command/CommandPalette"));
 
 const TopNav = () => {
   const location = useLocation();
@@ -34,6 +37,9 @@ const TopNav = () => {
   useEffect(() => {
     searchOpenRef.current = searchOpen;
   }, [searchOpen]);
+  // Stays mounted after the first open so the dialog can animate closed.
+  const [paletteUsed, setPaletteUsed] = useState(false);
+  if (searchOpen && !paletteUsed) setPaletteUsed(true);
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -145,7 +151,11 @@ const TopNav = () => {
           )}
         </div>
       </header>
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />
+      {paletteUsed && (
+        <Suspense fallback={null}>
+          <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -19,6 +19,6 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "scripts/**/*.ts"],
+  "include": ["vite.config.ts", "vite.config.landing.ts", "vite.shared.ts", "scripts/**/*.ts"],
   "exclude": ["scripts/**/*.test.ts"]
 }
