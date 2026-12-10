@@ -7,6 +7,16 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ## 2026-12-10
 
+### Added
+
+- Car page depth: a sortable comparable-sales table (date, year, mileage, result, price,
+  link to the listing) covering five years of priced results; a Price drivers tab with
+  price against mileage on a log scale and a model-year breakdown; and a model-family
+  table comparing each variant's median, change and sales, with changes quoted only where
+  both ends of the window rest on enough sales.
+- A licensed Wikimedia Commons photo on the car page for 184 models, credited to its
+  author and licence ([ADR 0010](docs/adr/0010-licensed-model-photos.md)).
+
 ### Security
 
 - Database grants cut back to what the app uses (market data read-only, user tables own
