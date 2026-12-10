@@ -2,6 +2,9 @@ import { useMarketModels, useMarketSnapshot } from "@/lib/auctionsQueries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsd } from "@/lib/marketMetrics";
 
+/** Four columns when the strip is 600px or wider, otherwise two (see below). */
+const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
+
 /**
  * The stat strip under the index chart: fixed market context, none of it moves
  * with the window. Every figure covers the trailing 12 months of auction results.
@@ -11,8 +14,10 @@ import { formatUsd } from "@/lib/marketMetrics";
  * news, but colouring it green would teach the reader that green means "up and
  * to the right", which makes the rest of the page unreadable.
  *
- * Cells sit on a 1px rule (grid gap over a border-coloured backdrop), so the
- * strip stays tidy however many columns it wraps to.
+ * Cells sit on a 1px rule (grid gap over a border-coloured backdrop). Columns
+ * follow the strip's own width, not the viewport's, since the panel can be
+ * resized: four across from 600px, two across below, never an odd three that
+ * would leave a hole showing the backdrop.
  */
 const MarketSnapshot = () => {
   const { data: snapshot, isError } = useMarketSnapshot();
@@ -49,7 +54,8 @@ const MarketSnapshot = () => {
   return (
     <dl
       aria-label="Market snapshot"
-      className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4"
+      className="grid gap-px border-t border-border bg-border"
+      style={COLUMNS}
     >
       {stats.map((stat) => (
         <div key={stat.label} className="min-w-0 bg-background px-[var(--dash-pad)] py-[calc(var(--dash-pad)*0.75)]">

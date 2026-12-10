@@ -569,6 +569,72 @@ test.describe("signed in", () => {
     await expect(page.locator("#heatmap-heading")).toHaveCount(0);
   });
 
+  test("arrange: the grid is static until edit mode; a dragged panel moves and stays moved (stubbed)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+    const cell = (id: string) => page.locator(`[data-panel="${id}"]`);
+    await expect(cell("watchlist")).toHaveAttribute("data-cell", /^8,\d+,4,/);
+    // Normal mode: no grips, no resize handles.
+    await expect(page.getByRole("button", { name: /^Move or resize/ })).toHaveCount(0);
+    await expect(page.locator("[data-resize]")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Arrange" }).click();
+    await expect(page.getByTestId("edit-hint")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Move or resize Watchlist" })).toBeVisible();
+
+    // Drag the watchlist by its header onto the index panel's left edge.
+    const from = await cell("watchlist").locator("header").boundingBox();
+    const onto = await cell("index").boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(onto.x + 40, onto.y + onto.height / 2, { steps: 8 });
+    await expect(page.locator('[data-preview="watchlist"]')).toBeVisible();
+    await page.mouse.up();
+
+    await expect(cell("watchlist")).toHaveAttribute("data-cell", /^0,\d+,4,/);
+    await expect(cell("index")).toHaveAttribute("data-cell", /^4,\d+,8,/);
+
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.locator("[data-resize]")).toHaveCount(0);
+    await page.reload();
+    await expect(cell("watchlist")).toHaveAttribute("data-cell", /^0,\d+,4,/);
+  });
+
+  test("arrange: keyboard resizes a panel, Reset restores the default (stubbed)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+    const cell = (id: string) => page.locator(`[data-panel="${id}"]`);
+    await page.getByRole("button", { name: "Arrange" }).click();
+
+    // Shift+Left moves the index's right edge one column, and the watchlist takes it.
+    await page.getByRole("button", { name: "Move or resize Collector Car Index" }).focus();
+    await page.keyboard.press("Shift+ArrowLeft");
+    await expect(cell("index")).toHaveAttribute("data-cell", /^0,\d+,7,/);
+    await expect(cell("watchlist")).toHaveAttribute("data-cell", /^7,\d+,5,/);
+    // Arrow keys swap with the neighbour; focus stays on the grip.
+    await page.keyboard.press("ArrowRight");
+    await expect(cell("index")).toHaveAttribute("data-cell", /^5,\d+,7,/);
+    await expect(page.getByRole("button", { name: "Move or resize Collector Car Index" })).toBeFocused();
+
+    await page.getByRole("button", { name: "Reset layout" }).click();
+    await expect(cell("index")).toHaveAttribute("data-cell", /^0,\d+,8,/);
+    // Escape leaves edit mode.
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("edit-hint")).toHaveCount(0);
+  });
+
+  test("arrange: phones get one column and no editing (stubbed)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard");
+    await expect(page.locator("#headline-index-heading")).toBeVisible();
+    await expect(page.getByTestId("dashboard-grid")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Arrange" })).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test("movers leave out thin markets; the watchlist suggests liquid models (stubbed)", async ({
     page,
   }) => {

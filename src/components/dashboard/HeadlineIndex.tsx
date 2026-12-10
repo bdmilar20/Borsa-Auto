@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Info } from "lucide-react";
 import Panel from "@/components/dashboard/Panel";
+import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import MarketSnapshot from "@/components/dashboard/MarketSnapshot";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
@@ -58,6 +59,10 @@ const IndexInfo = () => (
  * point and its distance from the window's first point, so the number above the
  * chart is always consistent with what is drawn. Its range buttons are the one
  * range selector for the whole dashboard.
+ *
+ * On the grid the panel is a flex column and the chart takes whatever height
+ * the readout, footnote and stat strip leave, so a taller panel is a taller
+ * chart and never empty space. In the one-column flow it has a fixed height.
  */
 const HeadlineIndex = ({
   range,
@@ -69,6 +74,7 @@ const HeadlineIndex = ({
   className?: string;
 }) => {
   const { data: index, isLoading, isError } = useCollectorIndex();
+  const fills = usePanelFrame() === "grid";
 
   const points = useMemo<ChartPoint[]>(
     () => (index ? index.points.map((p) => ({ t: p.month, v: p.level })) : []),
@@ -122,7 +128,7 @@ const HeadlineIndex = ({
       className={className}
       bodyClassName="flex flex-col"
     >
-      <div className="px-[var(--dash-pad)] pb-3 pt-[var(--dash-pad)]">
+      <div className="flex min-h-0 flex-1 flex-col px-[var(--dash-pad)] pb-3 pt-[var(--dash-pad)]">
         <StockChart
           points={points}
           format={INDEX_FORMAT}
@@ -130,14 +136,15 @@ const HeadlineIndex = ({
           onRangeChange={onRangeChange}
           header={header}
           label="Borsa Collector Car Index"
-          height="h-[260px] sm:h-[320px] xl:h-[360px]"
+          className={fills ? "flex min-h-0 flex-1 flex-col" : undefined}
+          height={fills ? "min-h-[160px] flex-1" : "h-[260px] sm:h-[320px]"}
         />
-        <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+        <p className="mt-2 shrink-0 font-mono text-[11px] text-muted-foreground">
           {latest.label}: {latest.constituents} models priced from {latest.windowSales.toLocaleString("en-US")} sales
           {latest.provisional && " · provisional, month in progress"}
         </p>
       </div>
-      <div className="mt-auto">
+      <div className="shrink-0">
         <MarketSnapshot />
       </div>
     </Panel>

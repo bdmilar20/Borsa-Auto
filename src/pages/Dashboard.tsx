@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Check, LayoutGrid } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
 import HeadlineIndex from "@/components/dashboard/HeadlineIndex";
@@ -8,34 +9,16 @@ import ScreenerTable from "@/components/dashboard/ScreenerTable";
 import DashboardHeatMap from "@/components/dashboard/DashboardHeatMap";
 import WatchlistPanel from "@/components/dashboard/WatchlistPanel";
 import CustomizeSheet from "@/components/dashboard/CustomizeSheet";
+import DashboardGrid from "@/components/dashboard/DashboardGrid";
+import { PanelFrameContext } from "@/components/dashboard/panelFrame";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { CHART_RANGES, RangeKey, isRangeKey, rangeLabel } from "@/lib/marketMetrics";
 import { DEFAULT_PREFERENCES, usePreferences, useUpdatePreferences } from "@/lib/preferences";
-import { DEFAULT_LAYOUT, PanelId, movePanel, reorderPanel, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
-
-/**
- * Grid placement per panel, by viewport width. 12 columns throughout.
- *
- *   < 1280   everything full width, one column
- *   1280+    index 8 / watchlist 4, then movers 7 / indexes 5, then the wide panels
- *   1920+    index 6 / watchlist 3 / indexes 3 in the first row; movers beside the heat map
- *   2560+    movers take the row alone; heat map and screener sit side by side (the
- *            screener scrolls inside a panel as tall as the heat map)
- *
- * The grid packs densely: when a panel does not fit the space left in a row, a
- * later, narrower one fills the gap. That is what lifts "indexes" into the first
- * row at 1920 without a second layout, and it keeps working when panels are
- * reordered or hidden. Class strings are written out whole so Tailwind sees them.
- */
-const SPANS: Record<PanelId, string> = {
-  index: "col-span-12 xl:col-span-8 min-[1920px]:col-span-6",
-  watchlist: "col-span-12 xl:col-span-4 min-[1920px]:col-span-3",
-  movers: "col-span-12 xl:col-span-7 min-[1920px]:col-span-6 min-[2560px]:col-span-12",
-  indexes: "col-span-12 xl:col-span-5 min-[1920px]:col-span-3",
-  heatmap: "col-span-12 min-[1920px]:col-span-6",
-  screener: "col-span-12 min-[2560px]:col-span-6 min-[2560px]:max-h-[700px]",
-};
+import { DEFAULT_LAYOUT, PanelId, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
+import { DEFAULT_GRIDS, readingOrder, sanitizeGrid, type GridBreakpoint, type GridLayout, type StoredGrids } from "@/lib/dashboardGrid";
+import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
+import { cn } from "@/lib/utils";
 
 /** Padding and row height for every panel; the density toggle swaps these two numbers. */
 const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
@@ -43,19 +26,32 @@ const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
   compact: { "--dash-pad": "10px", "--dash-row": "36px" } as CSSProperties,
 };
 
+const toolbarButton =
+  "inline-flex h-7 items-center gap-1.5 border border-border px-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
 /**
- * The dashboard owns one piece of state: the time window, set by the index
- * chart's range buttons. Every panel reads it, so the movers, the indexes, the
- * screener's change column and the heat map all measure the same thing.
+ * The dashboard owns two pieces of state: the time window, set by the index
+ * chart's range buttons, and the panel layout.
  *
- * The window persists as the `defaultRange` preference (Supabase, or localStorage
- * until the migration is applied). Older builds kept it in `borsa.dashboard.range`;
- * that key is still written, and read when the preference is still at its default.
+ * The window: every panel reads it, so the movers, the indexes, the screener's
+ * change column and the heat map all measure the same thing. It persists as the
+ * `defaultRange` preference (Supabase, or localStorage until the migration is
+ * applied). Older builds kept it in `borsa.dashboard.range`; that key is still
+ * written, and read when the preference is still at its default.
+ *
+ * The layout: a tiling grid on screens `lg` and up (`DashboardGrid`), one per
+ * breakpoint, stored in the `layout.grid` preference once the user arranges it;
+ * below `lg`, one column in the grid's reading order. "Arrange" toggles edit
+ * mode; outside it the grid is static.
  */
 const Dashboard = () => {
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const [legacyRange, setLegacyRange] = usePersistentState<string>("borsa.dashboard.range", DEFAULT_PREFERENCES.defaultRange);
+  const breakpoint = useDashboardBreakpoint();
+  const [editRequested, setEditRequested] = useState(false);
+  // Narrow screens cannot edit; the request is remembered for when the window widens.
+  const editing = editRequested && breakpoint !== "flow";
 
   // The chart offers CHART_RANGES only; a stored 3Y (from the old chips) would select nothing.
   const usable = (key: unknown): RangeKey | undefined =>
@@ -72,65 +68,130 @@ const Dashboard = () => {
   };
 
   const { order, hidden } = preferences.layout;
-  const panels = visiblePanels(order, hidden);
-  const saveLayout = (nextOrder: string[], nextHidden: string[]) =>
-    updatePreferences.mutate({ layout: { order: nextOrder, hidden: nextHidden } });
+  const stored: StoredGrids = preferences.layout.grid ?? {};
+  const visible = visiblePanels(order, hidden);
+  const gridKey: GridBreakpoint = breakpoint === "flow" ? "lg" : breakpoint;
+  // Keyed on contents: `visible` is a new array every render.
+  const visibleKey = visible.join();
+  const storedLayout = stored[gridKey];
+  const layout = useMemo(
+    () => sanitizeGrid(storedLayout, visibleKey.split(",") as PanelId[], DEFAULT_GRIDS[gridKey]),
+    [storedLayout, visibleKey, gridKey],
+  );
+
+  const saveGrid = useCallback(
+    (next: GridLayout) =>
+      updatePreferences.mutate({
+        layout: { ...preferences.layout, grid: { ...preferences.layout.grid, [gridKey]: next } },
+      }),
+    [gridKey, preferences.layout, updatePreferences],
+  );
+
+  /** Hiding or showing a panel re-tiles every layout the user has saved. */
+  const togglePanel = (id: PanelId) => {
+    const nextHidden = toggleHidden(hidden, id);
+    const nextVisible = visiblePanels(order, nextHidden);
+    const grid: StoredGrids = {};
+    for (const key of Object.keys(stored) as GridBreakpoint[]) {
+      grid[key] = sanitizeGrid(stored[key], nextVisible, DEFAULT_GRIDS[key]);
+    }
+    updatePreferences.mutate({ layout: { order: resolveOrder(order), hidden: nextHidden, grid } });
+  };
+
+  const resetLayout = () => updatePreferences.mutate({ layout: DEFAULT_LAYOUT, density: DEFAULT_PREFERENCES.density });
+
+  // Escape leaves edit mode, unless a dialog or popover is the thing being closed.
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) setEditRequested(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing]);
 
   const render = (id: PanelId) => {
-    const className = SPANS[id];
     switch (id) {
       case "index":
-        return <HeadlineIndex key={id} range={range} onRangeChange={setRange} className={className} />;
+        return <HeadlineIndex key={id} range={range} onRangeChange={setRange} />;
       case "watchlist":
-        return <WatchlistPanel key={id} range={range} className={className} />;
+        return <WatchlistPanel key={id} range={range} />;
       case "movers":
-        return <MarketMovers key={id} range={range} className={className} />;
+        return <MarketMovers key={id} range={range} />;
       case "indexes":
-        return <MarketIndexes key={id} range={range} className={className} />;
+        return <MarketIndexes key={id} range={range} />;
       case "heatmap":
-        return <DashboardHeatMap key={id} range={range} className={className} />;
+        return <DashboardHeatMap key={id} range={range} />;
       case "screener":
-        return <ScreenerTable key={id} range={range} onRangeChange={setRange} className={className} />;
+        return <ScreenerTable key={id} range={range} onRangeChange={setRange} />;
     }
   };
 
   return (
     <AppLayout>
       <h1 className="sr-only">Dashboard</h1>
-      <div className="mb-3 flex items-center justify-end gap-3">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span
-              tabIndex={0}
-              data-testid="window-chip"
-              className="inline-flex h-7 cursor-default items-center border border-border px-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      <div className="mb-3 flex min-h-7 flex-wrap items-center justify-end gap-3">
+        {editing ? (
+          <>
+            <p className="mr-auto font-mono text-[11px] text-muted-foreground" data-testid="edit-hint">
+              Drag a header to move a panel: the middle of another panel swaps them, an edge splits it. Drag an edge to resize.
+            </p>
+            <button type="button" onClick={resetLayout} className={toolbarButton}>
+              Reset layout
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditRequested(false)}
+              className={cn(toolbarButton, "border-foreground/60 text-foreground hover:border-foreground")}
             >
-              Window <span className="ml-1.5 text-foreground">{rangeLabel(range)}</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" className="max-w-[260px] rounded-none font-mono text-[11px] leading-snug">
-            The time window for every panel. Change it with the range buttons on the index chart.
-          </TooltipContent>
-        </Tooltip>
-        <CustomizeSheet
-          order={order}
-          hidden={hidden}
-          density={preferences.density}
-          onMove={(id, direction) => saveLayout(movePanel(order, id, direction), hidden)}
-          onReorder={(from, to) => saveLayout(reorderPanel(order, from, to), hidden)}
-          onToggle={(id) => saveLayout(resolveOrder(order), toggleHidden(hidden, id))}
-          onDensity={(density) => updatePreferences.mutate({ density })}
-          onReset={() => {
-            updatePreferences.mutate({ layout: DEFAULT_LAYOUT, density: DEFAULT_PREFERENCES.density });
-          }}
-        />
+              <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Done
+            </button>
+          </>
+        ) : (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  data-testid="window-chip"
+                  className="inline-flex h-7 cursor-default items-center border border-border px-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  Window <span className="ml-1.5 text-foreground">{rangeLabel(range)}</span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-[260px] rounded-none font-mono text-[11px] leading-snug">
+                The time window for every panel. Change it with the range buttons on the index chart.
+              </TooltipContent>
+            </Tooltip>
+            {breakpoint !== "flow" && (
+              <button type="button" onClick={() => setEditRequested(true)} className={toolbarButton}>
+                <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Arrange
+              </button>
+            )}
+            <CustomizeSheet
+              order={order}
+              hidden={hidden}
+              density={preferences.density}
+              onToggle={togglePanel}
+              onDensity={(density) => updatePreferences.mutate({ density })}
+              onReset={resetLayout}
+            />
+          </>
+        )}
       </div>
 
-      <div
-        className="grid grid-flow-dense grid-cols-12 gap-3 min-[1920px]:gap-4"
-        style={DENSITY_VARS[preferences.density] ?? DENSITY_VARS.comfortable}
-      >
-        {panels.map(render)}
+      <div style={DENSITY_VARS[preferences.density] ?? DENSITY_VARS.comfortable}>
+        {breakpoint === "flow" ? (
+          <PanelFrameContext.Provider value="flow">
+            <div className="grid grid-cols-1 gap-3">{readingOrder(layout).map(render)}</div>
+          </PanelFrameContext.Provider>
+        ) : (
+          <PanelFrameContext.Provider value="grid">
+            <DashboardGrid layout={layout} editing={editing} onChange={saveGrid} renderPanel={render} />
+          </PanelFrameContext.Provider>
+        )}
       </div>
 
       <AppFooter />

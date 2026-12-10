@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import type { RangeKey } from "@/lib/marketMetrics";
 import type { Interests } from "@/lib/relevance";
+import type { StoredGrids } from "@/lib/dashboardGrid";
 
 /**
  * Per-user preferences, watchlists and garage.
@@ -32,7 +33,12 @@ export interface Preferences {
   onboardedAt: string | null;
   defaultRange: RangeKey;
   density: Density;
-  layout: { order: string[]; hidden: string[] };
+  /**
+   * Dashboard panels: which are hidden, and where each sits on the grid per
+   * breakpoint (`grid`, absent until the user arranges them). `order` is from
+   * the list-only layout before the grid and is no longer read.
+   */
+  layout: { order: string[]; hidden: string[]; grid?: StoredGrids };
   pinnedIndexes: string[];
 }
 
@@ -91,6 +97,10 @@ export function normalizePreferences(raw: Partial<Preferences> | null | undefine
     layout: {
       order: Array.isArray(r.layout?.order) ? r.layout.order : [],
       hidden: Array.isArray(r.layout?.hidden) ? r.layout.hidden : [],
+      // Kept as stored; `sanitizeGrid` validates each layout when it is read.
+      ...(r.layout?.grid && typeof r.layout.grid === "object" && !Array.isArray(r.layout.grid)
+        ? { grid: r.layout.grid }
+        : {}),
     },
   };
 }

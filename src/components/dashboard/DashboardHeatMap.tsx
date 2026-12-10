@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Panel from "@/components/dashboard/Panel";
+import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { HeatCell, HeatGroup, buildHeatCells, colourCap } from "@/lib/dashboardHeat";
@@ -59,6 +60,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
   const [group, setGroup] = usePersistentState<HeatGroup>("borsa.heatmap.group", "make");
   const { data: models = [], isLoading, isError } = useMarketModels();
   const [boxRef, size] = useSize<HTMLDivElement>();
+  const frame = usePanelFrame();
 
   const cells = useMemo(() => buildHeatCells(models, months, group), [models, months, group]);
   const cap = colourCap(cells);
@@ -120,7 +122,10 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
       ) : cells.length === 0 ? (
         <PanelMessage className="m-4 border-0">No sales recorded in the last 12 months yet.</PanelMessage>
       ) : (
-        <div ref={boxRef} className="relative min-h-[440px] w-full flex-1 bg-background md:min-h-[540px] min-[1920px]:min-h-[600px]">
+        <div ref={boxRef} className={cn(
+            "relative w-full flex-1 bg-background",
+            frame === "grid" ? "min-h-[160px]" : "min-h-[440px] md:min-h-[540px]",
+          )}>
           {tiles.map((tile) => {
             const full = tile.w >= FULL.w && tile.h >= FULL.h;
             const short = !full && tile.w >= SHORT.w && tile.h >= SHORT.h;
