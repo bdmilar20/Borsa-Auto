@@ -1,8 +1,8 @@
 # Borsa Auto — Project Reference
 
-Deep reference for infrastructure, data, and history. `CLAUDE.md` holds the always-loaded
-rules; this file is read on demand when working on the pipeline, database, or deployment.
-Update it when infra changes.
+Deep reference for infrastructure and data. `AGENTS.md` holds the always-loaded rules; this
+file is read on demand when working on the pipeline, database, or deployment. Decisions and
+their reasons live in `docs/adr/`. Update this file when infrastructure changes.
 
 ## Overview
 
@@ -10,25 +10,25 @@ Borsa Auto is a Bloomberg-style market intelligence platform for collector and c
 It treats collector cars as financial assets — stock-style price tracking, auction data, and
 analytics. Think Robinhood meets Hagerty Price Guide.
 
-- **Live URL:** https://borsa-auto.vercel.app
-- **GitHub:** https://github.com/bdmilar20/Borsa-Auto (private)
-- **Owner:** Braeden Milar (bdmilar05@gmail.com)
+- **App:** https://borsa-auto.vercel.app · **Landing:** https://www.borsaauto.com
+- **Repository:** https://github.com/bdmilar20/Borsa-Auto
 
 ## UI design principles
 
-- **Inspiration:** Flighty (stark black/white hierarchy) + Robinhood (bold numbers, single
-  accent color, minimal decoration)
-- Dark theme throughout; bold price numbers are the hero element on every screen
-- Single accent color — no decoration for decoration's sake
-- Data density over empty space
+- Dark, true-black ground; bold price numbers are the hero element on every screen.
+- Monotone greys; green and red only for up and down ([ADR 0008](adr/0008-monotone-palette.md)).
+- Data density over empty space; no decoration for its own sake.
+- References for layout and interaction (Bloomberg, Koyfin, TradingView, Classic.com,
+  Hagerty) are tabulated in `docs/plans/ui-overhaul.md`.
 
 ## Tech stack
 
 - **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui + Radix, Recharts,
   React Router v6, TanStack React Query (use for ALL Supabase queries)
-- **Backend/infra:** Supabase (DB + auth + RLS), Vercel (hosting, auto-deploy on push to
-  `main`); data ingest is being rebuilt (see Data pipeline)
-- **Testing:** Vitest (`npm test`); Playwright is installed with a config + fixture
+- **Backend/infra:** Supabase (Postgres, auth, RLS, pg_cron), Vercel (hosting, auto-deploy
+  on push to `main`), GitHub Actions (CI and scheduled ingest)
+- **Testing:** Vitest unit tests (`npm test`); Playwright smoke tests (`npx playwright test`)
+  boot Vite with dummy env vars and stub every Supabase request
 
 ## Environment variables
 
@@ -55,6 +55,11 @@ Shared client: `src/integrations/supabase/client.ts`.
 | id | bigint | auto-increment (`auctions_id_seq`) |
 | car_model_id | bigint | FK → car_models.id (nullable) |
 | make / model / year | text / text / bigint | parsed from URL slug (see quirks) |
+| title | text | listing title, HTML entities decoded |
+| outcome | text | `sold` or `bid_to` (reserve not met; the price is the high bid) |
+| bat_listing_id / bat_model_slug | bigint / text | BaT's listing ID and model page |
+| model_slug / model_name / model_make | text | resolved model after variant rules ([ADR 0005](adr/0005-split-bat-model-pages-into-variants.md)); **every app read keys on `model_slug`** |
+| is_priced | boolean | vehicle lot and stock example ([ADR 0004](adr/0004-price-stock-vehicle-lots-only.md)) |
 | sold_price / sold_price_usd | bigint | final sale price / USD equivalent |
 | mileage | bigint | nullable |
 | url | text | **UNIQUE — used as upsert key** |
@@ -66,9 +71,8 @@ Shared client: `src/integrations/supabase/client.ts`.
 | location | text | countryCode from BaT |
 | condition_notes | text | nullable |
 | matching_numbers, original_engine, repainted, modified, high_mileage, full_history_docs | boolean | nullable condition flags |
-| source | text | hardcoded `"bringatrailer"` |
+| source | text | `bringatrailer`, `bringatrailer-non-vehicle` or `carsandbids` |
 | currency | text | default `"USD"` |
-| raw_payload | jsonb | full BaT response |
 | created_at | timestamptz | default now() |
 
 #### Empty/planned tables
@@ -149,9 +153,9 @@ aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it i
   Provider/network outages retry with exponential backoff up to 10 attempts. Retries stop
   before Resend's 24-hour idempotency window; failed rows are retained for inspection.
 - Live since October 9, 2026: domain verified, production endpoint deployed, job active.
-  A browser submission delivered successfully to the owner's Gmail, confirmed by the owner;
+  A browser submission delivered successfully to the owner's inbox, confirmed by the owner;
   the labeled test entry was removed afterward.
-- `api/waitlist-notification.ts` sends all form answers to `bdmilar05@gmail.com` through Resend,
+- `api/waitlist-notification.ts` sends all form answers to the owner's inbox through Resend,
   from `Borsa Auto <notifications@borsaauto.com>`. Reply points to the submitter's email.
   This does not send a confirmation email to the submitter.
 - Vercel Production variables: integration-managed `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`,
@@ -183,24 +187,36 @@ The migration files here extend an existing hosted database; they are not a comp
 
 ## Data pipeline
 
-**None running as of 2026-12-08.** The Apify → Make.com → Supabase pipeline was retired: the
-Apify actor (`parseforge/bringatrailer-auctions-scraper`) had degraded and the pipeline had
-written nothing since 2026-08-13. Make scenario `5342118` and webhook `2479090` are deleted.
-Apify schedules/tasks must be removed in the Apify console (the MCP can't delete them).
+Bring a Trailer results, read from BaT's own undocumented JSON endpoint
+([ADR 0001](adr/0001-ingest-bat-results-feed.md)). Scripts in `scripts/ingest/` use only the
+Node standard library and run as TypeScript under Node 26.
 
-Replacement under evaluation: BaT's own results endpoint,
-`POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`
-(undocumented; tested 2026-12-08).
+| Job | Script | Schedule |
+| --- | --- | --- |
+| Backfill all history (resumable, hours) | `backfill.ts` (+ `load.ts` for `--dry-run` files) | manual |
+| New results from the last few days | `daily.ts` | `.github/workflows/ingest.yml`, daily 06:17 UTC |
+| Running auctions | `live.ts` → `live_auctions` | `.github/workflows/live-auctions.yml`, hourly ([ADR 0009](adr/0009-hourly-live-auction-sync.md)) |
+| Cars & Bids authorized export | `cars-and-bids.ts` | manual |
+
+Workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily run also
+keeps the free Supabase project from auto-pausing.
+
+Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`.
 
 - Body: `{"page":n,"per_page":36,"get_items":1,"get_stats":0,"sort":"td","base_filter":{...},"filter":{"keyword_pages":[]}}`.
   `base_filter.keyword_pages` is a list of BaT page IDs, copied from the `base_filter` JSON
   embedded in a make/model page such as `https://bringatrailer.com/porsche/911/`.
 - **Every query caps at ~10,000 items (277 pages); later pages return empty.** An unfiltered
-  query only reaches ~2 months back. Backfill must walk model pages, splitting any model
+  query only reaches ~2 months back, so the backfill walks model pages and splits any model
   with more than 10k results (911 has ~21k) into its sub-model pages.
+- `per_page` above 60 is rejected, and very small values return HTTP 400; `sort` accepts
+  only a short allowlist (`td` works).
 - Items carry title, url, `timestamp_end`, `current_bid`, `sold_text` ("Sold for" vs
   "Bid to" = reserve not met), `noreserve`, `country_code`, `thumbnail_url`, `year`.
   No mileage or VIN fields.
+
+The retired Apify → Make.com pipeline (Make scenario `5342118`, deleted 2026-12-08) wrote
+the first rows; all 286 were deleted before the backfill.
 
 Still live in the database: the `auctions_before_insert` trigger derives year/make/model from
 the URL slug (`/listing/{year}-{make}-{model}-{instance}/`) and tags rows without a leading
@@ -291,23 +307,44 @@ HMAC-signed requests from the database (5-minute window, 32 KB cap).
 **CI.** Workflows that hold the secret key run with `contents: read`, pin actions to commit
 SHAs, and pass inputs through `env`, never `${{ }}` inside `run:`.
 
-## Available MCP connectors
-
-Claude Code sessions have direct tool access to: Supabase (SQL, migrations, edge functions),
-Vercel (deployments, build/runtime logs), Make and Apify (no longer used by the pipeline), plus GitHub via `gh`, Google Drive/Gmail/Calendar, Spotify.
-
 ## Roadmap notes
 
-- **Monetization (planned):** modular subscription — pay per feature, not flat tiers. Target
-  communities: r/classiccars, r/porsches, r/JDM, enthusiast forums.
-- **Planned data sources:** Hagerty Price Guide (primary index reference), Cars and Bids
-  (JS-rendered SPA — needs paid Apify actor), RM Sotheby's, Gooding & Company, Mecum, Bonhams.
+- **Data sources beyond BaT:** Cars & Bids needs authorization (the importer is ready).
+  Hagerty, RM Sotheby's, Gooding, Mecum and Bonhams are candidates.
+- **Monetization (planned):** modular subscription, priced per feature rather than tiers.
 
-## Key decisions & history
+## History
 
-- Cars & Bids abandoned as first scraping source — JS-rendered SPA, no free scraper
-- BaT chosen: WordPress/server-rendered, 230k+ completed auctions, audience overlap
-- Make HTTP module can't scrape JS-rendered sites — that's why Apify was used (pipeline retired 2026-12-08)
-- Lovable.dev did initial scaffolding — all development now in Claude Code
-- Schema-before-scraping discipline: audit and fix schema before running the scraper
-- RLS enabled with no policies = silent zero-row returns — always check before frontend wiring
+- Scaffolded with Lovable.dev in April 2026; all development since in Claude Code and other
+  coding agents, working from `AGENTS.md`.
+- Product changes by date: `CHANGELOG.md`. Decisions and rejected alternatives: `docs/adr/`.
+
+## Operational gotchas
+
+Things that have cost a debugging round before.
+
+- **Paired definitions.** Change both halves together: `INDEX_PARAMS` in
+  `src/lib/collectorIndex.ts` ↔ the index migration's `params`; `isCollectorCar` in
+  `src/lib/carContext.ts` ↔ SQL `is_collector_car`; the make → country table in
+  `src/lib/marketIndexes.ts` ↔ SQL `index_make_country`.
+- **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
+  1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
+- **Statement timeouts.** Anon and MCP requests time out at about two minutes, so heavy
+  recomputes (`apply_model_slug_rules`) run in ~40k-id batches.
+- **Migrations extend an existing hosted database**; the folder is not a complete baseline.
+  A few were applied in pieces (noted in each file); the file is the live definition.
+- **Two Vercel projects build from this repo** (`borsa-auto` → `dist`, `borsa-auto-landing-page`
+  → `dist-landing`). A push to `main` deploys both.
+- **Landing build:** `vite.config.landing.ts` needs `envDir: __dirname` (Vite defaults it to
+  `root`), and the entry must live inside `landing/`.
+- **Playwright reuses a server already on :8080.** If another worktree holds the port, set
+  `PLAYWRIGHT_PORT=8093`. A server started with `VITE_DEV_AUTH_BYPASS=1` (local signed-out
+  review, `.env.local` only, dev builds only) fails the auth tests; stop it first.
+- **Smoke tests:** signed-in tests must stub the `user_*` tables and mark the user
+  onboarded, or the app redirects to `/welcome`.
+- **Recharts 3** reports `activeTooltipIndex` as a string, and its `accessibilityLayer`
+  puts a focus box on the SVG; it is off, and the chart wrapper owns keyboard focus.
+- Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
+  (shared Vite dep cache). Restart the landing server.
+- `public/product-preview.png` is a screenshot of the dashboard used on the landing site;
+  regenerate it when the app's look changes.
