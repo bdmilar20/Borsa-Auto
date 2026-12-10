@@ -5,6 +5,14 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+# A newer push to the same PR supersedes the running check.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -17,9 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
-      # Full-repo lint still fails on generated shadcn components; lint the code we own.
-      - run: npx eslint scripts api src/lib src/pages
       - run: npm run build
+      - run: npm run build:landing
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
