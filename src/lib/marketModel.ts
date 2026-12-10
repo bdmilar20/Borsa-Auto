@@ -1,4 +1,3 @@
-import { windowOf } from "@/lib/marketMetrics";
 
 /**
  * The live market model: one BaT model with its monthly price history, as every
@@ -169,32 +168,6 @@ export function quantile(values: number[], q: number): number | null {
   const lo = Math.floor(pos);
   const hi = Math.ceil(pos);
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
-}
-
-/**
- * Chart rows for several models over the last `months`, keyed by model id.
- *
- * Every history ends on the current month, so series align from the right.
- * The longest supplies the labels; a shorter series starts partway in rather
- * than being stretched or zero-filled.
- */
-export function alignedChartRows(
-  models: MarketModel[],
-  months: number,
-  transform: (window: number[]) => number[] = (w) => w,
-): Record<string, string | number>[] {
-  if (models.length === 0) return [];
-  const longest = models.reduce((a, b) => (b.monthLabels.length > a.monthLabels.length ? b : a));
-  const labels = windowOf(longest.monthLabels, months);
-  const series = models.map((m) => transform(windowOf(m.priceHistory, months)));
-  return labels.map((label, i) => {
-    const row: Record<string, string | number> = { label };
-    models.forEach((m, mi) => {
-      const value = series[mi][i - (labels.length - series[mi].length)];
-      if (value !== undefined) row[m.id] = Number(value.toFixed(2));
-    });
-    return row;
-  });
 }
 
 /** The model a page belongs under: itself, or the model it is a variant of. */

@@ -9,7 +9,7 @@ import StatStrip from "@/components/shared/StatStrip";
 import { useIndexSegments } from "@/lib/auctionsQueries";
 import { INDEX_NAME } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
-import { formatPct, formatUsd } from "@/lib/marketMetrics";
+import { formatPct, formatUsd, formatCount } from "@/lib/marketMetrics";
 import {
   MARKET_SCOPE,
   asOfMonth,
@@ -71,7 +71,7 @@ function BriefTable({ rows, asOf, label }: { rows: Row[]; asOf: string; label: s
                   </Link>
                   {r.note && <span className="block text-[11px] text-muted-foreground">{r.note}</span>}
                 </td>
-                <td className="py-2 pr-3 text-right font-mono tabular-nums">{ttm ? ttm.sold.toLocaleString("en-US") : "—"}</td>
+                <td className="py-2 pr-3 text-right font-mono tabular-nums">{ttm ? formatCount(ttm.sold) : "—"}</td>
                 <td className="hidden py-2 pr-3 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
                   {vol != null ? formatPct(vol) : "—"}
                 </td>
@@ -192,7 +192,7 @@ const Research = () => {
               },
               {
                 label: "Cars sold",
-                value: cur ? cur.sold.toLocaleString("en-US") : "—",
+                value: cur ? formatCount(cur.sold) : "—",
                 note: soldChange != null && asOf ? `${formatPct(soldChange)} vs ${monthLong(monthsBefore(asOf, 12))}` : undefined,
                 loading: market.isLoading || summary.isLoading,
               },

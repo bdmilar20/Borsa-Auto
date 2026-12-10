@@ -1,17 +1,10 @@
 /**
  * Make to country of origin.
  *
- * This file used to build the regional indexes in the browser, by rebasing each
- * model to 100 at the start of a fixed five-year window and taking a
- * sales-weighted mean. That method needed a full 60-month history from every
- * member, so it covered a fraction of the market, and it could not survive a
- * model entering or leaving the data mid-window.
- *
- * Index construction now lives entirely in Postgres, in
- * `collector_index_segments` (supabase/migrations/20261209150000_index_segments.sql),
- * which chains the same month-over-month links as the headline index for every
- * segment. The table below remains because `carContext.countryOf` uses it for
- * car and brand pages; `index_make_country` in that migration is its SQL twin,
+ * Index construction lives entirely in Postgres, in `collector_index_segments`
+ * (supabase/migrations/20261209150000_index_segments.sql), which chains the
+ * same month-over-month links as the headline index for every segment. This
+ * table exists for `carContext.countryOf` on car and brand pages; `index_make_country` in that migration is its SQL twin,
  * so add a make to both.
  */
 

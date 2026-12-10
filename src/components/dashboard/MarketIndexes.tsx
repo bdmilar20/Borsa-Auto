@@ -10,7 +10,7 @@ import { INDEX_FORMAT } from "@/components/charts/adapters";
 import { useIndexSegments } from "@/lib/auctionsQueries";
 import { usePreferences, useUpdatePreferences } from "@/lib/preferences";
 import { SEGMENT_METHOD_NOTE, type SegmentIndex } from "@/lib/indexSegments";
-import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { isoToMs } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 
@@ -97,7 +97,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                       <span className="block truncate text-[13px] leading-tight text-foreground">{idx.name}</span>
                       <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
                         {idx.latest.constituents} {idx.latest.constituents === 1 ? "model" : "models"} ·{" "}
-                        {idx.latest.windowSales.toLocaleString("en-US")} sales
+                        {formatCount(idx.latest.windowSales)} sales
                       </span>
                     </span>
                     <Sparkline

@@ -1,8 +1,8 @@
 /**
  * Minimal shape of the props Recharts hands to a custom `<Tooltip content>`
  * component. Recharts' own exported types are generic over the chart's data
- * shape and awkward to satisfy from a plain function component, so the pages
- * previously typed these as `any`. This covers the fields we actually read.
+ * shape and awkward to satisfy from a plain function component. This covers
+ * the fields the tooltips read.
  */
 export type ChartTooltipPayloadItem = {
   dataKey?: string | number;

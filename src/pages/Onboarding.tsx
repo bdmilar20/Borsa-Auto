@@ -13,7 +13,6 @@ import {
   type Answers,
 } from "@/components/onboarding/answers";
 import { starterWatchlist } from "@/components/onboarding/starter";
-import { encodeOwned } from "@/lib/garageMath";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import {
   newId,
@@ -24,6 +23,7 @@ import {
 } from "@/lib/preferences";
 import { isWatched, toggleWatch, useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
+import { reportError } from "@/lib/reportError";
 
 /**
  * First-run questionnaire. Four questions, one per screen, then a screen that
@@ -118,7 +118,8 @@ const Onboarding = () => {
     try {
       await updatePreferences.mutateAsync({ ...answersToPatch(answers), onboardedAt });
       navigate("/dashboard", { replace: true });
-    } catch {
+    } catch (error) {
+      reportError("onboarding.skip", error);
       setError("We could not save that. Try again.");
       setBusy(false);
     }
@@ -143,7 +144,8 @@ const Onboarding = () => {
         });
       }
       navigate("/dashboard", { replace: true });
-    } catch {
+    } catch (error) {
+      reportError("onboarding.finish", error);
       setError("We could not save that. Try again.");
       setBusy(false);
     }

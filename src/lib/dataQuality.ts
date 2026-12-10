@@ -371,10 +371,6 @@ export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
 // Formatting
 // ---------------------------------------------------------------------------
 
-const countFmt = new Intl.NumberFormat("en-US");
-
-export const formatCount = (n: number) => countFmt.format(Math.round(n));
-
 /** A share as a percentage; shares below 0.1% but above zero read "<0.1%" rather than "0.0%". */
 export function formatShare(share: number, digits = 1): string {
   if (share > 0 && share < 10 ** -(digits + 2)) return `<${(10 ** -digits).toFixed(digits)}%`;

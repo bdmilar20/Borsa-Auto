@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toPercentChange } from "@/lib/marketMetrics";
 import {
-  alignedChartRows,
   familyRoot,
   fillHistory,
   MIN_ENDPOINT_SALES,
@@ -67,17 +65,6 @@ describe("toMarketModel", () => {
   it("skips models without prices or names", () => {
     expect(toMarketModel(row({ monthly_median: [null] }))).toBeNull();
     expect(toMarketModel(row({ make: null }))).toBeNull();
-  });
-});
-
-describe("alignedChartRows", () => {
-  it("right-aligns a shorter history instead of zero-filling it", () => {
-    const long = toMarketModel(row({ slug: "a/long", monthly_median: [100, 110, 120] }))!;
-    const short = toMarketModel(row({ slug: "a/short", monthly_median: [null, null, 50] }))!;
-    const rows = alignedChartRows([long, short], 12);
-    expect(rows).toHaveLength(3);
-    expect(rows[0]).toEqual({ label: "Jan 2022", "a/long": 100 });
-    expect(rows[2]).toEqual({ label: "Mar 2022", "a/long": 120, "a/short": 50 });
   });
 });
 
@@ -178,27 +165,6 @@ describe("toMarketModel mapping", () => {
 
   it("skips a row with no model name", () => {
     expect(toMarketModel(row({ model: null }))).toBeNull();
-  });
-});
-
-describe("alignedChartRows edge cases", () => {
-  it("returns nothing for no models", () => {
-    expect(alignedChartRows([], 12)).toEqual([]);
-  });
-
-  it("windows every series to the same months", () => {
-    const m = toMarketModel(row({ monthly_median: [100, 110, 120, 130] }))!;
-    expect(alignedChartRows([m], 1).map((r) => r["acura/nsx"])).toEqual([120, 130]);
-  });
-
-  it("applies the transform per window, so each series rebases at the window start", () => {
-    const m = toMarketModel(row({ monthly_median: [100, 200, 300] }))!;
-    expect(alignedChartRows([m], 1, toPercentChange).map((r) => r["acura/nsx"])).toEqual([0, 50]);
-  });
-
-  it("rounds to two decimals", () => {
-    const m = toMarketModel(row({ monthly_median: [3, 4] }))!;
-    expect(alignedChartRows([m], 1, toPercentChange)[1]["acura/nsx"]).toBe(33.33);
   });
 });
 

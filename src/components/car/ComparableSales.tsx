@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { AuctionSale } from "@/lib/marketModel";
 import { sortSales, type SaleSortKey, type SortDir } from "@/lib/comparables";
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
+import { formatDay } from "@/lib/timeAxis";
 
 const PAGE = 25;
 
@@ -17,14 +18,6 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 /** Which way a column sorts on its first click: newest, latest year, highest price, lowest miles. */
 const FIRST_DIR: Record<SaleSortKey, SortDir> = { date: "desc", year: "desc", price: "desc", mileage: "asc" };
-
-const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const SortHeader = ({
   label,
@@ -154,10 +147,10 @@ const ComparableSales = ({
               const name = r.title ?? `${r.year ?? ""} ${fallbackName}`.trim();
               return (
                 <tr key={r.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover">
-                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted-foreground">{formatDate(r.soldDate)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted-foreground">{formatDay(r.soldDate)}</td>
                   <td className="px-3 py-2.5 tabular-nums text-muted-foreground">{r.year ?? "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                    {r.mileage != null && r.mileage > 0 ? `${r.mileage.toLocaleString("en-US")} mi` : "—"}
+                    {r.mileage != null && r.mileage > 0 ? `${formatCount(r.mileage)} mi` : "—"}
                   </td>
                   <td className="max-w-[320px] truncate px-3 py-2.5 text-foreground">
                     {r.url ? (
@@ -180,7 +173,7 @@ const ComparableSales = ({
 
       <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
         <span>
-          Showing {Math.min(shown, rows.length).toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}
+          Showing {formatCount(Math.min(shown, rows.length))} of {formatCount(rows.length)}
         </span>
         {shown < rows.length && (
           <button

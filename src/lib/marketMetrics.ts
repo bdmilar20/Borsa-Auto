@@ -120,6 +120,9 @@ export const sharedDomain = (seriesList: number[][]): [number, number] => {
 // Formatting
 // ---------------------------------------------------------------------------
 
+/** A count with thousands separators: `12,345`. */
+export const formatCount = (value: number): string => value.toLocaleString("en-US");
+
 export const formatUsd = (value: number): string =>
   `$${Math.round(value).toLocaleString("en-US")}`;
 

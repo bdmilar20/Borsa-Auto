@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 /**
  * OAuth providers the sign-in page offers, in display order. Apple is left out
@@ -25,7 +26,7 @@ interface AuthSettings {
  */
 export const useAuthSettings = () =>
   useQuery({
-    queryKey: ["auth-settings"],
+    queryKey: queryKeys.authSettings(),
     queryFn: async (): Promise<AuthSettings> => {
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
         headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string },

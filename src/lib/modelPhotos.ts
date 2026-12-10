@@ -54,7 +54,3 @@ export const toModelPhoto = (r: ModelPhotoRow | null): ModelPhoto | null =>
  */
 export const wikimediaThumb = (url: string, width: number): string =>
   url.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`);
-
-/** "Photo: Jane Doe / CC BY-SA 4.0" — the credit Commons licences ask for. */
-export const photoCredit = (p: Pick<ModelPhoto, "author" | "licence">): string =>
-  `Photo: ${p.author} / ${p.licence}`;

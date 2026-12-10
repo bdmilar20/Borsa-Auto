@@ -71,7 +71,9 @@ Use npm; `package-lock.json` is the only lockfile. Ask before adding a dependenc
 **Data and correctness**
 
 - All Supabase reads go through TanStack Query and the shared client
-  (`src/integrations/supabase/client.ts`); query hooks live in `src/lib/*Queries.ts`.
+  (`src/integrations/supabase/client.ts`); query hooks live in `src/lib/*Queries.ts` and
+  take their keys from `src/lib/queryKeys.ts`. The client is typed from
+  `src/integrations/supabase/types.ts`; regenerate it after a migration the app reads.
 - RLS: a table with RLS on and no read policy returns zero rows silently on the anon key.
   Check policies before wiring the frontend to a table. A new table or view follows the
   checklist in `docs/PROJECT.md` → Security (RLS, revoked writes, `security_invoker`).
@@ -99,7 +101,8 @@ Use npm; `package-lock.json` is the only lockfile. Ask before adding a dependenc
 **Verification**
 
 - Run `npm run typecheck`, `npm run lint` and `npm test` after a series of edits and show
-  the output. `strict` is off in the app tsconfig, so tsc catches less than usual.
+  the output. TypeScript runs with `strict` and the unused-code checks everywhere; fix
+  the type rather than casting around it.
 - After changing a page or route, run `npx playwright test`.
 
 ## Records

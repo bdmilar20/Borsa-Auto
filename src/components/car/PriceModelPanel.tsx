@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import SectionLabel from "@/components/shared/SectionLabel";
 import { useModelDrivers, usePriceModelTerms } from "@/lib/auctionsQueries";
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 import {
   FLAG_TERMS,
   TERM_LABELS,
@@ -141,8 +141,12 @@ const PriceModelPanel = ({
 
   const delta = estimate / median - 1;
   const showMileage = hasOwnMileage(d);
-  const showYear = yearMax > yearMin && t.model_year != null && d.meanYear != null;
-  const flagRows = FLAG_TERMS.filter((f) => t[f] && varies(d.shares[f], d.nSales));
+  const yearTerm = yearMax > yearMin && d.meanYear != null ? t.model_year : undefined;
+  const showYear = yearTerm != null;
+  const flagRows = FLAG_TERMS.flatMap((f) => {
+    const term = t[f];
+    return term && varies(d.shares[f], d.nSales) ? [{ f, term }] : [];
+  });
   const years = showYear ? Array.from({ length: yearMax - yearMin + 1 }, (_, i) => yearMin + i) : [];
 
   return shell(
@@ -170,23 +174,23 @@ const PriceModelPanel = ({
                 type="text"
                 inputMode="numeric"
                 aria-label="Odometer, miles"
-                placeholder={(d.refMiles as number).toLocaleString("en-US")}
+                placeholder={formatCount(d.refMiles as number)}
                 value={miles}
                 onChange={(e) => setMiles(e.target.value)}
                 className="h-8 w-28 rounded-md border border-border bg-background px-2 font-mono text-xs tabular-nums text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:h-10"
               />
               <span className="text-[11px] text-muted-foreground">
-                mi · typical {(d.refMiles as number).toLocaleString("en-US")}
+                mi · typical {formatCount(d.refMiles as number)}
               </span>
             </div>
           </Row>
         )}
 
-        {showYear && (
+        {yearTerm && (
           <Row
             label={TERM_LABELS.model_year}
-            effect={`${formatEffect(pctEffect(t.model_year.coef))} per year`}
-            weak={!isSignificant(t.model_year)}
+            effect={`${formatEffect(pctEffect(yearTerm.coef))} per year`}
+            weak={!isSignificant(yearTerm)}
           >
             <select
               aria-label="Model year"
@@ -204,12 +208,12 @@ const PriceModelPanel = ({
           </Row>
         )}
 
-        {flagRows.map((f) => (
+        {flagRows.map(({ f, term }) => (
           <Row
             key={f}
             label={TERM_LABELS[f]}
-            effect={formatEffect(pctEffect(t[f].coef))}
-            weak={!isSignificant(t[f])}
+            effect={formatEffect(pctEffect(term.coef))}
+            weak={!isSignificant(term)}
           >
             <ChoiceChips
               label={TERM_LABELS[f]}

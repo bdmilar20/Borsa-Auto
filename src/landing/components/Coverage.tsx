@@ -1,6 +1,7 @@
 import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { BASE_LABEL } from "@/lib/collectorIndex";
 import { revealClass, useReveal } from "../lib/useReveal";
+import { formatCount } from "@/lib/marketMetrics";
 
 /* Only figures the index view itself reports. If the read fails the section is
    omitted rather than shown with placeholders. */
@@ -11,9 +12,9 @@ const Coverage = () => {
 
   const { latest, points } = index;
   const stats = [
-    { label: `Models priced · ${latest.label}`, value: latest.constituents.toLocaleString("en-US") },
-    { label: "Sales in their windows", value: latest.windowSales.toLocaleString("en-US") },
-    { label: "Months of history", value: points.length.toLocaleString("en-US") },
+    { label: `Models priced · ${latest.label}`, value: formatCount(latest.constituents) },
+    { label: "Sales in their windows", value: formatCount(latest.windowSales) },
+    { label: "Months of history", value: formatCount(points.length) },
     { label: "Index base", value: BASE_LABEL },
   ];
 

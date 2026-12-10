@@ -43,11 +43,16 @@ const { values: args } = parseArgs({
 const keyOf = (m: BatModel) => `${m.makeSlug}/${m.modelSlug}`;
 
 async function loadState(): Promise<State> {
+  let raw: string;
   try {
-    return JSON.parse(await readFile(STATE_FILE, "utf8")) as State;
-  } catch {
-    return { done: [], truncated: {} };
+    raw = await readFile(STATE_FILE, "utf8");
+  } catch (error) {
+    // No state yet means a fresh backfill. Anything else (a corrupt or
+    // unreadable file) must stop the run rather than silently start over.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { done: [], truncated: {} };
+    throw error;
   }
+  return JSON.parse(raw) as State;
 }
 
 async function main() {

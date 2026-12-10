@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { photoCredit, toModelPhoto, wikimediaThumb, type ModelPhotoRow } from "./modelPhotos";
+import { toModelPhoto, wikimediaThumb, type ModelPhotoRow } from "./modelPhotos";
 
 const row: ModelPhotoRow = {
   slug: "porsche/993",
@@ -38,11 +38,5 @@ describe("wikimediaThumb", () => {
     expect(wikimediaThumb(row.image_url, 500)).toBe(
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Porsche_911_%28993%29.jpg/500px-Porsche_911_%28993%29.jpg",
     );
-  });
-});
-
-describe("photoCredit", () => {
-  it("reads author / licence", () => {
-    expect(photoCredit(row)).toBe("Photo: Jane Doe / CC BY-SA 4.0");
   });
 });

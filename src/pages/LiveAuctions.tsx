@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import AppLayout from "@/components/layout/AppLayout";
 import LiveBadge from "@/components/shared/LiveBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
-import { supabase } from "@/integrations/supabase/client";
-import { useLiveAuctions } from "@/lib/auctionsQueries";
+import { useAuctionResults, useLiveAuctions, type AuctionResult } from "@/lib/auctionsQueries";
 import {
   URGENT_MS,
   endingWithin,
@@ -19,21 +17,9 @@ import { Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { formatCount, formatUsd } from "@/lib/marketMetrics";
 
 type TabFilter = "live" | "ending-soon" | "results";
-
-interface AuctionResult {
-  id: number;
-  make: string | null;
-  model: string | null;
-  year: number | null;
-  sold_price: number | null;
-  sold_date: string | null;
-  bid_count: number | null;
-  has_reserve: boolean | null;
-  url: string | null;
-  condition_notes: string | null;
-}
 
 /**
  * A running auction. The whole card is a link to BaT: the bid, the bidder count
@@ -108,7 +94,7 @@ const LiveGrid = ({
   return (
     <div>
       <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
-        {running.length.toLocaleString("en-US")} running on Bring a Trailer
+        {formatCount(running.length)} running on Bring a Trailer
         {feed?.fetchedAt != null && ` · ${syncedLabel(feed.fetchedAt)}`}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 min-[2200px]:grid-cols-5">
@@ -125,7 +111,7 @@ const LiveGrid = ({
             rel="noopener noreferrer"
             className="underline underline-offset-4 hover:text-foreground"
           >
-            All {running.length.toLocaleString("en-US")} on BaT
+            All {formatCount(running.length)} on BaT
           </a>
         </p>
       )}
@@ -219,42 +205,13 @@ const LiveAuctions = () => {
   const liveCount = (live?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
   const endingTodayCount = endingWithin(live?.auctions ?? [], 24, now).length;
 
-  const { data: auctionResults = [], isLoading: resultsLoading } = useQuery({
-    queryKey: ["auction-results", resultsMake, resultsDateRange],
-    queryFn: async () => {
-      let query = supabase
-        .from("auctions")
-        .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, url, condition_notes")
-        .neq("source", "bringatrailer-non-vehicle")
-        .order("sold_date", { ascending: false })
-        .limit(20);
+  const { data: auctionResults = [], isLoading: resultsLoading } = useAuctionResults(resultsMake, resultsDateRange);
 
-      if (resultsMake !== "all") {
-        query = query.ilike("make", `%${resultsMake}%`);
-      }
-
-      if (resultsDateRange !== "all") {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - parseInt(resultsDateRange));
-        query = query.gte("sold_date", cutoff.toISOString().split("T")[0]);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as AuctionResult[];
-    },
-  });
-
-  const filteredResults = auctionResults;
-
-  // Results summary stats
+  // The average is over USD sales only: EUR and GBP prices are not converted.
   const resultStats = useMemo(() => {
-    const total = auctionResults.length;
-    if (total === 0) return { total: 0, avgSale: 0, abovePct: 0 };
-    const avgSale = Math.round(
-      auctionResults.reduce((s, r) => s + (r.sold_price ?? 0), 0) / total
-    );
-    return { total, avgSale, abovePct: 0 };
+    const usd = auctionResults.flatMap((r) => (r.sold_price_usd != null && r.sold_price_usd > 0 ? [r.sold_price_usd] : []));
+    const avgSale = usd.length ? usd.reduce((s, v) => s + v, 0) / usd.length : 0;
+    return { total: auctionResults.length, avgSale };
   }, [auctionResults]);
 
   const tabs: { label: string; value: TabFilter }[] = [
@@ -322,7 +279,7 @@ const LiveAuctions = () => {
             </span>
             {resultStats.avgSale > 0 && (
               <span className="text-xs text-muted-foreground">
-                Avg sale: <span className="text-foreground font-medium tabular-nums">${resultStats.avgSale.toLocaleString()}</span>
+                Avg sale: <span className="text-foreground font-medium tabular-nums">{formatUsd(resultStats.avgSale)}</span>
               </span>
             )}
           </div>
@@ -358,7 +315,7 @@ const LiveAuctions = () => {
               <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
                 Loading results…
               </div>
-            ) : filteredResults.length === 0 ? (
+            ) : auctionResults.length === 0 ? (
               <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
                 No results found
               </div>
@@ -374,7 +331,7 @@ const LiveAuctions = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredResults.map(rs => {
+                  {auctionResults.map(rs => {
                     const carName = [rs.year, rs.make, rs.model].filter(Boolean).join(" ") || "Unknown";
                     return (
                       <tr
@@ -397,7 +354,7 @@ const LiveAuctions = () => {
                         </td>
                         <td className="px-4 py-3 text-muted-foreground text-xs">{rs.sold_date ?? "—"}</td>
                         <td className="px-4 py-3 text-foreground tabular-nums font-medium">
-                          {rs.sold_price != null ? `$${rs.sold_price.toLocaleString()}` : "—"}
+                          {rs.sold_price != null ? formatBid(rs.sold_price, rs.currency ?? "USD") : "—"}
                         </td>
                         <td className="px-4 py-3 text-muted-foreground tabular-nums text-xs">{rs.bid_count ?? "—"}</td>
                         <td className="px-4 py-3">
@@ -430,7 +387,7 @@ const LiveAuctions = () => {
                   <div>
                     <p className="text-sm text-muted-foreground">Hammer Price</p>
                     <p className="text-3xl font-semibold text-foreground tabular-nums">
-                      {selectedSold.sold_price != null ? `$${selectedSold.sold_price.toLocaleString()}` : "—"}
+                      {selectedSold.sold_price != null ? formatBid(selectedSold.sold_price, selectedSold.currency ?? "USD") : "—"}
                     </p>
                   </div>
                   <div className="text-right">

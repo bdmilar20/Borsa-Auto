@@ -6,6 +6,7 @@ import { parseMoney } from "@/lib/garageMath";
 import type { MarketModel } from "@/lib/marketModel";
 import { newId, type GarageCar, type SaveGarageInput } from "@/lib/preferences";
 import ModelPicker from "./ModelPicker";
+import { reportError } from "@/lib/reportError";
 
 interface CarSheetProps {
   open: boolean;
@@ -68,7 +69,8 @@ const CarSheet = ({ open, onOpenChange, models, car, initialSlug = null, onSave 
         notes: notes.trim() || null,
       });
       onOpenChange(false);
-    } catch {
+    } catch (error) {
+      reportError("garage.save", error);
       setError("We could not save that. Try again.");
       setBusy(false);
     }

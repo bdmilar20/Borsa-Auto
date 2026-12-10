@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { usePreferences } from "@/lib/preferences";
 import MfaChallenge from "./MfaChallenge";
+import { reportError } from "@/lib/reportError";
 
 /**
  * Gate for the app's routes. Signed-out visitors go to /login and come back
@@ -38,7 +39,10 @@ const RequireAuth = () => {
             data?.nextLevel === "aal2" && data.currentLevel !== "aal2",
           ),
       )
-      .catch(() => live && setNeedsMfa(false));
+      .catch((error) => {
+        reportError("auth.mfa-level", error);
+        if (live) setNeedsMfa(false);
+      });
     return () => {
       live = false;
     };

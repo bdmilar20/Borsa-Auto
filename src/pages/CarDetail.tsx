@@ -26,15 +26,8 @@ import { useMarketModels, useModelSales } from "@/lib/auctionsQueries";
 import { familyRoot, quantile, type MarketModel } from "@/lib/marketModel";
 import { ChevronRight, Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
-import {
-  RangeKey,
-  changeOver,
-  formatUsd,
-  formatUsdCompact,
-  monthsIn,
-  toPercentChange,
-  windowOf,
-} from "@/lib/marketMetrics";
+import { RangeKey, changeOver, formatUsd, formatUsdCompact, monthsIn, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { formatDay } from "@/lib/timeAxis";
 
 const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANALYSIS"];
 
@@ -43,14 +36,6 @@ const BAND_DAYS = 730;
 /** Below this many sales a percentile band is noise. */
 const MIN_BAND_SALES = 5;
 
-const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
 /** Resolves `/car/:make/:model` to a model, then renders it once loaded. */
 const CarDetail = () => {
   const { make, model } = useParams();
@@ -58,7 +43,7 @@ const CarDetail = () => {
   const { data: models, isLoading, isError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
 
-  if (car) return <CarDetailView key={car.id} car={car} models={models} />;
+  if (car && models) return <CarDetailView key={car.id} car={car} models={models} />;
 
   return (
     <AppLayout>
@@ -92,7 +77,7 @@ const CarStatStrip = ({
 }) => {
   const tiles: StatTile[] = [
     { label: "Median", value: formatUsd(car.avgPrice), note: "rolling 3 months" },
-    { label: "Sales · 12 mo", value: car.auctionVolume.toLocaleString("en-US") },
+    { label: "Sales · 12 mo", value: formatCount(car.auctionVolume) },
   ];
   if (loading) {
     // Placeholders for the tiles that need individual sales, so the strip keeps
@@ -103,12 +88,12 @@ const CarStatStrip = ({
   } else if (stats && stats.count > 0) {
     tiles.push(
       { label: "Volume · 12 mo", value: formatUsdCompact(stats.dollarVolume) },
-      { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDate(stats.lowest!.soldDate) },
-      { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDate(stats.top!.soldDate) },
+      { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDay(stats.lowest!.soldDate) },
+      { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDay(stats.top!.soldDate) },
     );
   }
   if (!loading && stats?.mostRecent) {
-    tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDate(stats.mostRecent.soldDate) });
+    tiles.push({ label: "Most recent", value: formatUsd(stats.mostRecent.soldPrice), note: formatDay(stats.mostRecent.soldDate) });
   }
   return <StatStrip tiles={tiles} busy={loading} className="mt-5" />;
 };
@@ -139,7 +124,7 @@ const ChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; 
 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
   const navigate = useNavigate();
-  const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
+  const { data: sales = [], isLoading: salesLoading } = useModelSales(car.id);
   const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
@@ -160,13 +145,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       .filter((s) => s.outcome === "sold" && s.soldDate >= cutoff)
       .map((s) => s.soldPrice);
     if (prices.length < MIN_BAND_SALES) return null;
-    return {
-      count: prices.length,
-      p10: quantile(prices, 0.1),
-      p25: quantile(prices, 0.25),
-      p75: quantile(prices, 0.75),
-      p90: quantile(prices, 0.9),
-    };
+    const [p10, p25, p75, p90] = [0.1, 0.25, 0.75, 0.9].map((q) => quantile(prices, q));
+    if (p10 == null || p25 == null || p75 == null || p90 == null) return null;
+    return { count: prices.length, p10, p25, p75, p90 };
   }, [sales, history]);
 
   const stats = useMemo(() => (history ? summarizeSales(history.sales) : null), [history]);
@@ -204,11 +185,8 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
     <div className="space-y-6">
       {wide && <ModelPhoto slug={car.id} make={car.make} />}
 
-      {/* Value Estimator */}
-      {/* This card used to repeat the hero price verbatim, 300px to its right,
-          and hang the thresholds off two colour-coded pills that wrapped onto
-          two lines. It now leads with the thing the header does not say: where
-          this car's average sits inside the band buyers actually pay. */}
+      {/* Value band: where the current median sits inside the range buyers
+          actually paid, which the header price alone does not say. */}
       <div className="rounded-xl border border-border bg-card p-5">
         <SectionLabel className="mb-3">ESTIMATED MARKET VALUE</SectionLabel>
 
@@ -266,8 +244,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       </Link>
 
       {/* Bound to the same store the dashboard rail reads, so starring here
-          shows up there. It used to write to component-local state that was
-          discarded on navigation. */}
+          shows up there. */}
       <button
         onClick={() => toggleWatch(car.id)}
         aria-pressed={watched}
@@ -326,8 +303,8 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
                   <h1 className="font-display text-[26px] leading-tight text-foreground sm:text-[32px]">{car.make} {car.model}</h1>
                   <p className="text-sm text-muted-foreground">{describe(car)}</p>
                   <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                    {car.totalSales.toLocaleString("en-US")} sales on Bring a Trailer
-                    {car.lastSaleDate && ` · last ${formatDate(car.lastSaleDate)}`}
+                    {formatCount(car.totalSales)} sales on Bring a Trailer
+                    {car.lastSaleDate && ` · last ${formatDay(car.lastSaleDate)}`}
                   </p>
                 </div>
               </div>
@@ -345,14 +322,14 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
             <div className="mt-3 flex min-h-[20px] flex-wrap items-center justify-end gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
               {r.marker && (
                 <span className="text-foreground">
-                  {r.marker.variant === "bid" ? "Bid to" : "Sold"} {formatUsd(r.marker.v)} · {formatDate(r.marker.t.slice(0, 10))}
+                  {r.marker.variant === "bid" ? "Bid to" : "Sold"} {formatUsd(r.marker.v)} · {formatDay(r.marker.t.slice(0, 10))}
                   {r.marker.label ? ` · ${r.marker.label}` : ""}
                 </span>
               )}
               {historyLoading && !r.marker && (
                 <span role="status" className="mr-auto animate-pulse motion-reduce:animate-none">Loading individual sales…</span>
               )}
-              {r.volume != null && <span>{r.volume.toLocaleString("en-US")} sales that month</span>}
+              {r.volume != null && <span>{formatCount(r.volume)} sales that month</span>}
             </div>
           </div>
         )}
@@ -443,7 +420,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
             <div className="rounded-xl border border-border bg-card p-5">
               {/* Was a "liquidity score" from an invented formula; the count it was built on is the real figure. */}
               <SectionLabel className="mb-2">Sold · 12 mo</SectionLabel>
-              <p className="text-2xl font-semibold tabular-nums text-foreground">{car.auctionVolume.toLocaleString("en-US")}</p>
+              <p className="text-2xl font-semibold tabular-nums text-foreground">{formatCount(car.auctionVolume)}</p>
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               {/* Was a BUY/HOLD "signal" from a one-line rule: advice the data cannot support. */}
@@ -453,7 +430,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
           </div>
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
             <p>
-              {car.auctionVolume} sold in the last 12 months, {car.totalSales.toLocaleString("en-US")} in
+              {car.auctionVolume} sold in the last 12 months, {formatCount(car.totalSales)} in
               all. The current median of {formatUsd(car.avgPrice)} is{" "}
               {Math.round((car.avgPrice / peak) * 100)}% of the five-year high of {formatUsd(peak)}.
             </p>

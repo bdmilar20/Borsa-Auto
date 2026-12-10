@@ -14,9 +14,6 @@
 
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
 
-/** The constituent floor for a segment month. Lower than the headline's by design. */
-export const SEGMENT_MIN_CONSTITUENTS = 6;
-
 export type SegmentKind = "market" | "country" | "tier";
 
 export interface SegmentMeta {
@@ -72,10 +69,6 @@ export const SEGMENTS: SegmentMeta[] = [
   { key: "Japanese", name: "Japanese Index", kind: "country", basis: "Models from Japanese makes." },
   { key: "American", name: "American Index", kind: "country", basis: "Models from American makes." },
 ];
-
-const BY_KEY = new Map(SEGMENTS.map((s) => [s.key, s]));
-
-export const segmentMeta = (key: string): SegmentMeta | undefined => BY_KEY.get(key);
 
 export interface SegmentIndexRow {
   segment: string;

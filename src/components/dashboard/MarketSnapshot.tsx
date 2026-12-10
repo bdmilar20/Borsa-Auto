@@ -1,6 +1,6 @@
 import { useMarketModels, useMarketSnapshot } from "@/lib/auctionsQueries";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 
 /** Four columns when the strip is 600px or wider, otherwise two (see below). */
 const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
@@ -28,16 +28,17 @@ const MarketSnapshot = () => {
   // retry on a cold database), so they show a skeleton, not a dash, until then.
   const sold12m = models ? models.reduce((sum, m) => sum + m.auctionVolume, 0) : null;
 
-  const decided =
-    snapshot?.sales12m != null && snapshot?.bidTo12m != null ? snapshot.sales12m + snapshot.bidTo12m : 0;
-  const sellThrough = decided > 0 ? `${Math.round((snapshot.sales12m / decided) * 100)}%` : null;
+  const sold = snapshot?.sales12m;
+  const bidTo = snapshot?.bidTo12m;
+  const decided = sold != null && bidTo != null ? sold + bidTo : 0;
+  const sellThrough = sold != null && decided > 0 ? `${Math.round((sold / decided) * 100)}%` : null;
 
   const top = snapshot?.topSale;
   const topName = top ? (top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" ")) : undefined;
 
   // `null` renders a skeleton; a string renders as-is.
   const stats: { label: string; value: string | null; note?: string }[] = [
-    { label: "Sold · 12 mo", value: sold12m == null ? null : sold12m.toLocaleString("en-US") },
+    { label: "Sold · 12 mo", value: sold12m == null ? null : formatCount(sold12m) },
     {
       label: "Sell-through",
       value: isError ? "n/a" : sellThrough,
@@ -48,7 +49,7 @@ const MarketSnapshot = () => {
       value: isError ? "n/a" : top ? formatUsd(top.soldPrice) : snapshot ? "None yet" : null,
       note: topName,
     },
-    { label: "Models tracked", value: models ? models.length.toLocaleString("en-US") : null },
+    { label: "Models tracked", value: models ? formatCount(models.length) : null },
   ];
 
   return (

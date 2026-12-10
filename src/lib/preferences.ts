@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { queryKeys } from "@/lib/queryKeys";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/useAuth";
 import type { RangeKey } from "@/lib/marketMetrics";
 import type { Interests } from "@/lib/relevance";
@@ -111,6 +113,13 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences>)
 
 type Row = Record<string, unknown>;
 
+/**
+ * The layout is plain data, but its interfaces lack the index signature `Json`
+ * requires. Round-tripping proves it is JSON instead of asserting it; the body
+ * sent is the same one supabase-js would serialise.
+ */
+const toJson = (value: object): NonNullable<Json> => JSON.parse(JSON.stringify(value));
+
 export function preferencesFromRow(row: Row | null): Preferences {
   if (!row) return DEFAULT_PREFERENCES;
   const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
@@ -129,7 +138,7 @@ export function preferencesFromRow(row: Row | null): Preferences {
   });
 }
 
-export function preferencesToRow(userId: string, p: Preferences): Row {
+export function preferencesToRow(userId: string, p: Preferences): TablesInsert<"user_preferences"> {
   return {
     user_id: userId,
     interests_makes: p.interestsMakes,
@@ -141,7 +150,7 @@ export function preferencesToRow(userId: string, p: Preferences): Row {
     onboarded_at: p.onboardedAt,
     default_range: p.defaultRange,
     density: p.density,
-    layout: p.layout,
+    layout: toJson(p.layout),
     pinned_indexes: p.pinnedIndexes,
   };
 }
@@ -269,13 +278,12 @@ const STALE_MS = 5 * 60_000;
 // Preferences
 // ---------------------------------------------------------------------------
 
-const prefsKey = (userId: string | undefined) => ["preferences", userId ?? "anon"] as const;
 
 export function usePreferences() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const query = useQuery({
-    queryKey: prefsKey(userId),
+    queryKey: queryKeys.preferences(userId),
     staleTime: STALE_MS,
     queryFn: (): Promise<Loaded<Preferences>> =>
       withFallback(
@@ -312,7 +320,7 @@ export function useUpdatePreferences() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const qc = useQueryClient();
-  const key = prefsKey(userId);
+  const key = queryKeys.preferences(userId);
   return useMutation({
     mutationFn: async (patch: Partial<Preferences>) => {
       const current = qc.getQueryData<Loaded<Preferences>>(key)?.value ?? DEFAULT_PREFERENCES;
@@ -353,13 +361,12 @@ export function useUpdatePreferences() {
 // Watchlists
 // ---------------------------------------------------------------------------
 
-const listsKey = (userId: string | undefined) => ["watchlists", userId ?? "anon"] as const;
 
 export function useWatchlists() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const query = useQuery({
-    queryKey: listsKey(userId),
+    queryKey: queryKeys.watchlists(userId),
     staleTime: STALE_MS,
     queryFn: (): Promise<Loaded<Watchlist[]>> =>
       withFallback(
@@ -444,7 +451,7 @@ function useListMutation<TInput, TItem extends { id: string }>(opts: {
 
 export function useSaveWatchlist() {
   return useListMutation<SaveWatchlistInput, Watchlist>({
-    keyFor: listsKeyFor,
+    keyFor: queryKeys.watchlists,
     localKey: LOCAL_KEYS.watchlists,
     apply: (list, input) => {
       const existing = input.id ? list.find((w) => w.id === input.id) : undefined;
@@ -476,7 +483,7 @@ export function useSaveWatchlist() {
 
 export function useDeleteWatchlist() {
   return useListMutation<string, Watchlist>({
-    keyFor: listsKeyFor,
+    keyFor: queryKeys.watchlists,
     localKey: LOCAL_KEYS.watchlists,
     apply: (list, id) => list.filter((w) => w.id !== id),
     persist: async (uid, id) => {
@@ -486,22 +493,17 @@ export function useDeleteWatchlist() {
   });
 }
 
-function listsKeyFor(userId: string | undefined) {
-  return listsKey(userId);
-}
 
 // ---------------------------------------------------------------------------
 // Garage
 // ---------------------------------------------------------------------------
 
-const garageKey = (userId: string | undefined) => ["garage", userId ?? "anon"] as const;
-const garageKeyFor = (userId: string | undefined) => garageKey(userId);
 
 export function useGarage() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const query = useQuery({
-    queryKey: garageKey(userId),
+    queryKey: queryKeys.garage(userId),
     staleTime: STALE_MS,
     queryFn: (): Promise<Loaded<GarageCar[]>> =>
       withFallback(
@@ -548,7 +550,7 @@ export type SaveGarageInput = Omit<GarageCar, "id"> & { id?: string };
 
 export function useSaveGarageCar() {
   return useListMutation<SaveGarageInput, GarageCar>({
-    keyFor: garageKeyFor,
+    keyFor: queryKeys.garage,
     localKey: LOCAL_KEYS.garage,
     apply: (list, input) => upsertById(list, { ...input, id: input.id ?? newId() }),
     persist: async (uid, input, next) => {
@@ -572,7 +574,7 @@ export function useSaveGarageCar() {
 
 export function useDeleteGarageCar() {
   return useListMutation<string, GarageCar>({
-    keyFor: garageKeyFor,
+    keyFor: queryKeys.garage,
     localKey: LOCAL_KEYS.garage,
     apply: (list, id) => list.filter((c) => c.id !== id),
     persist: async (uid, id) => {

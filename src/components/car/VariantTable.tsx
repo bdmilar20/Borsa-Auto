@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
 import { MIN_ENDPOINT_SALES, familyRoot, type MarketModel } from "@/lib/marketModel";
-import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey } from "@/lib/marketMetrics";
+import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
 /**
@@ -93,8 +93,8 @@ const VariantTable = ({
                     </span>
                   )}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{m.auctionVolume.toLocaleString("en-US")}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{m.totalSales.toLocaleString("en-US")}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatCount(m.auctionVolume)}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatCount(m.totalSales)}</td>
                 </tr>
               );
             })}

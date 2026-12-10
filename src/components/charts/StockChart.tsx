@@ -5,20 +5,8 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import RangeChips from "@/components/shared/RangeChips";
 import { RankedSeriesTooltip } from "@/components/shared/ChartTooltip";
 import { seriesStyle } from "@/lib/seriesPalette";
-import {
-  ALL_MONTHS,
-  CHART_RANGES,
-  SPARSE_POINTS,
-  RangeKey,
-  changeBetween,
-  changeOver,
-  formatPct,
-  monthsIn,
-  rangeLabel,
-  toPercentChange,
-  windowOf,
-} from "@/lib/marketMetrics";
-import { formatMonthLong, formatMonthYear, isoToMs, msToIsoMonth, timeTicks } from "@/lib/timeAxis";
+import { ALL_MONTHS, CHART_RANGES, SPARSE_POINTS, RangeKey, changeBetween, changeOver, formatPct, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { formatMonthLong, formatMonthYear, isoToMs, msToIsoMonth, timeTicks, formatDay } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 import ChartBody, { PlotRect, SeriesDef } from "./ChartBody";
 import { VOLUME_SHARE, layoutFor } from "./layout";
@@ -87,14 +75,6 @@ interface Prepared {
   ms: number;
   v: number;
 }
-
-const formatSaleDate = (iso: string): string =>
-  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const nearestIndex = (times: number[], t: number): number => {
   let lo = 0;
@@ -319,7 +299,6 @@ const StockChart = (props: StockChartProps) => {
     [],
   );
   const [hover, setHover] = useState<number | null>(null);
-  const [pointerY, setPointerY] = useState<number | null>(null);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [markerHover, setMarkerHover] = useState<number | null>(null);
@@ -390,14 +369,13 @@ const StockChart = (props: StockChartProps) => {
     if (boxRef.current) {
       const rect = boxRef.current.getBoundingClientRect();
       const y = e.clientY - rect.top;
-      setPointerY(y);
       setMarkerHover(drag.current ? null : nearestDot(e.clientX - rect.left, y));
     }
     const d = drag.current;
     if (d && !measuring && Math.abs(hit.x - d.x) > DRAG_THRESHOLD) setMeasuring(true);
   };
 
-  const endDrag = (e: PointerEvent, commit: boolean) => {
+  const endDrag = (e: PointerEvent) => {
     const d = drag.current;
     if (d && e.currentTarget.hasPointerCapture?.(d.id)) e.currentTarget.releasePointerCapture(d.id);
     drag.current = null;
@@ -550,13 +528,13 @@ const StockChart = (props: StockChartProps) => {
         {r.marker && (
           <span className="mr-3 normal-case tracking-normal text-foreground">
             {r.marker.variant === "bid" ? "Bid to" : "Sold"} {format.value(r.marker.v)} ·{" "}
-            {formatSaleDate(r.marker.t)}
+            {formatDay(r.marker.t)}
             {r.marker.label ? ` · ${r.marker.label}` : ""}
           </span>
         )}
         {r.volume != null && (
           <span className="mr-3 normal-case tracking-normal">
-            {r.volume.toLocaleString("en-US")} {volumeLabel}
+            {formatCount(r.volume)} {volumeLabel}
           </span>
         )}
         {r.date}
@@ -648,13 +626,10 @@ const StockChart = (props: StockChartProps) => {
           tabIndex={0}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={(e) => endDrag(e, true)}
-          onPointerCancel={(e) => endDrag(e, false)}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
           onPointerLeave={(e) => {
-            if (!drag.current) {
-              setHover(null);
-              setPointerY(null);
-            }
+            if (!drag.current) setHover(null);
             if (e.pointerType === "touch") setHover(null);
           }}
           onKeyDown={onKeyDown}

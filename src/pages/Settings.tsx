@@ -8,6 +8,7 @@ import ProviderIcon from "@/components/auth/ProviderIcon";
 import PreferencesForm from "@/components/onboarding/PreferencesForm";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   OAUTH_PROVIDERS,
   useAuthSettings,
@@ -117,13 +118,15 @@ const Profile = () => {
 // ---------------------------------------------------------------------------
 
 const SignInMethods = () => {
+  const { session } = useAuth();
+  const identitiesKey = queryKeys.identities(session?.user.id);
   const { data: settings } = useAuthSettings();
   const queryClient = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const { data: identities = [] } = useQuery({
-    queryKey: ["identities"],
+    queryKey: identitiesKey,
     queryFn: async (): Promise<UserIdentity[]> => {
       const { data, error } = await supabase.auth.getUserIdentities();
       if (error) throw error;
@@ -156,7 +159,7 @@ const SignInMethods = () => {
     if (!error) await supabase.auth.refreshSession();
     setBusy(null);
     setNote(error ? error.message : null);
-    queryClient.invalidateQueries({ queryKey: ["identities"] });
+    queryClient.invalidateQueries({ queryKey: identitiesKey });
   };
 
   return (
@@ -233,8 +236,10 @@ const TwoFactor = () => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
+  const { session } = useAuth();
+  const factorsKey = queryKeys.mfaFactors(session?.user.id);
   const { data: factors } = useQuery({
-    queryKey: ["mfa-factors"],
+    queryKey: factorsKey,
     queryFn: async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();
       if (error) throw error;
@@ -243,7 +248,7 @@ const TwoFactor = () => {
   });
   const verified = factors?.totp.find((f) => f.status === "verified");
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["mfa-factors"] });
+    queryClient.invalidateQueries({ queryKey: factorsKey });
 
   const start = async () => {
     setBusy(true);
@@ -381,22 +386,33 @@ const TwoFactor = () => {
 const Sessions = () => {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
 
+  // Only leave the page once the server has revoked every session; otherwise
+  // the user would be told they are signed out everywhere when they are not.
   const signOutEverywhere = async () => {
     setBusy(true);
-    await supabase.auth.signOut({ scope: "global" });
+    setNote(null);
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) {
+      setBusy(false);
+      return setNote(error.message);
+    }
     navigate("/login", { replace: true });
   };
 
   return (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={signOutEverywhere}
-      className={button}
-    >
-      Sign out of all devices
-    </button>
+    <div className="space-y-4">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={signOutEverywhere}
+        className={button}
+      >
+        Sign out of all devices
+      </button>
+      {note && <FormNote>{note}</FormNote>}
+    </div>
   );
 };
 

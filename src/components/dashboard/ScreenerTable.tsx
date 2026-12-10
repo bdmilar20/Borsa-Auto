@@ -17,16 +17,8 @@ import type { MarketModel } from "@/lib/marketModel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { cn } from "@/lib/utils";
-import {
-  RangeKey,
-  changeOver,
-  formatUsd,
-  formatUsdCompact,
-  monthsIn,
-  sharedDomain,
-  toPercentChange,
-  windowOf,
-} from "@/lib/marketMetrics";
+import { RangeKey, changeOver, formatUsd, formatUsdCompact, monthsIn, sharedDomain, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { formatDay } from "@/lib/timeAxis";
 
 type SortKey = "relevance" | "name" | "avgPrice" | "change" | "volume";
 type PriceBand = "any" | "under50" | "50to100" | "over100";
@@ -119,13 +111,6 @@ const RangeBar = ({ history }: { history: number[] }) => {
       <span className="w-[42px] text-left">{formatUsdCompact(high)}</span>
     </div>
   );
-};
-
-const SALE_DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const formatSaleDate = (iso: string | null) => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : SALE_DATE.format(d);
 };
 
 interface ScreenerTableProps {
@@ -302,8 +287,8 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
         isLoading
           ? undefined
           : sorted.length === models.length
-            ? `${models.length.toLocaleString("en-US")} model${models.length === 1 ? "" : "s"}`
-            : `${sorted.length.toLocaleString("en-US")} of ${models.length.toLocaleString("en-US")} models`
+            ? `${formatCount(models.length)} model${models.length === 1 ? "" : "s"}`
+            : `${formatCount(sorted.length)} of ${formatCount(models.length)} models`
       }
     >
       <div>
@@ -539,13 +524,13 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                     )}
                   </td>
                   <td className="hidden px-4 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground md:table-cell">
-                    {car.auctionVolume.toLocaleString("en-US")}
+                    {formatCount(car.auctionVolume)}
                   </td>
                   <td className="hidden px-4 py-1.5 xl:table-cell">
                     <RangeBar history={car.priceHistory} />
                   </td>
                   <td className="hidden whitespace-nowrap px-4 py-1.5 text-right font-mono text-[12px] tabular-nums text-muted-foreground min-[1440px]:table-cell">
-                    {formatSaleDate(car.lastSaleDate)}
+                    {formatDay(car.lastSaleDate)}
                   </td>
                   <td className="hidden py-1.5 pl-4 pr-4 sm:table-cell">
                     <div className="flex justify-end">
@@ -572,7 +557,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
               className="rounded-none px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               Show {Math.min(PAGE_SIZE, sorted.length - visible)} more of{" "}
-              {(sorted.length - visible).toLocaleString("en-US")}
+              {formatCount(sorted.length - visible)}
             </button>
           </div>
         )}

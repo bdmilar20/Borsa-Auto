@@ -19,16 +19,9 @@ import { toInterests, usePreferences } from "@/lib/preferences";
 import { useIsWide } from "@/hooks/use-wide";
 import { rankByRelevance } from "@/lib/relevance";
 import { seriesSwatch } from "@/lib/seriesPalette";
-import {
-  RangeKey,
-  changeOver,
-  formatUsd,
-  monthsIn,
-  rangeLabel,
-  toPercentChange,
-  windowOf,
-} from "@/lib/marketMetrics";
+import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
+import { formatMonthOf } from "@/lib/timeAxis";
 
 type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 
@@ -36,13 +29,6 @@ type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 const MAX_CHART_SERIES = 6;
 /** Rows before "show all"; Porsche alone has well over a hundred models. */
 const MODEL_PAGE = 40;
-
-const formatMonth = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const COLUMNS: {
   key: SortKey;
@@ -233,7 +219,7 @@ const BrandPage = () => {
                 )}
                 <div className="mt-1 flex items-center justify-between">
                   <span className="font-mono text-xs text-muted-foreground">
-                    {formatMonth(sale.soldDate)}
+                    {formatMonthOf(sale.soldDate)}
                   </span>
                   <span className="font-mono text-sm font-medium tabular-nums text-foreground">
                     {formatUsd(sale.soldPrice)}
@@ -282,20 +268,20 @@ const BrandPage = () => {
         tiles={[
           {
             label: "Models tracked",
-            value: brandCars.length.toLocaleString("en-US"),
+            value: formatCount(brandCars.length),
           },
-          { label: "Sales · 12 mo", value: sales12m.toLocaleString("en-US") },
+          { label: "Sales · 12 mo", value: formatCount(sales12m) },
           {
             label: "Median of medians",
             value: medianOfMedians != null ? formatUsd(medianOfMedians) : "n/a",
-            note: `across ${(liquid.length || brandCars.length).toLocaleString("en-US")} models`,
+            note: `across ${formatCount(liquid.length || brandCars.length)} models`,
           },
           ...(mostTraded
             ? [
                 {
                   label: "Most traded",
                   value: mostTraded.model,
-                  note: `${mostTraded.auctionVolume.toLocaleString("en-US")} sales`,
+                  note: `${formatCount(mostTraded.auctionVolume)} sales`,
                 },
               ]
             : []),
@@ -457,7 +443,7 @@ const BrandPage = () => {
                     </p>
                   </td>
                   <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
-                    {c.auctionVolume.toLocaleString("en-US")}
+                    {formatCount(c.auctionVolume)}
                   </td>
                   <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-foreground">
                     {formatUsd(c.avgPrice)}
