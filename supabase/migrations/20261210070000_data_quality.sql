@@ -221,7 +221,9 @@ set search_path = ''
 as $$
   select 'results_ingest', (select created_at from public.auctions order by id desc limit 1), interval '1 day'
   union all
-  select 'latest_result', (select max(sold_date)::timestamptz from public.auctions), interval '1 day'
+  -- sold_date is a date, and a day's results land the next morning, so the
+  -- newest sale is normally one to two days old.
+  select 'latest_result', (select max(sold_date)::timestamptz from public.auctions), interval '2 days'
   union all
   select 'live_sync', (select max(fetched_at) from public.live_auctions), interval '1 hour'
   union all
