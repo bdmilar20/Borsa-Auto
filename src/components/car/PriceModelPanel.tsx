@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import SectionLabel from "@/components/shared/SectionLabel";
 import { useModelDrivers, usePriceModelTerms } from "@/lib/auctionsQueries";
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 import {
   FLAG_TERMS,
   TERM_LABELS,
@@ -170,13 +170,13 @@ const PriceModelPanel = ({
                 type="text"
                 inputMode="numeric"
                 aria-label="Odometer, miles"
-                placeholder={(d.refMiles as number).toLocaleString("en-US")}
+                placeholder={formatCount(d.refMiles as number)}
                 value={miles}
                 onChange={(e) => setMiles(e.target.value)}
                 className="h-8 w-28 rounded-md border border-border bg-background px-2 font-mono text-xs tabular-nums text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:h-10"
               />
               <span className="text-[11px] text-muted-foreground">
-                mi · typical {(d.refMiles as number).toLocaleString("en-US")}
+                mi · typical {formatCount(d.refMiles as number)}
               </span>
             </div>
           </Row>

@@ -5,20 +5,8 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import RangeChips from "@/components/shared/RangeChips";
 import { RankedSeriesTooltip } from "@/components/shared/ChartTooltip";
 import { seriesStyle } from "@/lib/seriesPalette";
-import {
-  ALL_MONTHS,
-  CHART_RANGES,
-  SPARSE_POINTS,
-  RangeKey,
-  changeBetween,
-  changeOver,
-  formatPct,
-  monthsIn,
-  rangeLabel,
-  toPercentChange,
-  windowOf,
-} from "@/lib/marketMetrics";
-import { formatMonthLong, formatMonthYear, isoToMs, msToIsoMonth, timeTicks } from "@/lib/timeAxis";
+import { ALL_MONTHS, CHART_RANGES, SPARSE_POINTS, RangeKey, changeBetween, changeOver, formatPct, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { formatMonthLong, formatMonthYear, isoToMs, msToIsoMonth, timeTicks, formatDay } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 import ChartBody, { PlotRect, SeriesDef } from "./ChartBody";
 import { VOLUME_SHARE, layoutFor } from "./layout";
@@ -87,14 +75,6 @@ interface Prepared {
   ms: number;
   v: number;
 }
-
-const formatSaleDate = (iso: string): string =>
-  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 
 const nearestIndex = (times: number[], t: number): number => {
   let lo = 0;
@@ -550,13 +530,13 @@ const StockChart = (props: StockChartProps) => {
         {r.marker && (
           <span className="mr-3 normal-case tracking-normal text-foreground">
             {r.marker.variant === "bid" ? "Bid to" : "Sold"} {format.value(r.marker.v)} ·{" "}
-            {formatSaleDate(r.marker.t)}
+            {formatDay(r.marker.t)}
             {r.marker.label ? ` · ${r.marker.label}` : ""}
           </span>
         )}
         {r.volume != null && (
           <span className="mr-3 normal-case tracking-normal">
-            {r.volume.toLocaleString("en-US")} {volumeLabel}
+            {formatCount(r.volume)} {volumeLabel}
           </span>
         )}
         {r.date}

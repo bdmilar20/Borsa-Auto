@@ -11,7 +11,7 @@ import {
 import { quantile, type AuctionSale } from "@/lib/marketModel";
 import { hasPlausibleMileage, mileageBands, type MileageBand } from "@/lib/comparables";
 import { logTicks, niceTicks } from "@/components/charts/niceTicks";
-import { formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
+import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 
 interface Point {
   x: number;
@@ -44,7 +44,7 @@ const SaleTooltip = ({ active, payload }: { active?: boolean; payload?: { payloa
       <div className={surface}>
         <p className="max-w-[240px] truncate text-foreground">{s.title ?? s.year}</p>
         <p className="mt-0.5 tabular-nums text-muted-foreground">
-          {s.outcome === "sold" ? "Sold" : "Bid to"} {formatUsd(s.soldPrice)} · {(s.mileage as number).toLocaleString("en-US")} mi
+          {s.outcome === "sold" ? "Sold" : "Bid to"} {formatUsd(s.soldPrice)} · {formatCount(s.mileage as number)} mi
         </p>
         <p className="tabular-nums text-muted-foreground">{s.soldDate}</p>
       </div>
@@ -54,7 +54,7 @@ const SaleTooltip = ({ active, payload }: { active?: boolean; payload?: { payloa
     <div className={surface}>
       <p className="text-foreground">Median {formatUsd(p.median)}</p>
       <p className="mt-0.5 tabular-nums text-muted-foreground">
-        {p.from.toLocaleString("en-US")}–{p.to.toLocaleString("en-US")} mi · {p.count} sales
+        {formatCount(p.from)}–{formatCount(p.to)} mi · {p.count} sales
       </p>
     </div>
   );

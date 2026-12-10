@@ -4,7 +4,7 @@ import { Check, Link2, Printer } from "lucide-react";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
 import PanelMessage from "@/components/shared/PanelMessage";
-import { formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
+import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
 import { cn } from "@/lib/utils";
 
@@ -126,7 +126,7 @@ export function PriceDistribution({ counts, loading }: { counts: number[] | unde
                     />
                   </span>
                   <span className="text-right font-mono tabular-nums text-foreground">
-                    {counts[i].toLocaleString("en-US")}
+                    {formatCount(counts[i])}
                     <span className="ml-1.5 text-muted-foreground">{share.toFixed(share < 1 && share > 0 ? 1 : 0)}%</span>
                   </span>
                 </li>
@@ -134,7 +134,7 @@ export function PriceDistribution({ counts, loading }: { counts: number[] | unde
             })}
           </ul>
           <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-            {total.toLocaleString("en-US")} sold · fixed bands, so briefs compare bar for bar
+            {formatCount(total)} sold · fixed bands, so briefs compare bar for bar
           </p>
         </>
       )}

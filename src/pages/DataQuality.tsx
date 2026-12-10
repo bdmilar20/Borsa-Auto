@@ -8,7 +8,6 @@ import { INDEX_PARAMS as P } from "@/lib/collectorIndex";
 import {
   LATE_AFTER,
   formatAge,
-  formatCount,
   formatEvery,
   formatShare,
   ratio,
@@ -18,6 +17,7 @@ import {
 import { useDataQuality, type DataQuality as DataQualityData } from "@/lib/dataQualityQueries";
 import { DATA_SOURCE_NAME } from "@/landing/config";
 import { cn } from "@/lib/utils";
+import { formatCount } from "@/lib/marketMetrics";
 
 /**
  * Public data quality report. Every figure is read from the views in

@@ -1,6 +1,6 @@
 import { useMarketModels, useMarketSnapshot } from "@/lib/auctionsQueries";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 
 /** Four columns when the strip is 600px or wider, otherwise two (see below). */
 const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
@@ -37,7 +37,7 @@ const MarketSnapshot = () => {
 
   // `null` renders a skeleton; a string renders as-is.
   const stats: { label: string; value: string | null; note?: string }[] = [
-    { label: "Sold · 12 mo", value: sold12m == null ? null : sold12m.toLocaleString("en-US") },
+    { label: "Sold · 12 mo", value: sold12m == null ? null : formatCount(sold12m) },
     {
       label: "Sell-through",
       value: isError ? "n/a" : sellThrough,
@@ -48,7 +48,7 @@ const MarketSnapshot = () => {
       value: isError ? "n/a" : top ? formatUsd(top.soldPrice) : snapshot ? "None yet" : null,
       note: topName,
     },
-    { label: "Models tracked", value: models ? models.length.toLocaleString("en-US") : null },
+    { label: "Models tracked", value: models ? formatCount(models.length) : null },
   ];
 
   return (

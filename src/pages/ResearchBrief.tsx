@@ -18,7 +18,7 @@ import {
 import { useIndexSegments, useMarketModels } from "@/lib/auctionsQueries";
 import { INDEX_NAME, BASE_LABEL } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
-import { formatPct, formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
+import { formatPct, formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import {
   MARKET_SCOPE,
   MIN_COMPARE_SALES,
@@ -114,7 +114,7 @@ function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedSco
   return { resolved: null, pending: false };
 }
 
-const count = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => formatCount(n);
 const share = (v: number | null) => (v == null ? "—" : `${v.toFixed(1)}%`);
 
 const ResearchBrief = () => {

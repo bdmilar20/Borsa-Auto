@@ -17,7 +17,7 @@
  * direction, so rounding noise is never narrated as a trend.
  */
 
-import { formatUsd } from "@/lib/marketMetrics";
+import { formatUsd, formatCount } from "@/lib/marketMetrics";
 
 export interface NarrativeMover {
   name: string;
@@ -70,7 +70,7 @@ const signed = (v: number) => `${v >= 0 ? "+" : "−"}${pct(v)}`;
 export const movement = (v: number): string =>
   Math.abs(v) < FLAT_BAND ? "little changed" : `${v > 0 ? "up" : "down"} ${pct(v)}`;
 
-const count = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => formatCount(n);
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

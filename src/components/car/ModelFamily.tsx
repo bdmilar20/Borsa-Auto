@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { familyRoot, type MarketModel } from "@/lib/marketModel";
-import { formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
+import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +29,7 @@ const ModelFamily = ({ car, models }: { car: MarketModel; models: MarketModel[] 
             key={m.id}
             to={`/car/${make}/${model}`}
             aria-current={active ? "page" : undefined}
-            title={`${m.model}: median ${formatUsd(m.avgPrice)}, ${m.auctionVolume.toLocaleString("en-US")} sold in 12 months`}
+            title={`${m.model}: median ${formatUsd(m.avgPrice)}, ${formatCount(m.auctionVolume)} sold in 12 months`}
             className={cn(
               "flex items-baseline gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors max-md:min-h-10 max-md:items-center",
               active

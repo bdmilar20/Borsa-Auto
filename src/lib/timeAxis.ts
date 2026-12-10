@@ -43,6 +43,28 @@ export const monthSpan = (fromMs: number, toMs: number): number => {
   return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
 };
 
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Parse the date part of an ISO date or timestamp as a UTC calendar day. */
+const utcDay = (iso: string | null | undefined): Date | null => {
+  if (!iso) return null;
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** `Mar 4, 2024` from an ISO date; "—" when there is none. Sale dates are calendar days, so no time zone shifts them. */
+export const formatDay = (iso: string | null | undefined): string => {
+  const d = utcDay(iso);
+  return d ? DAY.format(d) : "—";
+};
+
+/** `Mar 2024` from an ISO date; "—" when there is none. */
+export const formatMonthOf = (iso: string | null | undefined): string => {
+  const d = utcDay(iso);
+  return d ? MONTH.format(d) : "—";
+};
+
 /** `Mar ’24`: the compact date used on the axis, pills and measure readout. */
 export const formatMonthYear = (ms: number): string => {
   const d = new Date(ms);
