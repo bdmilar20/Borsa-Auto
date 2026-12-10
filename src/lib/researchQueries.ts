@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   groupMakeIndex,
   groupStats,
@@ -117,11 +118,11 @@ export async function fetchScopeMembers(scope: Scope): Promise<Set<string>> {
 // ---------------------------------------------------------------------------
 
 export const useSummaryStats = () =>
-  useQuery({ queryKey: ["research", "summary"], queryFn: fetchSummaryStats, staleTime: STALE_MS });
+  useQuery({ queryKey: queryKeys.research.summary(), queryFn: fetchSummaryStats, staleTime: STALE_MS });
 
 export const useScopeStats = (scope: Scope | null) =>
   useQuery({
-    queryKey: ["research", "stats", scope?.kind, scope?.key],
+    queryKey: queryKeys.research.stats(scope),
     queryFn: () => fetchScopeStats(scope as Scope),
     enabled: Boolean(scope),
     staleTime: STALE_MS,
@@ -129,7 +130,7 @@ export const useScopeStats = (scope: Scope | null) =>
 
 export const useMakeIndexes = (makes?: string[]) =>
   useQuery({
-    queryKey: ["research", "make-index", makes?.join("|") ?? "all"],
+    queryKey: queryKeys.research.makeIndex(makes),
     queryFn: () => fetchMakeIndexes(makes),
     enabled: makes === undefined || makes.length > 0,
     staleTime: STALE_MS,
@@ -137,7 +138,7 @@ export const useMakeIndexes = (makes?: string[]) =>
 
 export const useResearchTopSales = (scope: Scope | null, month?: string) =>
   useQuery({
-    queryKey: ["research", "top", scope?.kind, scope?.key, month ?? "ttm"],
+    queryKey: queryKeys.research.topSales(scope, month),
     queryFn: () => fetchTopSales(scope as Scope, month),
     enabled: Boolean(scope),
     staleTime: STALE_MS,
@@ -145,7 +146,7 @@ export const useResearchTopSales = (scope: Scope | null, month?: string) =>
 
 export const usePriceBands = (scope: Scope | null, month?: string) =>
   useQuery({
-    queryKey: ["research", "bands", scope?.kind, scope?.key, month ?? "ttm"],
+    queryKey: queryKeys.research.bands(scope, month),
     queryFn: () => fetchPriceBands(scope as Scope, month),
     enabled: Boolean(scope),
     staleTime: STALE_MS,
@@ -153,7 +154,7 @@ export const usePriceBands = (scope: Scope | null, month?: string) =>
 
 export const useScopeMembers = (scope: Scope | null) =>
   useQuery({
-    queryKey: ["research", "members", scope?.kind, scope?.key],
+    queryKey: queryKeys.research.members(scope),
     queryFn: () => fetchScopeMembers(scope as Scope),
     enabled: Boolean(scope && scope.kind === "segment"),
     staleTime: STALE_MS,

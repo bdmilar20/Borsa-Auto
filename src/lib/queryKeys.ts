@@ -7,7 +7,10 @@
  * sign-in switch in the same tab.
  */
 
+import type { Scope } from "@/lib/researchBrief";
+
 type UserId = string | undefined;
+type ScopeArg = Pick<Scope, "kind" | "key"> | null;
 const owner = (userId: UserId) => userId ?? "anon";
 
 export const queryKeys = {
@@ -26,6 +29,17 @@ export const queryKeys = {
   modelPhoto: (slug: string | undefined) => ["model-photo", slug] as const,
   dataQuality: () => ["data-quality"] as const,
   dataFreshness: () => ["data-freshness"] as const,
+
+  // Research briefs (/research)
+  research: {
+    summary: () => ["research", "summary"] as const,
+    stats: (scope: ScopeArg) => ["research", "stats", scope?.kind, scope?.key] as const,
+    makeIndex: (makes?: string[]) => ["research", "make-index", makes?.join("|") ?? "all"] as const,
+    topSales: (scope: ScopeArg, month?: string) =>
+      ["research", "top", scope?.kind, scope?.key, month ?? "ttm"] as const,
+    bands: (scope: ScopeArg, month?: string) => ["research", "bands", scope?.kind, scope?.key, month ?? "ttm"] as const,
+    members: (scope: ScopeArg) => ["research", "members", scope?.kind, scope?.key] as const,
+  },
 
   // Auth
   authSettings: () => ["auth-settings"] as const,
