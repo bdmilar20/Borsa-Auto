@@ -38,7 +38,7 @@ export const Field = ({
     <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
     <input
       {...input}
-      className={`mt-2 block h-11 w-full border border-border bg-surface px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:border-border-hover focus:border-foreground ${className}`}
+      className={`mt-2 block h-11 w-full border border-border bg-surface px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground hover:border-border-hover focus:border-foreground ${className}`}
     />
   </label>
 );

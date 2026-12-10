@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CommandPalette from "@/components/command/CommandPalette";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,14 @@ const navItems = [
 const TopNav = () => {
   const location = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
+  // Where keyboard focus was when the palette opened, so closing it puts focus
+  // back there instead of on <body> (WCAG 2.4.3). The palette opens without a
+  // Radix trigger, so Radix has nothing to return focus to on its own.
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const searchOpenRef = useRef(false);
+  useEffect(() => {
+    searchOpenRef.current = searchOpen;
+  }, [searchOpen]);
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -37,7 +45,9 @@ const TopNav = () => {
       const isK = event.key?.toLowerCase() === "k" || event.code === "KeyK";
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && isK) {
         event.preventDefault();
-        if (!event.repeat) setSearchOpen((open) => !open);
+        if (event.repeat) return;
+        if (!searchOpenRef.current) returnFocus.current = document.activeElement as HTMLElement | null;
+        setSearchOpen((open) => !open);
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
@@ -84,7 +94,10 @@ const TopNav = () => {
           {/* A command field, not a button: Bloomberg's command line, reached with ⌘K. */}
           <button
             type="button"
-            onClick={() => setSearchOpen(true)}
+            onClick={(e) => {
+              returnFocus.current = e.currentTarget;
+              setSearchOpen(true);
+            }}
             aria-label="Search models"
             className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8 md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
           >
@@ -124,7 +137,7 @@ const TopNav = () => {
           )}
         </div>
       </header>
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />
     </>
   );
 };

@@ -10,9 +10,16 @@ interface AppLayoutProps {
    2560px ceiling only stops ultra-wide monitors from stretching rows absurdly. */
 const AppLayout = ({ children, rightPanel }: AppLayoutProps) => (
   <div className="min-h-screen bg-background">
+    {/* First tab stop: jump past the nav to the page (WCAG 2.4.1). */}
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:border focus:border-foreground focus:bg-background focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-foreground"
+    >
+      Skip to content
+    </a>
     <TopNav />
     <div className="mx-auto flex min-h-screen w-full flex-col lg:flex-row max-w-[2560px] pt-14">
-      <main className={`min-w-0 flex-1 px-6 py-8 lg:px-8 2xl:px-12 ${rightPanel ? "lg:pr-6 2xl:pr-8" : ""}`}>
+      <main id="main" tabIndex={-1} className={`min-w-0 flex-1 outline-none px-6 py-8 lg:px-8 2xl:px-12 ${rightPanel ? "lg:pr-6 2xl:pr-8" : ""}`}>
         {children}
       </main>
       {rightPanel && (

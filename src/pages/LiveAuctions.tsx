@@ -275,7 +275,7 @@ const LiveAuctions = () => {
         <h1 className="font-display text-[32px] leading-tight text-foreground">Auctions</h1>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs">
-            <span className="h-2 w-2 rounded-full bg-down animate-pulse" />
+            <span aria-hidden className="h-2 w-2 rounded-full bg-foreground animate-pulse motion-reduce:animate-none" />
             <span className="text-foreground font-medium">{liveCount} Live Now</span>
           </span>
           <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs">
@@ -382,7 +382,19 @@ const LiveAuctions = () => {
                         onClick={() => setSelectedSold(rs)}
                         className="border-b border-border hover:bg-surface-hover transition-colors cursor-pointer"
                       >
-                        <td className="px-4 py-3 text-foreground font-medium">{carName}</td>
+                        <td className="px-4 py-3 text-foreground font-medium">
+                          {/* The row click is a mouse shortcut; this button is the keyboard path. */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedSold(rs);
+                            }}
+                            className="text-left hover:text-highlight"
+                          >
+                            {carName}
+                          </button>
+                        </td>
                         <td className="px-4 py-3 text-muted-foreground text-xs">{rs.sold_date ?? "—"}</td>
                         <td className="px-4 py-3 text-foreground tabular-nums font-medium">
                           {rs.sold_price != null ? `$${rs.sold_price.toLocaleString()}` : "—"}
@@ -390,7 +402,7 @@ const LiveAuctions = () => {
                         <td className="px-4 py-3 text-muted-foreground tabular-nums text-xs">{rs.bid_count ?? "—"}</td>
                         <td className="px-4 py-3">
                           {rs.has_reserve === false && (
-                            <span className="rounded-full border border-up/30 bg-up/10 px-1.5 py-0.5 text-[10px] font-medium text-up">NR</span>
+                            <span title="No reserve" className="border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">NR</span>
                           )}
                         </td>
                       </tr>

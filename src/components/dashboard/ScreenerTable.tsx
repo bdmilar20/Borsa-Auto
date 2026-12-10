@@ -501,7 +501,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                         selected
                           ? "border-foreground bg-foreground"
-                          : "border-border-hover hover:border-foreground",
+                          : "border-muted-foreground hover:border-foreground",
                         // Hidden until the row is hovered, unless something is
                         // already selected — mid-comparison the checkboxes are
                         // the interface and hiding them would be hostile.
