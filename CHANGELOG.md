@@ -55,6 +55,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   name is a real link, instead of the whole row being one link with buttons inside it.
   Range chips, heat-map tiles and the search button are named by the text they show, and
   the heat map's small sales line is readable (4.5:1).
+- Research briefs no longer repeat the make in top sales ("2006 Ford GT", not "Ford Ford
+  GT"), label the listing link "On BaT", and give /research and each brief its own tab title.
 
 ## 2026-12-09
 

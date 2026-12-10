@@ -10,6 +10,7 @@ import {
   medianChange,
   modalBand,
   monthlyVolume,
+  toTopSales,
   pointsUpTo,
   scopeSlug,
   toBandCounts,
@@ -186,5 +187,17 @@ describe("price bands", () => {
     expect(counts).toEqual([10, 0, 40, 0, 0, 0, 0, 1]);
     expect(modalBand(counts)).toBe(2);
     expect(modalBand([0, 0, 0, 0, 0, 0, 0, 0])).toBeNull();
+  });
+});
+
+describe("top sales", () => {
+  const row = { period: "month", period_start: "2026-11-01", kind: "market", key: "all", rank: 1, id: 1, slug: null, title: null, url: null, price: 1, sold_date: null };
+  it.each([
+    [{ year: 2006, make: "Ford", model: "Ford GT Heritage Edition" }, "2006 Ford GT Heritage Edition"],
+    [{ year: 1973, make: "Porsche", model: "911 Carrera RS 2.7" }, "1973 Porsche 911 Carrera RS 2.7"],
+    [{ year: 1990, make: "Ford", model: "Fordson Tractor" }, "1990 Ford Fordson Tractor"],
+    [{ year: null, make: null, model: null }, "Unnamed lot"],
+  ])("names %j as %s", (fields, name) => {
+    expect(toTopSales([{ ...row, ...fields } as never])[0].name).toBe(name);
   });
 });

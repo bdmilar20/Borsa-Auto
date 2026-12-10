@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -230,6 +230,12 @@ const ResearchBrief = () => {
   const byMs = useMemo(() => new Map(pts.map((p) => [isoToMs(p.month), p])), [pts]);
 
   const loading = pending || stats.isLoading;
+
+  useEffect(() => {
+    document.title = resolved
+      ? `${resolved.title}${asOfLabel ? ` · ${asOfLabel}` : ""} · Borsa Auto`
+      : "Research · Borsa Auto";
+  }, [resolved, asOfLabel]);
 
   if (!loading && (!resolved || badMonthParam || monthOutOfRange || (stats.isSuccess && !stats.data))) {
     return (

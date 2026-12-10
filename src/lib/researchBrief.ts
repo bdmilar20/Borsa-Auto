@@ -391,6 +391,16 @@ export interface TopSale {
   soldDate: string | null;
 }
 
+/**
+ * "1973 Porsche 911 Carrera RS 2.7". Some model names already carry the make
+ * ("Ford GT"), so the make is not repeated in front of them.
+ */
+function saleName(r: Pick<TopSaleRow, "year" | "make" | "model">): string {
+  const model = r.model ?? "";
+  const make = r.make && !model.toLowerCase().startsWith(`${r.make.toLowerCase()} `) ? r.make : null;
+  return [r.year, make, r.model].filter(Boolean).join(" ");
+}
+
 export function toTopSales(rows: TopSaleRow[]): TopSale[] {
   return [...rows]
     .sort((a, b) => a.rank - b.rank)
@@ -398,7 +408,7 @@ export function toTopSales(rows: TopSaleRow[]): TopSale[] {
       rank: r.rank,
       id: r.id,
       slug: r.slug,
-      name: [r.year, r.make, r.model].filter(Boolean).join(" ") || r.title || "Unnamed lot",
+      name: saleName(r) || r.title || "Unnamed lot",
       title: r.title,
       url: r.url,
       price: Number(r.price),

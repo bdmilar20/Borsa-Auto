@@ -81,7 +81,7 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
                       <span className="print:hidden">
                         {" · "}
                         <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-foreground">
-                          Result
+                          On BaT
                         </a>
                       </span>
                     )}
