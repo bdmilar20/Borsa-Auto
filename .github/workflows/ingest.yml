@@ -35,5 +35,7 @@ jobs:
           node scripts/ingest/daily.ts --days="$DAYS"
         env:
           DAYS: ${{ inputs.days || '3' }}
+          # Fail (and so email the owner) when the newest sale is older than this.
+          FRESHNESS_MAX_DAYS: "3"
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  toDataAsOf,
   toFreshness,
   toFunnel,
   toMakeCoverage,
   toMetrics,
   toYearCoverage,
   type FreshnessRow,
+  type DataAsOf,
   type FreshnessSource,
   type Funnel,
   type FunnelRow,
@@ -62,3 +64,15 @@ export async function fetchDataQuality(): Promise<DataQuality> {
 
 export const useDataQuality = () =>
   useQuery({ queryKey: ["data-quality"], queryFn: fetchDataQuality, staleTime: 5 * 60_000 });
+
+/**
+ * The footer's "Data as of" line. Same live function as the /data page's
+ * freshness table, read on its own so the footer never waits on the heavier views.
+ */
+export const useDataAsOf = () =>
+  useQuery({
+    queryKey: ["data-freshness"],
+    queryFn: async (): Promise<DataAsOf | null> =>
+      toDataAsOf(toFreshness((must(await supabase.rpc("data_freshness")) ?? []) as FreshnessRow[])),
+    staleTime: 5 * 60_000,
+  });

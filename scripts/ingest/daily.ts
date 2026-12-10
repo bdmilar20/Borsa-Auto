@@ -6,6 +6,11 @@
 // Walks the unfiltered results feed back to the cutoff, skips listings already
 // stored, and looks up each new listing's model page so make and model match
 // the backfill's naming.
+//
+// Every run writes a job summary and an `ingest_runs` row (see runlog.ts), and
+// fails when the newest sale in the database is more than FRESHNESS_MAX_DAYS
+// (default 3) old, so a run that succeeds but adds nothing still raises GitHub's
+// failed-run email.
 
 import { parseArgs } from "node:util";
 import {
@@ -17,14 +22,16 @@ import {
   toAuctionRow,
   type BatListing,
 } from "./bat.ts";
-import { existingUrls, targetFromEnv, upsertAuctions } from "./supabase.ts";
+import { fetchFreshness, finishRun, isStale, maxDaysFromEnv, type RunReport } from "./runlog.ts";
+import { existingUrls, targetFromEnv, upsertAuctions, type SupabaseTarget } from "./supabase.ts";
 
 const REQUEST_INTERVAL_MS = 1200;
 
 const { values: args } = parseArgs({ options: { days: { type: "string", default: "3" } } });
 
-async function main() {
-  const target = targetFromEnv();
+type Counts = Pick<RunReport, "fetched" | "inserted" | "skipped">;
+
+async function ingest(target: SupabaseTarget, counts: Counts): Promise<void> {
   const cutoff = Date.now() / 1000 - Number(args.days) * 86_400;
 
   const recent: BatListing[] = [];
@@ -35,9 +42,12 @@ async function main() {
     const oldest = items.at(-1)?.timestamp_end ?? 0;
     if (items.length < MAX_PER_PAGE || oldest < cutoff) break;
   }
+  counts.fetched = recent.length;
 
   const stored = await existingUrls(target, recent.map((i) => i.url));
   const fresh = recent.filter((i) => !stored.has(i.url));
+  counts.skipped = recent.length - fresh.length;
+  counts.inserted = 0;
   console.log(`${recent.length} listings ended since the cutoff, ${fresh.length} new`);
   if (fresh.length === 0) return;
 
@@ -51,10 +61,45 @@ async function main() {
   }
 
   await upsertAuctions(target, rows, "merge");
+  counts.inserted = rows.length;
+  // Listings toAuctionRow rejects (no usable result) count as skipped too.
+  counts.skipped += fresh.length - rows.length;
   console.log(`Wrote ${rows.length} rows (${rows.filter((r) => !r.model).length} without a model page).`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+async function main(): Promise<number> {
+  const startedAt = new Date();
+  const maxDays = maxDaysFromEnv("FRESHNESS_MAX_DAYS", 3);
+  let target: SupabaseTarget | null = null;
+  const counts: Counts = {};
+  try {
+    target = targetFromEnv();
+    await ingest(target, counts);
+    const latest = (await fetchFreshness(target)).latestSaleDate;
+    const finishedAt = new Date();
+    const stale = isStale(latest, finishedAt, maxDays);
+    return finishRun(target, {
+      job: "daily",
+      startedAt,
+      finishedAt,
+      status: stale ? "stale" : "succeeded",
+      ...counts,
+      latestAuctionDate: latest,
+      note: stale
+        ? `Stale: the newest sale is ${latest ?? "missing"}, more than ${maxDays} days ago. BaT closes auctions daily, so the feed or the ingest has stopped delivering.`
+        : undefined,
+    });
+  } catch (err) {
+    console.error(err);
+    return finishRun(target, {
+      job: "daily",
+      startedAt,
+      finishedAt: new Date(),
+      status: "failed",
+      ...counts,
+      note: `Failed: ${err instanceof Error ? err.message : String(err)}`.split("\n")[0],
+    });
+  }
+}
+
+process.exitCode = await main();
