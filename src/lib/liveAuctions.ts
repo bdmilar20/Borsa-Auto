@@ -19,7 +19,6 @@ export interface LiveAuctionRow {
   currency: string;
   no_reserve: boolean;
   ends_at: string;
-  thumbnail_url: string | null;
   country_code: string | null;
   excerpt: string | null;
   fetched_at: string;
@@ -36,7 +35,6 @@ export interface LiveAuction {
   noReserve: boolean;
   /** Epoch ms. */
   endsAt: number;
-  thumbnailUrl: string | null;
   countryCode: string | null;
   excerpt: string | null;
   /** Epoch ms the row was last written: how stale `currentBid` may be. */
@@ -61,7 +59,6 @@ export function toLiveAuctions(rows: LiveAuctionRow[]): LiveAuctionFeed {
       currency: r.currency,
       noReserve: r.no_reserve,
       endsAt: new Date(r.ends_at).getTime(),
-      thumbnailUrl: r.thumbnail_url,
       countryCode: r.country_code,
       excerpt: r.excerpt,
       fetchedAt: new Date(r.fetched_at).getTime(),
@@ -113,17 +110,6 @@ export function formatBid(amount: number | null, currency: string): string {
     maximumFractionDigits: 0,
   }).format(amount);
 }
-
-/**
- * A thumbnail at the width it is drawn at.
- *
- * BaT's CDN resizes on a `w` query parameter. The ingest stores the bare URL so
- * one photo is one row value, and each surface asks for the size it needs:
- * the originals are 2,000px JPEGs around 250 KB, and a grid of 120 of them is
- * 30 MB of pictures drawn at 300px.
- */
-export const thumbnailAt = (url: string | null, width: number): string | undefined =>
-  url ? `${url}?w=${width}` : undefined;
 
 /** "synced 14:05" — so an hour-old bid is read as an hour old. */
 export function syncedLabel(fetchedAt: number | null): string | null {

@@ -3,7 +3,6 @@ import {
   endingWithin,
   formatBid,
   syncedLabel,
-  thumbnailAt,
   timeLeft,
   toLiveAuctions,
   type LiveAuctionRow,
@@ -21,7 +20,6 @@ const row = (over: Partial<LiveAuctionRow> = {}): LiveAuctionRow => ({
   currency: "USD",
   no_reserve: false,
   ends_at: "2026-12-09T20:00:00Z",
-  thumbnail_url: null,
   country_code: "US",
   excerpt: null,
   fetched_at: "2026-12-09T17:07:00Z",
@@ -101,12 +99,3 @@ describe("syncedLabel", () => {
   });
 });
 
-describe("thumbnailAt", () => {
-  it("asks BaT's CDN for the width it is drawn at", () => {
-    expect(thumbnailAt("https://bringatrailer.com/x.jpg", 480)).toBe("https://bringatrailer.com/x.jpg?w=480");
-  });
-
-  it("is undefined when there is no photo, so no empty src is rendered", () => {
-    expect(thumbnailAt(null, 480)).toBeUndefined();
-  });
-});

@@ -18,6 +18,7 @@ import {
   type PriceModelTermRow,
   type PriceModelTerms,
 } from "@/lib/priceModel";
+import { toModelPhoto, type ModelPhoto, type ModelPhotoRow } from "@/lib/modelPhotos";
 
 /**
  * Live market data from Supabase.
@@ -181,7 +182,7 @@ export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
   const { data, error } = await supabase
     .from("live_auctions")
     .select(
-      "bat_listing_id, url, title, year, make, current_bid, currency, no_reserve, ends_at, thumbnail_url, country_code, excerpt, fetched_at",
+      "bat_listing_id, url, title, year, make, current_bid, currency, no_reserve, ends_at, country_code, excerpt, fetched_at",
     )
     .eq("is_vehicle", true)
     .order("ends_at");
@@ -190,6 +191,17 @@ export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
 }
 
 /** The price model's weights: seven rows, refitted daily (see `src/lib/priceModel.ts`). */
+/** The model's curated, licensed photo, or null when none has been reviewed for it. */
+export async function fetchModelPhoto(slug: string): Promise<ModelPhoto | null> {
+  const { data, error } = await supabase
+    .from("model_photos")
+    .select("slug, image_url, file_page_url, author, licence, licence_url, depicts")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  return toModelPhoto(data as ModelPhotoRow | null);
+}
+
 export async function fetchPriceModelTerms(): Promise<PriceModelTerms> {
   const { data, error } = await supabase.from("price_model_terms").select("term, coef, se, n");
   if (error) throw error;
@@ -281,4 +293,13 @@ export const useModelDrivers = (slug: string | undefined) =>
     queryFn: () => fetchModelDrivers(slug as string),
     enabled: Boolean(slug),
     staleTime: MODEL_STALE_MS,
+  });
+
+/** Curated by hand and changed by migration only, so it never goes stale in a session. */
+export const useModelPhoto = (slug: string | undefined) =>
+  useQuery({
+    queryKey: ["model-photo", slug],
+    queryFn: () => fetchModelPhoto(slug as string),
+    enabled: Boolean(slug),
+    staleTime: Infinity,
   });
