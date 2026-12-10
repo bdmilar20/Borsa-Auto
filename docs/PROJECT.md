@@ -314,8 +314,8 @@ SHAs, and pass inputs through `env`, never `${{ }}` inside `run:`.
 
 ## Roadmap notes
 
-- **Data sources beyond BaT:** Cars & Bids needs authorization (the importer is ready).
-  Hagerty, RM Sotheby's, Gooding, Mecum and Bonhams are candidates.
+- **Data sources beyond BaT:** every realistic source, its terms and who to ask is in
+  `docs/data-sources.md`. Cars & Bids needs authorization; the importer is ready.
 - **Monetization (planned):** modular subscription, priced per feature rather than tiers.
 
 ## History

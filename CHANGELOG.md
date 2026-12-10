@@ -7,10 +7,16 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ## 2026-12-10
 
+### Removed
+
+- Mock data from the app. Plans and upgrade prompts, notifications, price alerts and the
+  car page's illustrative cost-of-ownership card had no data behind them and are gone;
+  garage and watchlists use only the user's own rows.
+
 ### Changed
 
-- Repository cleanup: removed vendored agent skills, scaffold leftovers, 32 unused UI
-  components and 29 unused dependencies. `npm run lint` now covers the whole repo and runs
+- Repository cleanup: removed vendored agent skills, scaffold leftovers, 33 unused UI
+  components and 30 unused dependencies. `npm run lint` now covers the whole repo and runs
   in CI, which also builds the landing site. Added a license, Dependabot, ADRs and this
   changelog, which replaces the agent work log.
 

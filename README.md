@@ -109,7 +109,8 @@ scripts/ingest/   BaT and Cars & Bids ingest
 supabase/         SQL migrations: views, index, price model, RLS
 api/              Vercel function
 tests/            Playwright smoke tests
-docs/             PROJECT.md (schema, pipeline, infra), adr/ (decisions)
+docs/             PROJECT.md (schema, pipeline, infra), adr/ (decisions),
+                  data-sources.md (sources beyond BaT)
 ```
 
 ## Project notes
