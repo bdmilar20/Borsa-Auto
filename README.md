@@ -6,6 +6,7 @@ Trailer auction since 2014.
 
 **App:** https://borsa-auto.vercel.app (sign-in required) ·
 **Methodology:** https://borsa-auto.vercel.app/methodology (public) ·
+**Data quality:** https://borsa-auto.vercel.app/data (public) ·
 **Landing:** https://www.borsaauto.com
 
 ![Borsa Auto dashboard](docs/images/dashboard.png)
@@ -72,6 +73,9 @@ flowchart LR
 - **Price model** = hedonic regression of log price on model × sale-year fixed effects plus
   attributes, fitted in PL/pgSQL. Its weights are associations, not causes.
   ([ADR 0006](docs/adr/0006-hedonic-price-model.md))
+- **Exclusions** = reserve-not-met bids, non-USD sales, non-vehicle lots and cars that are not
+  stock examples (replicas, projects, modified, race). Each is counted, with coverage by year
+  and make and live pipeline freshness, at [/data](https://borsa-auto.vercel.app/data).
 - Every percentage on screen is derived from the series drawn beside it.
   ([ADR 0007](docs/adr/0007-derive-every-change-from-the-series.md))
 

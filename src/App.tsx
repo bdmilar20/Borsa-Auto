@@ -9,6 +9,7 @@ import BrandPage from "./pages/BrandPage";
 import Garage from "./pages/Garage";
 import LiveAuctions from "./pages/LiveAuctions";
 import Methodology from "./pages/Methodology";
+import DataQuality from "./pages/DataQuality";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/auth/callback" element={<AuthCallback />} />
             {/* Public so the marketing site can link to it. */}
             <Route path="/methodology" element={<Methodology />} />
+            <Route path="/data" element={<DataQuality />} />
             <Route element={<RequireAuth />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/brand/:make" element={<BrandPage />} />

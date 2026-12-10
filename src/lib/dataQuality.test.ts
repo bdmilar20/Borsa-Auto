@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import {
+  STAGES,
+  formatAge,
+  formatEvery,
+  formatShare,
+  freshnessStatus,
+  parseInterval,
+  toFreshness,
+  toFunnel,
+  toMakeCoverage,
+  toMetrics,
+  toYearCoverage,
+} from "./dataQuality";
+
+const H = 3_600_000;
+const D = 24 * H;
+
+describe("toFunnel", () => {
+  const rows = [
+    { stage: "index", n: 600, priced_flag_disagrees: 0, reason_disagrees: 0 },
+    { stage: "reserve_not_met", n: 200, priced_flag_disagrees: 0, reason_disagrees: 0 },
+    { stage: "priced_other", n: 100, priced_flag_disagrees: 0, reason_disagrees: 0 },
+    { stage: "modified", n: 80, priced_flag_disagrees: 1, reason_disagrees: 2 },
+    { stage: "non_usd", n: 20, priced_flag_disagrees: 0, reason_disagrees: 0 },
+  ];
+
+  it("lists every stage in classification order, zero-filled", () => {
+    const f = toFunnel(rows);
+    expect(f.stages.map((s) => s.stage)).toEqual(STAGES.map((s) => s.stage));
+    expect(f.stages.find((s) => s.stage === "race")?.n).toBe(0);
+  });
+
+  it("derives totals and shares from the stage counts", () => {
+    const f = toFunnel(rows);
+    expect(f).toMatchObject({ results: 1000, sold: 800, priced: 700, indexed: 600, unknown: 0 });
+    expect(f.stages.find((s) => s.stage === "index")?.share).toBeCloseTo(0.6);
+    expect(f.stages.reduce((s, r) => s + r.n, 0)).toBe(f.results);
+  });
+
+  it("sums the self-checks and counts stages it does not know", () => {
+    const f = toFunnel([...rows, { stage: "mystery", n: 5, priced_flag_disagrees: 0, reason_disagrees: 0 }]);
+    expect(f.pricedFlagDisagrees).toBe(1);
+    expect(f.reasonDisagrees).toBe(2);
+    expect(f.unknown).toBe(5);
+  });
+
+  it("reads bigint columns PostgREST returns as strings", () => {
+    const f = toFunnel([{ stage: "index", n: "12" as unknown as number, priced_flag_disagrees: 0, reason_disagrees: 0 }]);
+    expect(f.indexed).toBe(12);
+  });
+
+  it("handles no rows without dividing by zero", () => {
+    const f = toFunnel([]);
+    expect(f.results).toBe(0);
+    expect(f.stages.every((s) => s.share === 0)).toBe(true);
+  });
+});
+
+describe("toYearCoverage", () => {
+  it("sorts by year and treats missing filters as zero", () => {
+    const years = toYearCoverage([
+      { sale_year: 2026, results: 10, sold: 8, priced: 6, indexed: 5 },
+      { sale_year: 2014, results: 3, sold: null, priced: null, indexed: null },
+    ]);
+    expect(years.map((y) => y.year)).toEqual([2014, 2026]);
+    expect(years[0]).toMatchObject({ sold: 0, priced: 0, pricedShare: 0 });
+    expect(years[1].pricedShare).toBeCloseTo(0.75);
+  });
+});
+
+describe("toMakeCoverage", () => {
+  const rows = [
+    { make: "BMW", results: 50, sold: 40, priced: 30, rule_matched: 3, first_year: 2015, last_year: 2026 },
+    { make: "Porsche", results: 90, sold: 80, priced: 70, rule_matched: 7, first_year: 2014, last_year: 2026 },
+    { make: "Vespa", results: 5, sold: 5, priced: null, rule_matched: null, first_year: 2020, last_year: 2021 },
+  ];
+
+  it("ranks by priced sales and keeps totals across every make", () => {
+    const m = toMakeCoverage(rows, 2);
+    expect(m.top.map((r) => r.make)).toEqual(["Porsche", "BMW"]);
+    expect(m).toMatchObject({ makes: 3, pricedMakes: 2, priced: 100, ruleMatched: 10 });
+    expect(m.ruleMatchedShare).toBeCloseTo(0.1);
+    expect(m.top[0].pricedShare).toBeCloseTo(70 / 80);
+  });
+});
+
+describe("toMetrics", () => {
+  it("maps keys and converts the refresh epoch", () => {
+    const m = toMetrics([
+      { key: "outlier:links_dropped", value: "69" },
+      { key: "index:max_weight_share", value: 0.0415 },
+      { key: "refreshed_at", value: 1_800_000_000 },
+    ]);
+    expect(m.linksDropped).toBe(69);
+    expect(m.maxWeightShare).toBeCloseTo(0.0415);
+    expect(m.refreshedAt?.getTime()).toBe(1_800_000_000_000);
+    expect(m.rules).toBe(0);
+  });
+
+  it("has no refresh time when the key is missing", () => {
+    expect(toMetrics([]).refreshedAt).toBeNull();
+  });
+});
+
+describe("parseInterval", () => {
+  it.each([
+    ["1 day", D],
+    ["2 days", 2 * D],
+    ["01:00:00", H],
+    ["1 day 02:30:00", D + 2.5 * H],
+    ["3 mons", 90 * D],
+    ["nonsense", 0],
+  ])("%s", (text, ms) => expect(parseInterval(text)).toBe(ms));
+});
+
+describe("freshness", () => {
+  it("is late only after 1.5 intervals", () => {
+    expect(freshnessStatus(1.4 * H, H)).toBe("On time");
+    expect(freshnessStatus(1.6 * H, H)).toBe("Late");
+    expect(freshnessStatus(null, H)).toBe("No data");
+  });
+
+  it("labels, ages and orders sources", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const rows = toFreshness(
+      [
+        { source: "index", last_at: "2026-12-10T11:13:00Z", expected_every: "01:00:00" },
+        { source: "live_sync", last_at: "2026-12-10T08:17:00Z", expected_every: "01:00:00" },
+        { source: "results_ingest", last_at: null, expected_every: "1 day" },
+        { source: "something_new", last_at: "2026-12-10T11:00:00Z", expected_every: "1 day" },
+      ],
+      now,
+    );
+    expect(rows.map((r) => r.source)).toEqual(["results_ingest", "live_sync", "index", "something_new"]);
+    expect(rows.map((r) => r.status)).toEqual(["No data", "Late", "On time", "On time"]);
+    expect(rows[1].label).toBe("Live auctions");
+    expect(rows[3].label).toBe("something_new");
+    expect(rows[2].ageMs).toBe(47 * 60_000);
+  });
+});
+
+describe("formatting", () => {
+  it("formats shares, keeping tiny non-zero shares visible", () => {
+    expect(formatShare(0.7012)).toBe("70.1%");
+    expect(formatShare(0)).toBe("0.0%");
+    expect(formatShare(0.00002)).toBe("<0.1%");
+  });
+
+  it("formats ages and intervals", () => {
+    expect(formatAge(null)).toBe("never");
+    expect(formatAge(30_000)).toBe("just now");
+    expect(formatAge(47 * 60_000)).toBe("47 min ago");
+    expect(formatAge(5 * H)).toBe("5 h ago");
+    expect(formatAge(3 * D)).toBe("3 d ago");
+    expect(formatEvery(H)).toBe("Hourly");
+    expect(formatEvery(D)).toBe("Daily");
+    expect(formatEvery(2 * D)).toBe("Every 2 days");
+    expect(formatEvery(0)).toBe("—");
+  });
+});

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
+import { DefTable, DocSection, Para, Strong } from "@/components/docs/Prose";
 import IndexStockChart from "@/components/charts/IndexStockChart";
 import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { BASE_LABEL, INDEX_NAME, INDEX_PARAMS as P } from "@/lib/collectorIndex";
@@ -12,24 +13,6 @@ import { cn } from "@/lib/utils";
  * read from `INDEX_PARAMS`, which mirrors the `params` CTE in
  * supabase/migrations/20261209030157_collector_car_index.sql.
  */
-
-const Para = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn("mb-4 text-[15px] leading-relaxed text-muted-foreground", className)}>{children}</p>
-);
-
-const Strong = ({ children }: { children: ReactNode }) => <span className="text-foreground">{children}</span>;
-
-/** Definition table: label column, value column, hairline rows. */
-const DefTable = ({ rows }: { rows: [string, ReactNode][] }) => (
-  <dl className="mb-6 border border-border text-sm">
-    {rows.map(([k, v]) => (
-      <div key={k} className="grid grid-cols-1 gap-1 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6">
-        <dt className="text-muted-foreground">{k}</dt>
-        <dd className="font-mono text-[13px] text-foreground">{v}</dd>
-      </div>
-    ))}
-  </dl>
-);
 
 const Formula = ({ children }: { children: ReactNode }) => (
   <pre className="mb-6 overflow-x-auto border border-border bg-surface px-4 py-4 font-mono text-[13px] leading-relaxed text-foreground">{children}</pre>
@@ -156,18 +139,11 @@ const TOC = [
   { id: "source", title: "Source" },
 ];
 
-const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => {
-  const n = String(TOC.findIndex((t) => t.id === id) + 1).padStart(2, "0");
-  return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 border-t border-border pb-12 pt-8">
-      <h2 id={`${id}-h`} className="mb-5 flex items-baseline gap-4 text-xl font-medium tracking-[-0.02em] text-foreground">
-        <span className="font-mono text-xs text-muted-foreground">{n}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-};
+const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
+  <DocSection id={id} n={TOC.findIndex((t) => t.id === id) + 1} title={title}>
+    {children}
+  </DocSection>
+);
 
 const useActiveSection = () => {
   const [active, setActive] = useState(TOC[0].id);
@@ -287,6 +263,13 @@ const Methodology = () => {
                 converted to a gated manual sells far above a stock one, and counting those would
                 read as the F430 appreciating. About one sale in ten is excluded this way. Model
                 prices on the dashboard and car pages use the same set.
+              </Para>
+              <Para>
+                <Link to="/data" className="text-foreground underline underline-offset-4">
+                  Data quality
+                </Link>{" "}
+                counts every exclusion, shows coverage by year and make, and reports how fresh each
+                part of the pipeline is.
               </Para>
             </Section>
 

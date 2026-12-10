@@ -133,6 +133,21 @@ Defined in `supabase/migrations/20261209030157_collector_car_index.sql`; paramet
 mirrored in `src/lib/collectorIndex.ts` (`INDEX_PARAMS`) for the `/methodology` page — change
 both together. Reads `auctions` directly, not `model_price_stats`.
 
+#### Data quality (`/data`)
+
+`data_quality_cells` (materialized view) classifies every `auctions` row into one stage
+(`reserve_not_met`, `no_result`, `non_usd`, `unmapped`, `not_vehicle`, `replica`, `project`,
+`modified`, `race`, `priced_other`, `index`) by sale year, make and whether a mapping rule
+placed it. `priced_other` + `index` equals `clean_sales`. `data_quality_metrics` holds outlier,
+mapping and refresh counts. Both refresh daily at 07:40 UTC (pg_cron job
+`refresh-data-quality`, after the 06:17 ingest); the title regexes take about 30 s over the
+table, which is why this is not live. The page reads four `security_invoker` views over them
+(`data_quality_funnel`, `_by_year`, `_by_make`, `_currencies`) and calls
+`data_freshness()`, a SECURITY DEFINER function that exists only to read `cron.job_run_details`
+for the anon role and returns timestamps. `comparable_exclusion_reason(title)` must use the
+same patterns as `is_comparable_sale`; the page's self-check counts any row where they disagree.
+Defined in `supabase/migrations/20261210070000_data_quality.sql`.
+
 Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
 aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it is empty.
 
@@ -151,7 +166,7 @@ aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it i
 - The app (`borsa-auto.vercel.app`) owns the session; the landing site only links to
   `/login` there (`src/landing/config.ts`, override with `VITE_APP_URL`). OAuth returns to
   `/auth/callback?next=`, which rejects off-site targets.
-- `RequireAuth` gates every app route except `/login`, `/auth/callback` and `/methodology`.
+- `RequireAuth` gates every app route except `/login`, `/auth/callback`, `/methodology` and `/data`.
   It gates the UI only: market data stays readable with the anon key (public BaT results).
   Per-user tables (`user_preferences`, `user_watchlists`, `user_garage`) are readable only
   by their owner under RLS.
@@ -348,7 +363,9 @@ Things that have cost a debugging round before.
 - **Paired definitions.** Change both halves together: `INDEX_PARAMS` in
   `src/lib/collectorIndex.ts` ↔ the index migration's `params`; `isCollectorCar` in
   `src/lib/carContext.ts` ↔ SQL `is_collector_car`; the make → country table in
-  `src/lib/marketIndexes.ts` ↔ SQL `index_make_country`.
+  `src/lib/marketIndexes.ts` ↔ SQL `index_make_country`; SQL `is_comparable_sale` ↔
+  `comparable_exclusion_reason` (the `/data` self-check flags drift); the stage list in
+  `src/lib/dataQuality.ts` ↔ the `data_quality_cells` migration.
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Statement timeouts.** Anon and MCP requests time out at about two minutes, so heavy
