@@ -38,6 +38,11 @@ export const useAuthSettings = () =>
 
 /** Same-origin paths only, so ?next= can't send someone off-site after sign-in. */
 export const safeNext = (next: string | null): string => {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/dashboard";
+  // URL parsers drop tabs and newlines, so "/\t/evil.example" would become
+  // "//evil.example"; refuse any whitespace or control character outright.
+  // eslint-disable-next-line no-control-regex
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s\u0000-\u001f\u007f]/.test(next)) {
+    return "/dashboard";
+  }
   return next;
 };

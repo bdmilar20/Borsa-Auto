@@ -1,0 +1,28 @@
+# Security
+
+## Reporting a vulnerability
+
+Please report security issues privately through GitHub's
+[private vulnerability reporting](https://github.com/bdmilar20/Borsa-Auto/security/advisories/new)
+rather than in a public issue. Include the URL or file, what you did, and what you saw.
+Expect an acknowledgement within a few days. This is a one-person project with no bug bounty.
+
+## In scope
+
+- The app at `https://borsa-auto.vercel.app` and the landing site at `https://www.borsaauto.com`
+- The Supabase Data API as reached with the public (publishable) key: any way to read another
+  user's rows, write market data, or call a function you should not reach
+- The Vercel function in `api/`, the GitHub Actions workflows, and this repository's code
+
+## Out of scope
+
+- The publishable Supabase key and project URL. They ship in the client bundle by design;
+  row-level security and grants are the boundary, not the key.
+- Market data being readable without signing in. Auction results are public on Bring a
+  Trailer and are served to anonymous visitors on purpose.
+- Denial of service, volumetric attacks, social engineering, and findings in third-party
+  services (Supabase, Vercel, GitHub) themselves.
+
+## How it is built
+
+See the Security section of [`docs/PROJECT.md`](docs/PROJECT.md#security).
