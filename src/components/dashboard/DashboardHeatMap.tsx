@@ -146,8 +146,9 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
                     </span>
                     <span className="mt-0.5 block font-mono text-[13px] tabular-nums leading-tight text-foreground/90">
                       {formatPct(tile.change)}
+                      <span className="sr-only"> over {rangeLabel(range)}</span>
                     </span>
-                    <span className="mt-0.5 block truncate font-mono text-[10.5px] tabular-nums leading-tight text-foreground/55">
+                    <span className="mt-0.5 block truncate font-mono text-[10.5px] tabular-nums leading-tight text-foreground/80">
                       {tile.volume} sales · {Math.round((tile.volume / totalVolume) * 100)}%
                     </span>
                   </>
@@ -157,6 +158,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
                     <span className="block truncate text-[11px] font-medium leading-tight text-foreground">{tile.label}</span>
                     <span className="block font-mono text-[10.5px] tabular-nums leading-tight text-foreground/80">
                       {formatPct(tile.change)}
+                      <span className="sr-only"> over {rangeLabel(range)}, {tile.volume} sales in 12 months</span>
                     </span>
                   </>
                 )}
@@ -168,7 +170,9 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
                 key={tile.id}
                 type="button"
                 title={tileLabel(tile)}
-                aria-label={tileLabel(tile)}
+                // Tiles with text are named by it (WCAG 2.5.3); a tile too small
+                // for any text falls back to the full label.
+                aria-label={full || short ? undefined : tileLabel(tile)}
                 onClick={() => navigate(`/brand/${encodeURIComponent(tile.id)}`)}
                 className={cn(base, "transition-[filter] duration-150 hover:brightness-125 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring")}
                 style={style}

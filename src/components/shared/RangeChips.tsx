@@ -46,7 +46,9 @@ const RangeChips = ({
             onClick={() => onChange(range.key)}
             aria-pressed={active}
             disabled={disabled}
-            aria-label={rangeLabel(range.key)}
+            // Starts with the visible "3M" so speech input ("click 3M") and the
+            // spoken name agree (WCAG 2.5.3), then spells it out.
+            aria-label={`${range.key}, ${rangeLabel(range.key)}`}
             className={cn(
               "rounded-md px-2.5 py-1 text-xs tabular-nums transition-colors duration-150 max-md:min-h-10 max-md:px-2",
               "disabled:pointer-events-none disabled:opacity-30",

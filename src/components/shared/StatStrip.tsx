@@ -38,10 +38,13 @@ const StatStrip = ({
           </dt>
           <dd className="mt-1 font-mono text-lg font-medium tabular-nums text-foreground">
             {t.loading ? (
-              <span
-                className="my-1 block h-4 w-20 animate-pulse rounded-sm bg-muted motion-reduce:animate-none"
-                aria-label="Loading"
-              />
+              <>
+                <span className="sr-only">Loading</span>
+                <span
+                  aria-hidden
+                  className="my-1 block h-4 w-20 animate-pulse rounded-sm bg-muted motion-reduce:animate-none"
+                />
+              </>
             ) : (
               t.value
             )}

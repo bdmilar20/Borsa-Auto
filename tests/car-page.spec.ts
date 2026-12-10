@@ -70,7 +70,7 @@ test.describe("car page", () => {
     await expect(chart.getByText(/^↑ \+59\.0%$/)).toBeVisible();
 
     // 1Y: thirteen points, $147,000 → $159,000 = +8.2%.
-    await page.getByRole("button", { name: "1 year", exact: true }).click();
+    await page.getByRole("button", { name: "1Y, 1 year" }).click();
     await expect(chart.getByText(/^↑ \+8\.2%$/)).toBeVisible();
     await expect(chart.getByText("over 1 year")).toBeVisible();
   });

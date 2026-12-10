@@ -28,6 +28,9 @@ dist-ssr
 .claude/settings.local.json
 .claude/.pending-check
 
+# Test coverage reports
+coverage/
+
 # Playwright
 test-results/
 playwright-report/

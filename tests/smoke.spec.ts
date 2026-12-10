@@ -628,9 +628,9 @@ test.describe("signed in", () => {
       has: page.locator("#screener-heading"),
     });
     // $89,500 is the last stubbed median, the model's headline price.
-    await expect(
-      screener.getByRole("link", { name: "Porsche 911 SC, $89,500" }),
-    ).toBeVisible();
+    const row = screener.getByRole("row", { name: /Porsche 911 SC/ });
+    await expect(row.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
+    await expect(row.getByRole("cell", { name: "$89,500" })).toBeVisible();
     await expect(screener.getByText("1 model", { exact: true })).toBeVisible();
   });
 

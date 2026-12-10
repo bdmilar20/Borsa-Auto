@@ -423,7 +423,7 @@ const DataQuality = () => {
             ) : isError ? (
               <Para>The data quality figures could not be loaded. Try again in a minute.</Para>
             ) : (
-              <div className="space-y-4" aria-busy="true" aria-label="Loading data quality">
+              <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading data quality">
                 <Skeleton className="h-28 w-full" />
                 <Skeleton className="h-64 w-full" />
                 <Skeleton className="h-64 w-full" />

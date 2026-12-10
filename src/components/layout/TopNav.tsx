@@ -102,12 +102,16 @@ const TopNav = () => {
               returnFocus.current = e.currentTarget;
               setSearchOpen(true);
             }}
-            aria-label="Search models"
+            // Named by its text, not an aria-label: the label must contain what
+            // sighted users read (WCAG 2.5.3). Below md only the icon shows, so
+            // the sr-only span names it there.
+            aria-keyshortcuts="Meta+K Control+K"
             className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8 md:w-[200px] md:justify-start md:gap-2 md:px-2.5 lg:w-[300px] xl:w-[340px]"
           >
-            <Search className="h-3.5 w-3.5 shrink-0" />
+            <Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="sr-only md:hidden">Search models</span>
             <span className="hidden font-mono text-xs md:inline">Search models…</span>
-            <kbd className="ml-auto hidden border border-border px-1.5 py-px font-mono text-[10px] text-muted-foreground md:inline">
+            <kbd aria-hidden className="ml-auto hidden border border-border px-1.5 py-px font-mono text-[10px] text-muted-foreground md:inline">
               ⌘K
             </kbd>
           </button>
