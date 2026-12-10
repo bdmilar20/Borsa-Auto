@@ -223,20 +223,33 @@ export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | nu
   return toModelDrivers((data?.[0] ?? null) as ModelDriversRow | null);
 }
 
-/** A finished auction as the Results tab lists it, hammer price in the sale currency. */
+/** A finished auction as the Results tab lists it: hammer price in the sale currency, and in USD when sold in USD. */
 export type AuctionResult = Pick<
   Tables<"auctions">,
-  "id" | "make" | "model" | "year" | "sold_price" | "sold_date" | "bid_count" | "has_reserve" | "url" | "condition_notes"
+  | "id"
+  | "make"
+  | "model"
+  | "year"
+  | "sold_price"
+  | "sold_price_usd"
+  | "currency"
+  | "sold_date"
+  | "bid_count"
+  | "has_reserve"
+  | "url"
+  | "condition_notes"
 >;
 
 /**
- * The 20 most recent results, optionally for one make and within `days` days
- * ("all" for no cutoff). Non-vehicle lots are left out.
+ * The 20 most recent sales, optionally for one make and within `days` days
+ * ("all" for no cutoff). Reserve-not-met results and non-vehicle lots are left
+ * out: the tab labels every row a sale and its figure a hammer price.
  */
 export async function fetchAuctionResults(make: string, days: string): Promise<AuctionResult[]> {
   let query = supabase
     .from("auctions")
-    .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, url, condition_notes")
+    .select("id, make, model, year, sold_price, sold_price_usd, currency, sold_date, bid_count, has_reserve, url, condition_notes")
+    .eq("outcome", "sold")
     .neq("source", "bringatrailer-non-vehicle")
     .order("sold_date", { ascending: false })
     .limit(20);
