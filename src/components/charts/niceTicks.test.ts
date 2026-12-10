@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decimalsForStep, niceTicks, tickStep } from "./niceTicks";
+import { decimalsForStep, logTicks, niceTicks, tickStep } from "./niceTicks";
 import { INDEX_FORMAT, PERCENT_FORMAT, USD_FORMAT } from "./adapters";
 
 describe("axis labels follow the tick step", () => {
@@ -57,5 +57,24 @@ describe("decimalsForStep", () => {
     expect(decimalsForStep(5)).toBe(0);
     expect(decimalsForStep(0.5)).toBe(1);
     expect(decimalsForStep(0.25)).toBe(2);
+  });
+});
+
+describe("logTicks", () => {
+  it("brackets the data with the 1-2-5 sequence", () => {
+    expect(logTicks(42_000, 180_000)).toEqual([20_000, 50_000, 100_000, 200_000]);
+    expect(logTicks(8_000, 1_200_000)).toEqual([5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000]);
+  });
+
+  it("falls back to linear ticks on a narrow range", () => {
+    const ticks = logTicks(85_000, 95_000);
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    expect(ticks[0]).toBeLessThanOrEqual(85_000);
+    expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(95_000);
+  });
+
+  it("survives empty or non-positive input", () => {
+    expect(logTicks(0, 10)).toEqual([1, 10]);
+    expect(logTicks(Number.NaN, 10)).toEqual([1, 10]);
   });
 });

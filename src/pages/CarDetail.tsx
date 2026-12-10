@@ -14,6 +14,11 @@ import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
 import PriceModelPanel from "@/components/car/PriceModelPanel";
 import ModelFamily from "@/components/car/ModelFamily";
 import ModelPhoto from "@/components/car/ModelPhoto";
+import ComparableSales from "@/components/car/ComparableSales";
+import MileageScatter from "@/components/car/MileageScatter";
+import YearBreakdown from "@/components/car/YearBreakdown";
+import VariantTable from "@/components/car/VariantTable";
+import { recentSales, yearBreakdown, yearBreakdownSupported } from "@/lib/comparables";
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
@@ -31,7 +36,7 @@ import {
   windowOf,
 } from "@/lib/marketMetrics";
 
-const tabs = ["PRICE HISTORY", "AUCTION RESULTS", "MARKET ANALYSIS"];
+const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANALYSIS"];
 
 /** Sales this far back feed the value band; older prices describe a different market. */
 const BAND_DAYS = 730;
@@ -135,7 +140,7 @@ const ChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
   const navigate = useNavigate();
   const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
-  const { data: history, isLoading: historyLoading } = useModelSalesHistory(car.id);
+  const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   const months = monthsIn(range);
@@ -168,6 +173,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const markers = useMemo(() => (history ? salesToMarkers(history.sales) : undefined), [history]);
   const volume = useMemo(() => (history ? monthlySalesCounts(history.sales) : undefined), [history]);
   const hasBids = Boolean(history?.sales.some((x) => x.outcome === "bid_to"));
+  // Price drivers read the last two years, like the value band.
+  const driverSales = useMemo(() => (history ? recentSales(history.sales) : []), [history]);
+  const years = useMemo(() => yearBreakdown(driverSales), [driverSales]);
 
   // Clamped so the marker cannot hang off the rounded ends of the track.
   const valuePosition = band
@@ -385,65 +393,43 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       )}
 
       {activeTab === 1 &&
-        (salesLoading ? (
-          <PanelMessage busy>Loading auction results…</PanelMessage>
-        ) : salesError ? (
-          <PanelMessage>Auction results are unavailable right now.</PanelMessage>
-        ) : sales.length === 0 ? (
-          <PanelMessage>No auction results for this model yet.</PanelMessage>
+        (historyLoading ? (
+          <PanelMessage busy>Loading comparable sales…</PanelMessage>
+        ) : historyError ? (
+          <PanelMessage>Comparable sales are unavailable right now.</PanelMessage>
+        ) : !history || history.sales.length === 0 ? (
+          <PanelMessage>No priced results for this model in the last five years.</PanelMessage>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  {[
-                    ["Date", "left"],
-                    ["Listing", "left"],
-                    ["Result", "left"],
-                    ["Price", "right"],
-                  ].map(([h, align]) => (
-                    <th
-                      key={h}
-                      className={`h-10 px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground ${
-                        align === "right" ? "text-right" : "text-left"
-                      }`}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sales.map((r) => (
-                  <tr key={r.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover">
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">
-                      {formatDate(r.soldDate)}
-                    </td>
-                    <td className="max-w-[360px] truncate px-4 py-3 text-foreground">
-                      {r.url ? (
-                        <a href={r.url} target="_blank" rel="noreferrer" className="hover:text-highlight">
-                          {r.title ?? `${r.year ?? ""} ${car.make} ${car.model}`}
-                        </a>
-                      ) : (
-                        r.title ?? `${r.year ?? ""} ${car.make} ${car.model}`
-                      )}
-                    </td>
-                    {/* Neutral type: a missed reserve is a status, not a price move. */}
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {r.outcome === "sold" ? "Sold" : "Bid to"}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
-                      {formatUsd(r.soldPrice)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <ComparableSales sales={history.sales} complete={history.complete} fallbackName={`${car.make} ${car.model}`} />
+        ))}
+
+      {activeTab === 2 &&
+        (historyLoading ? (
+          <PanelMessage busy>Loading sales…</PanelMessage>
+        ) : historyError ? (
+          <PanelMessage>Sales are unavailable right now.</PanelMessage>
+        ) : (
+          <div className="space-y-8">
+            <section aria-labelledby="drivers-mileage">
+              <SectionLabel id="drivers-mileage" className="mb-3">PRICE VS MILEAGE</SectionLabel>
+              <MileageScatter sales={driverSales} />
+            </section>
+            <section aria-labelledby="drivers-year">
+              <SectionLabel id="drivers-year" className="mb-3">BY MODEL YEAR · LAST TWO YEARS</SectionLabel>
+              {yearBreakdownSupported(years) ? (
+                <YearBreakdown rows={years} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Too few recent sales per model year to compare years.
+                </p>
+              )}
+            </section>
           </div>
         ))}
 
-      {activeTab === 2 && (
+      {activeTab === 3 && (
         <div>
+          <VariantTable car={car} models={models} range={range} className="mb-6" />
           <div className="grid grid-cols-3 gap-3 mb-6">
             <div className="rounded-xl border border-border bg-card p-5">
               <SectionLabel className="mb-2">Appreciation Rate</SectionLabel>

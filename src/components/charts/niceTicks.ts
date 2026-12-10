@@ -38,3 +38,22 @@ export function decimalsForStep(step: number): number {
 /** Distance between the first two ticks (the step), or 0 for fewer than two. */
 export const tickStep = (ticks: number[]): number =>
   ticks.length >= 2 ? ticks[1] - ticks[0] : 0;
+
+/**
+ * Ticks for a log axis: the 1-2-5 sequence (…, 10k, 20k, 50k, 100k, …) between
+ * `min` and `max`, plus the round values just outside them, which become the
+ * domain. On a range too narrow for two such values, it falls back to linear
+ * ticks, which read correctly on a log scale over a short span.
+ */
+export function logTicks(min: number, max: number): number[] {
+  if (!(min > 0) || !(max > 0) || !Number.isFinite(min) || !Number.isFinite(max)) return [1, 10];
+  const steps = [1, 2, 5];
+  const ladder: number[] = [];
+  for (let exp = Math.floor(Math.log10(min)) - 1; exp <= Math.ceil(Math.log10(max)) + 1; exp++) {
+    for (const s of steps) ladder.push(Number((s * 10 ** exp).toPrecision(12)));
+  }
+  const lo = [...ladder].reverse().find((v) => v <= min) ?? ladder[0];
+  const hi = ladder.find((v) => v >= max) ?? ladder[ladder.length - 1];
+  const ticks = ladder.filter((v) => v >= lo && v <= hi);
+  return ticks.length >= 3 ? ticks : niceTicks(min, max, 4).filter((v) => v > 0);
+}
