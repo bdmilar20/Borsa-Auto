@@ -1,0 +1,190 @@
+import { describe, expect, it } from "vitest";
+import type { MarketModel } from "./marketModel";
+import {
+  asOfMonth,
+  briefMovers,
+  briefPath,
+  groupStats,
+  indexTrend,
+  isIndexReliable,
+  medianChange,
+  modalBand,
+  monthlyVolume,
+  pointsUpTo,
+  scopeSlug,
+  toBandCounts,
+  truncateTo,
+  volumeChange,
+  type IndexPoint,
+  type StatsRow,
+} from "./researchBrief";
+
+const row = (over: Partial<StatsRow>): StatsRow => ({
+  period: "month",
+  period_start: "2026-11-01",
+  period_end: "2026-11-01",
+  kind: "make",
+  key: "Porsche",
+  sold: 100,
+  bid_to: 25,
+  median_price: 60000,
+  sold_usd: 9_000_000,
+  models: 40,
+  ...over,
+});
+
+describe("scope URLs", () => {
+  it("slugs keys the way the routes expect", () => {
+    expect(scopeSlug("Mercedes-Benz")).toBe("mercedes-benz");
+    expect(scopeSlug("Blue Chip")).toBe("blue-chip");
+    expect(scopeSlug("Citroën")).toBe("citroen");
+  });
+
+  it("puts the market brief under its month", () => {
+    expect(briefPath({ kind: "market", key: "all" }, "2026-11-01")).toBe("/research/market/2026-11");
+    expect(briefPath({ kind: "make", key: "Land Rover" })).toBe("/research/make/land-rover");
+  });
+});
+
+describe("groupStats", () => {
+  it("splits periods per scope, sorts months and derives sell-through", () => {
+    const g = groupStats([
+      row({ period_start: "2026-10-01", period_end: "2026-10-01" }),
+      row({}),
+      row({ period: "ttm", period_start: "2025-12-01", period_end: "2026-11-01", sold: 300, bid_to: 100 }),
+      row({ period: "prior_ttm", period_start: "2024-12-01", period_end: "2025-11-01" }),
+      row({ kind: "segment", key: "Blue Chip" }),
+    ]);
+    const p = g.get("make:Porsche")!;
+    expect(p.months.map((m) => m.start)).toEqual(["2026-10-01", "2026-11-01"]);
+    expect(p.ttm!.sellThrough).toBe(75);
+    expect(p.priorTtm!.sold).toBe(100);
+    expect(g.get("segment:Blue Chip")!.months).toHaveLength(1);
+    expect(asOfMonth(g.values())).toBe("2026-11-01");
+  });
+
+  it("reads numeric strings and treats a missing median as unknown", () => {
+    const g = groupStats([row({ median_price: "61000", sold_usd: null })]);
+    const m = g.get("make:Porsche")!.months[0];
+    expect(m.median).toBe(61000);
+    expect(m.soldUsd).toBe(0);
+    expect(groupStats([row({ median_price: null })]).get("make:Porsche")!.months[0].median).toBeNull();
+  });
+
+  it("falls back to last month when no ttm row exists", () => {
+    expect(asOfMonth([], new Date("2026-12-10T00:00:00Z"))).toBe("2026-11-01");
+  });
+});
+
+describe("monthlyVolume", () => {
+  it("zero-fills months with no sales from 2020 to the as-of month", () => {
+    const g = groupStats([row({ period_start: "2020-02-01", sold: 7 })]);
+    const v = monthlyVolume(g.get("make:Porsche"), "2020-04-01");
+    expect(v).toEqual([
+      { t: "2020-01-01", v: 0 },
+      { t: "2020-02-01", v: 7 },
+      { t: "2020-03-01", v: 0 },
+      { t: "2020-04-01", v: 0 },
+    ]);
+  });
+});
+
+describe("comparisons", () => {
+  const cur = { period: "ttm" as const, start: "", end: "", sold: 120, bidTo: 0, sellThrough: 100, median: 110, soldUsd: 0, models: 1 };
+  it("derives volume and median changes when both sides are deep enough", () => {
+    expect(volumeChange(cur, { ...cur, sold: 100 })).toBeCloseTo(20);
+    expect(medianChange(cur, { ...cur, median: 100 })).toBeCloseTo(10);
+  });
+  it("refuses a comparison against a thin period", () => {
+    expect(volumeChange(cur, { ...cur, sold: 29 })).toBeNull();
+    expect(medianChange({ ...cur, sold: 10 }, cur)).toBeNull();
+  });
+});
+
+const months = (n: number, start = "2020-01-01"): string[] => {
+  const [y, m] = start.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 10));
+};
+
+const series = (levels: number[], constituents = 20, published = true): IndexPoint[] =>
+  months(levels.length).map((month, i) => ({ month, level: levels[i], constituents, published, provisional: false }));
+
+describe("index", () => {
+  it("is reliable only when every month of the last year published with a deep basket", () => {
+    const deep = series(Array.from({ length: 24 }, () => 100));
+    expect(isIndexReliable(deep)).toBe(true);
+    expect(isIndexReliable(series(Array.from({ length: 24 }, () => 100), 14))).toBe(false);
+    const gap = deep.map((p, i) => (i === 20 ? { ...p, published: false } : p));
+    expect(isIndexReliable(gap)).toBe(false);
+    // A thin month before the last twelve does not count against it.
+    const oldGap = deep.map((p, i) => (i === 2 ? { ...p, constituents: 3 } : p));
+    expect(isIndexReliable(oldGap)).toBe(true);
+    expect(isIndexReliable(series([100, 101]))).toBe(false);
+  });
+
+  it("measures 1Y and 5Y from the history through changeOver", () => {
+    const levels = Array.from({ length: 61 }, (_, i) => 100 + i);
+    const t = indexTrend(series(levels))!;
+    expect(t.level).toBe(160);
+    expect(t.change1y).toBeCloseTo(((160 - 148) / 148) * 100);
+    expect(t.change5y).toBeCloseTo(60);
+    expect(indexTrend(series(levels.slice(0, 12)))!.change1y).toBeNull();
+  });
+
+  it("cuts the history at the brief's month", () => {
+    const pts = series([100, 101, 102, 103]);
+    expect(pointsUpTo(pts, "2020-02-01").map((p) => p.level)).toEqual([100, 101]);
+  });
+});
+
+const model = (over: Partial<MarketModel>): MarketModel => {
+  const labels = ["Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"];
+  return {
+    id: "porsche/911",
+    make: "Porsche",
+    model: "911",
+    yearStart: 1990,
+    yearEnd: 1998,
+    avgPrice: 0,
+    auctionVolume: 60,
+    totalSales: 600,
+    lastSaleDate: "2026-12-01",
+    priceHistory: [100, 100, 100, 100, 999],
+    monthLabels: labels,
+    observed: labels.map(() => true),
+    sampleSizes: labels.map(() => 10),
+    ...over,
+  };
+};
+
+describe("movers", () => {
+  it("never reads past the as-of month", () => {
+    const t = truncateTo(model({}), "2026-11-01")!;
+    expect(t.priceHistory).toEqual([100, 100, 100, 100]);
+    expect(t.monthLabels.at(-1)).toBe("Nov 2026");
+    expect(t.sampleSizes).toHaveLength(4);
+    expect(truncateTo(model({}), "2019-01-01")).toBeNull();
+  });
+
+  it("ranks risers and fallers separately, from eligible models only", () => {
+    const up = model({ id: "a/up", model: "Up", priceHistory: [100, 100, 100, 130, 1] });
+    const down = model({ id: "a/down", model: "Down", priceHistory: [100, 100, 100, 80, 1] });
+    const thin = model({ id: "a/thin", model: "Thin", priceHistory: [100, 100, 100, 200, 1], sampleSizes: [10, 10, 10, 2, 2] });
+    // Passes the dashboard's five-sale floor, not the brief's ten.
+    const shallow = model({ id: "a/shallow", model: "Shallow", priceHistory: [100, 100, 100, 150, 1], sampleSizes: [7, 7, 7, 9, 9] });
+    const rare = model({ id: "a/rare", model: "Rare", priceHistory: [100, 100, 100, 150, 1], auctionVolume: 20 });
+    const { gainers, losers } = briefMovers([up, down, thin, shallow, rare], "2026-11-01", 3);
+    expect(gainers.map((g) => g.model.id)).toEqual(["a/up"]);
+    expect(gainers[0].change).toBeCloseTo(30);
+    expect(losers.map((l) => l.model.id)).toEqual(["a/down"]);
+  });
+});
+
+describe("price bands", () => {
+  it("fills all eight bands and finds the busiest", () => {
+    const counts = toBandCounts([{ band: 2, sold: 40 }, { band: 0, sold: 10 }, { band: 7, sold: 1 }]);
+    expect(counts).toEqual([10, 0, 40, 0, 0, 0, 0, 1]);
+    expect(modalBand(counts)).toBe(2);
+    expect(modalBand([0, 0, 0, 0, 0, 0, 0, 0])).toBeNull();
+  });
+});

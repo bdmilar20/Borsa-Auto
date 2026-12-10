@@ -173,3 +173,30 @@
 .stock-chart .recharts-surface {
   outline: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Print: research briefs are meant to be printed or saved as PDF. Paper gets
+   the same monotone system inverted (black on white) so a page does not spend
+   a cartridge on background, and green/red darken enough to read on white.
+   --------------------------------------------------------------------------- */
+@media print {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 6%;
+    --card: 0 0% 100%;
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 38%;
+    --border: 0 0% 82%;
+    --highlight: 0 0% 14%;
+    --surface: 0 0% 97%;
+    --up: 142 72% 28%;
+    --down: 0 74% 42%;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

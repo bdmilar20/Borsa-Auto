@@ -19,7 +19,8 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { label: "Dashboard", short: "Home", path: "/dashboard" },
   { label: "My Garage", short: "Garage", path: "/garage" },
-  { label: "Live Auctions", short: "Auctions", path: "/auctions" },
+  { label: "Live Auctions", short: "Live", path: "/auctions" },
+  { label: "Research", short: "Research", path: "/research" },
 ];
 
 const TopNav = () => {
@@ -63,14 +64,17 @@ const TopNav = () => {
     <>
       {/* Direction A app bar: true black, 1px rules between tabs, mono labels,
           and a 2px inset rule under the active tab instead of a pill. */}
-      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 items-stretch border-b border-border bg-background/90 px-3 backdrop-blur-xl sm:px-6">
+      <header className="fixed left-0 right-0 top-0 z-40 flex h-14 print:hidden items-stretch border-b border-border bg-background/90 px-3 backdrop-blur-xl sm:px-6">
         <Link to="/dashboard" className="mr-2 flex items-center sm:mr-10">
           <BrandLogo wordmarkClassName="hidden text-[12px] md:inline" markClassName="h-[18px] w-[18px]" />
         </Link>
 
         <nav className="flex items-stretch" aria-label="Primary">
           {navItems.map((item) => {
-            const active = location.pathname === item.path || (item.path === "/dashboard" && location.pathname === "/");
+            const active =
+              location.pathname === item.path ||
+              (item.path === "/dashboard" && location.pathname === "/") ||
+              (item.path === "/research" && location.pathname.startsWith("/research/"));
             return (
               <Link
                 key={item.path}

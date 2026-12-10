@@ -186,6 +186,55 @@ const onePixelPng = Buffer.from(
   "base64",
 );
 
+// Research briefs: Porsche and the market, with the last complete month as the
+// brief's month. Rows come back for every query regardless of filters, so the
+// client must pick out its own scope.
+const lastMonth = indexMonth(1);
+const statsRow = (over: object) => ({
+  period: "month",
+  period_start: lastMonth,
+  period_end: lastMonth,
+  kind: "make",
+  key: "Porsche",
+  sold: 340,
+  bid_to: 85,
+  median_price: 61000,
+  sold_usd: 30_000_000,
+  models: 60,
+  ...over,
+});
+const stubResearchStats = [
+  statsRow({ period: "ttm", period_start: indexMonth(12), sold: 4085, bid_to: 1046, median_price: 60000, sold_usd: 426_975_571, models: 187 }),
+  statsRow({ period: "prior_ttm", period_start: indexMonth(24), period_end: indexMonth(13), sold: 3609, bid_to: 734, median_price: 53500 }),
+  statsRow({ period_start: indexMonth(2), period_end: indexMonth(2), sold: 320 }),
+  statsRow({}),
+  statsRow({ period: "ttm", period_start: indexMonth(12), kind: "market", key: "all", sold: 33015, bid_to: 7479, median_price: 25000, sold_usd: 1_799_524_165, models: 2079 }),
+  statsRow({ period: "prior_ttm", period_start: indexMonth(24), period_end: indexMonth(13), kind: "market", key: "all", sold: 29553, bid_to: 6208, median_price: 23333 }),
+  statsRow({ kind: "market", key: "all", sold: 3189, bid_to: 958, median_price: 24000, sold_usd: 168_658_085, models: 1078 }),
+  statsRow({ period_start: indexMonth(13), period_end: indexMonth(13), kind: "market", key: "all", sold: 2599, bid_to: 525, median_price: 23000 }),
+];
+// Twenty-four months of a deep Porsche basket, so the brief may quote its index.
+const stubMakeIndex = Array.from({ length: 24 }, (_, i) => ({
+  make: "Porsche",
+  month_start: indexMonth(24 - i),
+  level: (120 + i * 0.5).toFixed(2),
+  constituents: 40,
+  window_sales: 600,
+  published: true,
+  provisional: false,
+}));
+const stubResearchTop = [
+  {
+    period: "ttm", period_start: indexMonth(12), kind: "make", key: "Porsche", rank: 1, id: 7,
+    slug: "porsche/carrera-gt", make: "Porsche", model: "Carrera GT", year: 2005,
+    title: "2005 Porsche Carrera GT", url: "https://example.com/carrera-gt", price: 4568000, sold_date: recentDate,
+  },
+];
+const stubResearchBands = [
+  { band: 2, sold: 900 },
+  { band: 3, sold: 1000 },
+];
+
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -257,6 +306,11 @@ async function stubSupabase(page: Page) {
   await page.route("https://upload.wikimedia.org/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: onePixelPng }),
   );
+  await page.route("**/rest/v1/research_stats**", fulfill(stubResearchStats));
+  await page.route("**/rest/v1/research_make_index**", fulfill(stubMakeIndex));
+  await page.route("**/rest/v1/research_top_sales**", fulfill(stubResearchTop));
+  await page.route("**/rest/v1/research_price_bands**", fulfill(stubResearchBands));
+  await page.route("**/rest/v1/research_scope_members**", fulfill([{ slug: "porsche/911-sc" }]));
   // The per-user tables are not migrated yet: answer like PostgREST does for a
   // missing table, so preferences, watchlists and the garage use localStorage.
   const missingTable = (route: Route) =>
@@ -426,6 +480,37 @@ test.describe("signed out", () => {
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
     await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Data quality" }).click();
     await expect(page).toHaveURL(/\/data$/);
+  });
+
+  test("research briefs are public and built from the data (stubbed)", async ({ page }) => {
+    await page.goto("/research");
+    await expect(page.getByRole("heading", { level: 1, name: "Research" })).toBeVisible();
+    const makes = page.getByRole("table", { name: "Make briefs" });
+    await expect(makes.getByRole("link", { name: "Porsche" })).toBeVisible();
+    await expect(makes).toContainText("4,085");
+    // Nav marks Research as the current section.
+    await expect(page.getByRole("link", { name: "Research", exact: true })).toHaveAttribute("aria-current", "page");
+
+    await makes.getByRole("link", { name: "Porsche" }).click();
+    await expect(page).toHaveURL(/\/research\/make\/porsche$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Porsche market brief" })).toBeVisible();
+    const narrative = page.getByTestId("brief-narrative");
+    await expect(narrative).toContainText("The Borsa Porsche Index stood at 131.50");
+    await expect(narrative).toContainText("4,085 cars sold in the twelve months to");
+    await expect(narrative).toContainText("13.2% more than the year before");
+    await expect(narrative).toContainText("the top sale was a 2005 Porsche Carrera GT at $4,568,000");
+    // The stub model's endpoints are too thin for a brief, so no mover is named.
+    await expect(narrative).not.toContainText("rose most");
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Sales by price band" })).toContainText("1,000");
+
+    // The market brief lives under its month; an unknown make is a clear miss.
+    await page.goto("/research/market/latest");
+    await expect(page.getByRole("heading", { level: 1, name: "State of the market" })).toBeVisible();
+    await expect(page.getByTestId("brief-narrative")).toContainText("3,189 cars sold in");
+    await page.goto("/research/make/not-a-make");
+    await expect(page.getByRole("heading", { level: 1, name: "No brief here" })).toBeVisible();
   });
 
   test("methodology stays public", async ({ page }) => {
