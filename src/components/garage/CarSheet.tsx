@@ -13,6 +13,8 @@ interface CarSheetProps {
   models: MarketModel[];
   /** The car being edited; null adds a new one. */
   car: GarageCar | null;
+  /** Model to preselect when adding, e.g. from a car page's "Add to My Garage". */
+  initialSlug?: string | null;
   onSave: (input: SaveGarageInput) => Promise<void> | void;
 }
 
@@ -23,7 +25,7 @@ const inputCls =
 const thisYear = new Date().getFullYear();
 
 /** Add or edit one owned car. */
-const CarSheet = ({ open, onOpenChange, models, car, onSave }: CarSheetProps) => {
+const CarSheet = ({ open, onOpenChange, models, car, initialSlug = null, onSave }: CarSheetProps) => {
   const [slug, setSlug] = useState<string | null>(null);
   const [year, setYear] = useState("");
   const [price, setPrice] = useState("");
@@ -35,14 +37,14 @@ const CarSheet = ({ open, onOpenChange, models, car, onSave }: CarSheetProps) =>
   // Load the car (or a blank form) each time the sheet opens.
   useEffect(() => {
     if (!open) return;
-    setSlug(car?.modelSlug ?? null);
+    setSlug(car?.modelSlug ?? initialSlug);
     setYear(car?.year ? String(car.year) : "");
     setPrice(car?.purchasePrice ? String(car.purchasePrice) : "");
     setDate(car?.purchaseDate ?? "");
     setNotes(car?.notes ?? "");
     setError(null);
     setBusy(false);
-  }, [open, car]);
+  }, [open, car, initialSlug]);
 
   const model = models.find((m) => m.id === slug);
 

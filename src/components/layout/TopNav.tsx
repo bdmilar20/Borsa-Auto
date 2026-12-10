@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Search, User } from "lucide-react";
+import { Search, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +11,6 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { useEffect, useState } from "react";
-import PlansModal from "@/components/plans/PlansModal";
 import CommandPalette from "@/components/command/CommandPalette";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
@@ -25,7 +24,6 @@ const navItems = [
 
 const TopNav = () => {
   const location = useLocation();
-  const [plansOpen, setPlansOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const { session } = useAuth();
   const navigate = useNavigate();
@@ -96,12 +94,6 @@ const TopNav = () => {
               ⌘K
             </kbd>
           </button>
-          <button
-            aria-label="Notifications"
-            className="hidden h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground sm:flex"
-          >
-            <Bell className="h-4 w-4" />
-          </button>
           {session ? (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -119,7 +111,6 @@ const TopNav = () => {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => navigate("/settings")}>Settings</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setPlansOpen(true)}>Plans</DropdownMenuItem>
                 <DropdownMenuItem onSelect={signOut}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -131,15 +122,8 @@ const TopNav = () => {
               Sign in
             </Link>
           )}
-          <button
-            onClick={() => setPlansOpen(true)}
-            className="hidden whitespace-nowrap border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground md:block"
-          >
-            Free plan
-          </button>
         </div>
       </header>
-      <PlansModal open={plansOpen} onOpenChange={setPlansOpen} />
       <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </>
   );

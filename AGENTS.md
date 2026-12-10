@@ -68,11 +68,12 @@ Use **npm**; `package-lock.json` is the only lockfile.
 - **Auth:** Supabase email + password. App routes sit behind `RequireAuth`
   (`src/components/auth/`); `/login`, `/update-password` and `/methodology` are public. The
   landing site (`src/landing/`) shows the live index and links to the app's login.
-- **Still mock (no real data exists):** live/ending-soon auctions (`EndingSoonPanel`, LIVE and
-  ENDING SOON tabs), Garage (owned cars and saved watchlists), the AppLayout market-news and
-  upcoming-auctions sidebar, plans, and the car page's cost-of-ownership and value-impact cards
-  (labelled illustrative). Brand pages use `brandMeta` only for country/founded/segment.
-  Garage watchlist links use old mock ids and land on "Model not found".
+- **No mock data in the app.** Live and ending-soon auctions come from `live_auctions`
+  (synced by `.github/workflows/live-auctions.yml`); Garage owned cars and watchlists are the
+  user's own rows (`user_garage`, `user_watchlists`, local storage when signed out) keyed by
+  real model slugs. Features with no data source were removed rather than faked: plans and
+  upgrade prompts, notifications, price alerts, and the car page's cost-of-ownership card.
+  Don't add a figure the data can't back — leave the feature out.
 - `auctions` is filled by `scripts/ingest/` from BaT's results endpoint; see `docs/PROJECT.md`
   → Data pipeline. Ingest needs `SUPABASE_SECRET_KEY` (an `sb_secret_` key) in `.env.local`
   (gitignored); it bypasses RLS and must never reach client code or a `VITE_` variable.
@@ -94,8 +95,6 @@ Use **npm**; `package-lock.json` is the only lockfile.
 - `src/components/ui/*` is generated shadcn. Compose or wrap; don't hand-edit.
 - `.lovable/plan.md` is the original spec and is partly stale — trust the code over the plan.
   Don't edit it.
-- Mock data lives in `src/data/mockData.ts`. Price histories are **randomized at module
-  load** — never snapshot-test or assert exact numbers against them.
 - Every percentage change in the app is derived from a price history via
   `src/lib/marketMetrics.ts` (`changeOver` / `windowOf`). **Never hand-write a change value** —
   it will contradict the chart drawn beside it. Panels take a `RangeKey` prop rather than
