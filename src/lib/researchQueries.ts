@@ -107,7 +107,7 @@ export async function fetchScopeMembers(scope: Scope): Promise<Set<string>> {
       .order("slug")
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
-    slugs.push(...(data ?? []).map((r: { slug: string }) => r.slug));
+    slugs.push(...(data ?? []).flatMap((r) => (r.slug ? [r.slug] : [])));
     if (!data || data.length < PAGE_SIZE) break;
   }
   return new Set(slugs);

@@ -299,7 +299,6 @@ const StockChart = (props: StockChartProps) => {
     [],
   );
   const [hover, setHover] = useState<number | null>(null);
-  const [pointerY, setPointerY] = useState<number | null>(null);
   const [anchor, setAnchor] = useState<number | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [markerHover, setMarkerHover] = useState<number | null>(null);
@@ -370,14 +369,13 @@ const StockChart = (props: StockChartProps) => {
     if (boxRef.current) {
       const rect = boxRef.current.getBoundingClientRect();
       const y = e.clientY - rect.top;
-      setPointerY(y);
       setMarkerHover(drag.current ? null : nearestDot(e.clientX - rect.left, y));
     }
     const d = drag.current;
     if (d && !measuring && Math.abs(hit.x - d.x) > DRAG_THRESHOLD) setMeasuring(true);
   };
 
-  const endDrag = (e: PointerEvent, commit: boolean) => {
+  const endDrag = (e: PointerEvent) => {
     const d = drag.current;
     if (d && e.currentTarget.hasPointerCapture?.(d.id)) e.currentTarget.releasePointerCapture(d.id);
     drag.current = null;
@@ -628,13 +626,10 @@ const StockChart = (props: StockChartProps) => {
           tabIndex={0}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={(e) => endDrag(e, true)}
-          onPointerCancel={(e) => endDrag(e, false)}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
           onPointerLeave={(e) => {
-            if (!drag.current) {
-              setHover(null);
-              setPointerY(null);
-            }
+            if (!drag.current) setHover(null);
             if (e.pointerType === "touch") setHover(null);
           }}
           onKeyDown={onKeyDown}

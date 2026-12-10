@@ -28,9 +28,10 @@ const MarketSnapshot = () => {
   // retry on a cold database), so they show a skeleton, not a dash, until then.
   const sold12m = models ? models.reduce((sum, m) => sum + m.auctionVolume, 0) : null;
 
-  const decided =
-    snapshot?.sales12m != null && snapshot?.bidTo12m != null ? snapshot.sales12m + snapshot.bidTo12m : 0;
-  const sellThrough = decided > 0 ? `${Math.round((snapshot.sales12m / decided) * 100)}%` : null;
+  const sold = snapshot?.sales12m;
+  const bidTo = snapshot?.bidTo12m;
+  const decided = sold != null && bidTo != null ? sold + bidTo : 0;
+  const sellThrough = sold != null && decided > 0 ? `${Math.round((sold / decided) * 100)}%` : null;
 
   const top = snapshot?.topSale;
   const topName = top ? (top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" ")) : undefined;

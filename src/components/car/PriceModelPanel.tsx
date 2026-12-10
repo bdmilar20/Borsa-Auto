@@ -141,8 +141,12 @@ const PriceModelPanel = ({
 
   const delta = estimate / median - 1;
   const showMileage = hasOwnMileage(d);
-  const showYear = yearMax > yearMin && t.model_year != null && d.meanYear != null;
-  const flagRows = FLAG_TERMS.filter((f) => t[f] && varies(d.shares[f], d.nSales));
+  const yearTerm = yearMax > yearMin && d.meanYear != null ? t.model_year : undefined;
+  const showYear = yearTerm != null;
+  const flagRows = FLAG_TERMS.flatMap((f) => {
+    const term = t[f];
+    return term && varies(d.shares[f], d.nSales) ? [{ f, term }] : [];
+  });
   const years = showYear ? Array.from({ length: yearMax - yearMin + 1 }, (_, i) => yearMin + i) : [];
 
   return shell(
@@ -182,11 +186,11 @@ const PriceModelPanel = ({
           </Row>
         )}
 
-        {showYear && (
+        {yearTerm && (
           <Row
             label={TERM_LABELS.model_year}
-            effect={`${formatEffect(pctEffect(t.model_year.coef))} per year`}
-            weak={!isSignificant(t.model_year)}
+            effect={`${formatEffect(pctEffect(yearTerm.coef))} per year`}
+            weak={!isSignificant(yearTerm)}
           >
             <select
               aria-label="Model year"
@@ -204,12 +208,12 @@ const PriceModelPanel = ({
           </Row>
         )}
 
-        {flagRows.map((f) => (
+        {flagRows.map(({ f, term }) => (
           <Row
             key={f}
             label={TERM_LABELS[f]}
-            effect={formatEffect(pctEffect(t[f].coef))}
-            weak={!isSignificant(t[f])}
+            effect={formatEffect(pctEffect(term.coef))}
+            weak={!isSignificant(term)}
           >
             <ChoiceChips
               label={TERM_LABELS[f]}

@@ -118,7 +118,7 @@ type Row = Record<string, unknown>;
  * requires. Round-tripping proves it is JSON instead of asserting it; the body
  * sent is the same one supabase-js would serialise.
  */
-const toJson = (value: unknown): Json => JSON.parse(JSON.stringify(value ?? null));
+const toJson = (value: object): NonNullable<Json> => JSON.parse(JSON.stringify(value));
 
 export function preferencesFromRow(row: Row | null): Preferences {
   if (!row) return DEFAULT_PREFERENCES;

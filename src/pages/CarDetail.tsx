@@ -43,7 +43,7 @@ const CarDetail = () => {
   const { data: models, isLoading, isError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
 
-  if (car) return <CarDetailView key={car.id} car={car} models={models} />;
+  if (car && models) return <CarDetailView key={car.id} car={car} models={models} />;
 
   return (
     <AppLayout>
@@ -124,7 +124,7 @@ const ChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; 
 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
   const navigate = useNavigate();
-  const { data: sales = [], isLoading: salesLoading, isError: salesError } = useModelSales(car.id);
+  const { data: sales = [], isLoading: salesLoading } = useModelSales(car.id);
   const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
@@ -145,13 +145,9 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       .filter((s) => s.outcome === "sold" && s.soldDate >= cutoff)
       .map((s) => s.soldPrice);
     if (prices.length < MIN_BAND_SALES) return null;
-    return {
-      count: prices.length,
-      p10: quantile(prices, 0.1),
-      p25: quantile(prices, 0.25),
-      p75: quantile(prices, 0.75),
-      p90: quantile(prices, 0.9),
-    };
+    const [p10, p25, p75, p90] = [0.1, 0.25, 0.75, 0.9].map((q) => quantile(prices, q));
+    if (p10 == null || p25 == null || p75 == null || p90 == null) return null;
+    return { count: prices.length, p10, p25, p75, p90 };
   }, [sales, history]);
 
   const stats = useMemo(() => (history ? summarizeSales(history.sales) : null), [history]);

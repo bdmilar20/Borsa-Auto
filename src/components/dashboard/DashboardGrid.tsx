@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { GripVertical } from "lucide-react";
-import { PanelChromeContext, PanelFrameContext, type PanelChrome } from "@/components/dashboard/panelFrame";
+import { PanelChromeContext, type PanelChrome } from "@/components/dashboard/panelFrame";
 import {
   GRID_COLS,
   GRID_GAP,

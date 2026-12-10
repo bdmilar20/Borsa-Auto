@@ -408,7 +408,8 @@ Things that have cost a debugging round before.
   `src/lib/carContext.ts` ↔ SQL `is_collector_car`; the make → country table in
   `src/lib/marketIndexes.ts` ↔ SQL `index_make_country`; SQL `is_comparable_sale` ↔
   `comparable_exclusion_reason` (the `/data` self-check flags drift); the stage list in
-  `src/lib/dataQuality.ts` ↔ the `data_quality_cells` migration.
+  `src/lib/dataQuality.ts` ↔ the `data_quality_cells` migration; any migration ↔
+  `src/integrations/supabase/types.ts` (regenerate with Supabase `generate_typescript_types`).
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Statement timeouts.** Anon and MCP requests time out at about two minutes, so heavy

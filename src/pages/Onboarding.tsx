@@ -13,7 +13,6 @@ import {
   type Answers,
 } from "@/components/onboarding/answers";
 import { starterWatchlist } from "@/components/onboarding/starter";
-import { encodeOwned } from "@/lib/garageMath";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import {
   newId,
