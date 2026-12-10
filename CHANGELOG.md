@@ -25,6 +25,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   both ends of the window rest on enough sales.
 - A licensed Wikimedia Commons photo on the car page for 184 models, credited to its
   author and licence ([ADR 0010](docs/adr/0010-licensed-model-photos.md)).
+- Ingest run health: each scheduled ingest writes a job summary and an `ingest_runs` row,
+  and fails (emailing the owner) when the data is stale. The app footer shows
+  "Data as of" the newest sale, linked to the freshness table on `/data`.
 
 ### Security
 

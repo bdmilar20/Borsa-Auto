@@ -260,6 +260,27 @@ Node standard library and run as TypeScript under Node 26.
 Workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily run also
 keeps the free Supabase project from auto-pausing.
 
+### Run health
+
+Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond GitHub.
+
+- **Job summary** on each Actions run page: fetched, inserted, skipped (and removed for the
+  live sync), latest auction date in the database, duration.
+- **`ingest_runs`** gets a row per run, including failures: `status` is `succeeded`,
+  `stale` (ran, but the data is behind) or `failed` (threw). Anon can read counts and
+  timestamps; `error` and `github_run_id` are service-role only. It outlives GitHub's
+  90-day log retention.
+- **Freshness fails the job**, so GitHub's failed-run email is the alert. `daily.ts` fails
+  when the newest sale is more than `FRESHNESS_MAX_DAYS` (3) old: a run can succeed and add
+  nothing. A job that never starts cannot report itself, so the hourly `live.ts` also fails
+  when the daily ingest has not succeeded for 36 h, at most once per 20 h.
+- **`data_freshness()`** (shared with `/data`) now judges the results ingest by its last
+  successful run, falling back to the newest row written. The app footer's "Data as of"
+  line is its `latest_result`, and adds "update delayed" when results are late.
+- Known limit: GitHub's cron is best effort. On 2026-12-10 only one of four hourly live
+  syncs fired, and in a public repo with no commits for 60 days GitHub disables schedules
+  entirely, which silences both jobs together. The footer and `/data` still show the age.
+
 Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`.
 
 - Body: `{"page":n,"per_page":36,"get_items":1,"get_stats":0,"sort":"td","base_filter":{...},"filter":{"keyword_pages":[]}}`.
