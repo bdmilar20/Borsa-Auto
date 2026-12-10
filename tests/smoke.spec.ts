@@ -749,7 +749,7 @@ test.describe("signed in", () => {
     await expect(page.getByText("Sales · 12 mo")).toBeVisible();
     await expect(page.getByText("Individual sale")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
-    await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
+    await page.getByRole("button", { name: "COMPARABLE SALES" }).click();
     await expect(
       page.getByRole("link", { name: "1981 Porsche 911 SC Coupe" }),
     ).toBeVisible();

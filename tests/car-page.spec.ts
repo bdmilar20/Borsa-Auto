@@ -88,9 +88,9 @@ test.describe("car page", () => {
     await expect(page.getByText("$158,000", { exact: true })).toHaveCount(0);
   });
 
-  test("auction results list sold lots and bid-to results, labelled apart", async ({ page }) => {
+  test("comparable sales list sold lots and bid-to results, labelled apart", async ({ page }) => {
     await page.goto("/car/jaguar/e-type");
-    await page.getByRole("button", { name: "AUCTION RESULTS" }).click();
+    await page.getByRole("button", { name: "COMPARABLE SALES" }).click();
 
     const row = (lot: number) => page.getByRole("row").filter({ hasText: `Lot ${lot}` });
     await expect(row(1)).toContainText("Sold");
@@ -98,6 +98,26 @@ test.describe("car page", () => {
     await expect(row(2)).toContainText("Bid to");
     await expect(row(2)).toContainText("$140,000");
     await expect(row(1).getByRole("link")).toHaveAttribute("href", "https://example.com/lot-1");
+  });
+
+  test("comparable sales sort by price and filter to sold lots", async ({ page }) => {
+    await page.goto("/car/jaguar/e-type");
+    await page.getByRole("button", { name: "COMPARABLE SALES" }).click();
+    const lots = page.getByRole("row").filter({ hasText: "Lot" });
+
+    // Newest first by default.
+    await expect(lots.first()).toContainText("Lot 1");
+    // Price: highest first on the first click, lowest on the second.
+    const price = page.getByRole("button", { name: "Price", exact: true });
+    await price.click();
+    await expect(page.getByRole("columnheader", { name: "Price", exact: true })).toHaveAttribute("aria-sort", "descending");
+    await expect(lots.first()).toContainText("$162,000");
+    await price.click();
+    await expect(lots.first()).toContainText("$140,000");
+
+    await page.getByRole("button", { name: /^Sold/ }).click();
+    await expect(lots).toHaveCount(3);
+    await expect(page.getByText("Bid to", { exact: true })).toHaveCount(0);
   });
 
   test("market analysis reports measured figures only", async ({ page }) => {
