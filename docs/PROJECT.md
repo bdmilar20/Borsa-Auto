@@ -127,16 +127,21 @@ aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it i
 
 ### Auth
 
-- Supabase Auth, email + password. The app (`borsa-auto.vercel.app`) owns the session; the
-  landing site only links to `/login` and `/login?mode=signup` there (`src/landing/config.ts`,
-  override with `VITE_APP_URL`).
-- `RequireAuth` gates every app route except `/login`, `/update-password` and `/methodology`.
+- Supabase Auth with PKCE: Google and GitHub OAuth, plus a 6-digit email code. Buttons render
+  only for providers `GET /auth/v1/settings` reports enabled (`src/lib/authProviders.ts`).
+  Optional TOTP; `RequireAuth` shows `MfaChallenge` for aal1 sessions on MFA accounts.
+  Account deletion runs `delete_own_account()` (security definer).
+- The app (`borsa-auto.vercel.app`) owns the session; the landing site only links to
+  `/login` there (`src/landing/config.ts`, override with `VITE_APP_URL`). OAuth returns to
+  `/auth/callback?next=`, which rejects off-site targets.
+- `RequireAuth` gates every app route except `/login`, `/auth/callback` and `/methodology`.
   It gates the UI only: market data stays readable with the anon key (public BaT results).
-- Dashboard settings Auth depends on (Authentication → URL Configuration): Site URL
-  `https://borsa-auto.vercel.app`; redirect allow-list `https://borsa-auto.vercel.app/**` and
-  `http://localhost:8080/**`. The built-in mailer sends only a few emails an hour, so
-  confirmation and reset emails need custom SMTP; Resend (below) already sends from
-  `borsaauto.com`.
+  Per-user tables (`user_preferences`, `user_watchlists`, `user_garage`) are readable only
+  by their owner under RLS.
+- Provider setup: Google OAuth client in GCP project `borsa-auto`; GitHub OAuth App
+  "Borsa Auto"; auth email through Resend SMTP from `notifications@borsaauto.com`. Redirect
+  allow-list covers production, `borsa-auto-*-bdmilar20s-projects.vercel.app` previews and
+  `http://localhost:8080/**`.
 
 ### Landing page interest notifications
 

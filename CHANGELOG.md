@@ -5,7 +5,7 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
-## [Unreleased]
+## 2026-12-10
 
 ### Changed
 

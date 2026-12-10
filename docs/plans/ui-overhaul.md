@@ -1,7 +1,7 @@
 # UI overhaul — spec and progress log
 
-Brief: `docs/plans/ui-overhaul-brief.md`. Loop: `docs/plans/ui-overhaul-loop.md`.
-Branch `feat/ui-overhaul` (worktree `.claude/worktrees/ui-overhaul-a0b3da`). PR to `main`, never merged by an agent.
+Spec, reference table and iteration log for the December 2026 UI overhaul (merged in PR #3).
+The reference table is the living part: extend it when researching a UI change.
 
 ## Progress log (newest first — resume from here after any pause)
 
