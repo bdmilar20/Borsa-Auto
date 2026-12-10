@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  decodeEntities,
   parseKeywordPages,
   parseListingModel,
   parseMileage,
@@ -122,5 +123,29 @@ describe("parseListingModel", () => {
 describe("toAuctionRow without a model page", () => {
   it("leaves make and model for the insert trigger to derive", () => {
     expect(toAuctionRow(listing, null)).toMatchObject({ make: null, model: null, bat_model_slug: null });
+  });
+});
+
+describe("decodeEntities", () => {
+  it("decodes the entities BaT titles actually carry", () => {
+    expect(decodeEntities("2022 Mercedes-AMG G63 4&#215;4&#178;")).toBe("2022 Mercedes-AMG G63 4×4²");
+    expect(decodeEntities("1968 Shelby Cobra GT500KR &#8220;King of the Road&#8221;")).toBe(
+      "1968 Shelby Cobra GT500KR “King of the Road”",
+    );
+    expect(decodeEntities("18&#8243; Wheels, 5&#8242; Bed, &#8216;Cuda")).toBe("18″ Wheels, 5′ Bed, ‘Cuda");
+  });
+
+  it("decodes hex and named entities, once", () => {
+    expect(decodeEntities("Alfa Romeo Giulia &#x2013; Sprint &amp; Spider")).toBe("Alfa Romeo Giulia – Sprint & Spider");
+    // Decoding once: an escaped entity stays an entity, as the source meant.
+    expect(decodeEntities("&amp;#215;")).toBe("&#215;");
+  });
+
+  it("turns a non-breaking space into a space", () => {
+    expect(decodeEntities("911&nbsp;Turbo &#160;S")).toBe("911 Turbo  S");
+  });
+
+  it("leaves unknown names, invalid code points and bare ampersands alone", () => {
+    expect(decodeEntities("Rock &bogus; Roll &#0; &#xD800; AT&T")).toBe("Rock &bogus; Roll &#0; &#xD800; AT&T");
   });
 });

@@ -1,8 +1,6 @@
 // Minimal PostgREST writer. Ingest runs outside the browser with a Supabase
 // secret key (sb_secret_...), which bypasses RLS; never ship it to the client.
 
-import type { AuctionRow } from "./bat.ts";
-
 export interface SupabaseTarget {
   url: string;
   secretKey: string;
@@ -48,9 +46,9 @@ export async function existingUrls(target: SupabaseTarget, urls: string[]): Prom
  * because one listing can appear under more than one BaT model page.
  * `merge` refreshes existing rows and is what scheduled runs use.
  */
-export async function upsertAuctions(
+export async function upsertAuctions<Row extends { url: string }>(
   target: SupabaseTarget,
-  rows: AuctionRow[],
+  rows: Row[],
   onConflict: "ignore" | "merge",
 ): Promise<void> {
   if (rows.length === 0) return;

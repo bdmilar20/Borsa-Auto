@@ -212,6 +212,32 @@ year as `source = 'bringatrailer-non-vehicle'`; the frontend filters those out.
 - Null make/model on a non-vehicle listing is correct behavior, not a bug
 - "Mercedes Benz Sl550" model parsing splits incorrectly from URL — known issue, fix later
 
+### Cars & Bids
+
+[Cars & Bids' terms](https://carsandbids.com/terms-of-use/#prohibited-conduct) require
+authorization to collect and reuse results for Borsa Auto. Use an approved export
+with one JSON object per line. This example uses fictional data.
+
+```json
+{"url":"https://carsandbids.com/auctions/ExampleId/2001-example-coupe","title":"2001 Example Coupe","make":"Example","model":"Coupe","year":2001,"ended_on":"2024-02-29","outcome":"bid_to","amount_usd":21000,"has_reserve":true,"bid_count":9,"mileage":42000}
+```
+
+Use `sold` for an on-auction sale and `bid_to` for a reserve-not-met result. Leave
+canceled and post-auction sales out of this file. Amounts are whole US dollars, dates
+are YYYY-MM-DD, and `has_reserve`, `bid_count`, and `mileage` may be omitted when
+unknown. Mileage is in miles. The importer uses only the fields shown above.
+
+```bash
+node scripts/ingest/cars-and-bids.ts .cache/cars-and-bids.ndjson
+node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/cars-and-bids.ts .cache/cars-and-bids.ndjson --write
+```
+
+The first command validates the entire file locally. The second uses the ingest
+Supabase credentials and submits validated results in batches of 500. Existing URLs
+are skipped, so the same file can be re-run after a failed import. Imported rows are
+available in auction results. Coverage in model pricing and indexes requires a
+mapping from Cars & Bids vehicles to Borsa model identities.
+
 ## Vercel
 
 - **Project ID:** `prj_CPcP4IfsTsRd9POKCeJ2dBANeCe5`
