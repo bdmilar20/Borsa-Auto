@@ -1,12 +1,8 @@
 import { ChartTooltipPayloadItem, ChartTooltipProps } from "@/lib/chartTooltip";
 
 /**
- * One tooltip for every chart in the app.
- *
- * There used to be four near-identical copies, each hardcoding `#1A1A1E` — a
- * blue-tinted grey from the palette that was retired when the app went
- * monotone. Reading the surface from `--popover` means the next palette change
- * reaches the charts too.
+ * The chart tooltip surface. It reads `--popover` rather than a fixed colour so
+ * a palette change reaches the charts too.
  */
 
 const surface =

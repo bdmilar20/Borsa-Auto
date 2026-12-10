@@ -185,11 +185,8 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
     <div className="space-y-6">
       {wide && <ModelPhoto slug={car.id} make={car.make} />}
 
-      {/* Value Estimator */}
-      {/* This card used to repeat the hero price verbatim, 300px to its right,
-          and hang the thresholds off two colour-coded pills that wrapped onto
-          two lines. It now leads with the thing the header does not say: where
-          this car's average sits inside the band buyers actually pay. */}
+      {/* Value band: where the current median sits inside the range buyers
+          actually paid, which the header price alone does not say. */}
       <div className="rounded-xl border border-border bg-card p-5">
         <SectionLabel className="mb-3">ESTIMATED MARKET VALUE</SectionLabel>
 
@@ -247,8 +244,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       </Link>
 
       {/* Bound to the same store the dashboard rail reads, so starring here
-          shows up there. It used to write to component-local state that was
-          discarded on navigation. */}
+          shows up there. */}
       <button
         onClick={() => toggleWatch(car.id)}
         aria-pressed={watched}
