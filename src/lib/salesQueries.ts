@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { queryKeys } from "@/lib/queryKeys";
 import type { AuctionSale } from "@/lib/marketModel";
 
 /**
@@ -82,7 +83,7 @@ export async function fetchModelSalesHistory(slug: string): Promise<ModelSalesHi
 
 export const useModelSalesHistory = (slug: string | undefined) =>
   useQuery({
-    queryKey: ["model-sales-history", slug],
+    queryKey: queryKeys.modelSalesHistory(slug),
     queryFn: () => fetchModelSalesHistory(slug as string),
     enabled: Boolean(slug),
     staleTime: STALE_MS,

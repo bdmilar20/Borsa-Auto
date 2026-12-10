@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   toMarketModel,
   type AuctionSale,
@@ -221,6 +223,34 @@ export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | nu
   return toModelDrivers((data?.[0] ?? null) as ModelDriversRow | null);
 }
 
+/** A finished auction as the Results tab lists it, hammer price in the sale currency. */
+export type AuctionResult = Pick<
+  Tables<"auctions">,
+  "id" | "make" | "model" | "year" | "sold_price" | "sold_date" | "bid_count" | "has_reserve" | "url" | "condition_notes"
+>;
+
+/**
+ * The 20 most recent results, optionally for one make and within `days` days
+ * ("all" for no cutoff). Non-vehicle lots are left out.
+ */
+export async function fetchAuctionResults(make: string, days: string): Promise<AuctionResult[]> {
+  let query = supabase
+    .from("auctions")
+    .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, url, condition_notes")
+    .neq("source", "bringatrailer-non-vehicle")
+    .order("sold_date", { ascending: false })
+    .limit(20);
+  if (make !== "all") query = query.ilike("make", `%${make}%`);
+  if (days !== "all") {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - parseInt(days));
+    query = query.gte("sold_date", cutoff.toISOString().split("T")[0]);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -229,11 +259,11 @@ export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | nu
 const STALE_MS = 10 * 60_000;
 
 export const useMarketModels = () =>
-  useQuery({ queryKey: ["market-models"], queryFn: fetchMarketModels, staleTime: STALE_MS });
+  useQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS });
 
 export const useModelSales = (slug: string | undefined) =>
   useQuery({
-    queryKey: ["model-sales", slug],
+    queryKey: queryKeys.modelSales(slug),
     queryFn: () => fetchModelSales(slug as string),
     enabled: Boolean(slug),
     staleTime: STALE_MS,
@@ -241,7 +271,7 @@ export const useModelSales = (slug: string | undefined) =>
 
 export const useTopSales = (make: string | undefined) =>
   useQuery({
-    queryKey: ["top-sales", make],
+    queryKey: queryKeys.topSales(make),
     queryFn: () => fetchTopSales(make as string),
     enabled: Boolean(make),
     staleTime: STALE_MS,
@@ -254,7 +284,7 @@ export const useTopSales = (make: string | undefined) =>
  */
 export const useMarketSnapshot = () =>
   useQuery({
-    queryKey: ["market-snapshot"],
+    queryKey: queryKeys.marketSnapshot(),
     queryFn: fetchMarketSnapshot,
     staleTime: STALE_MS,
     retry: 5,
@@ -262,10 +292,10 @@ export const useMarketSnapshot = () =>
   });
 
 export const useCollectorIndex = () =>
-  useQuery({ queryKey: ["collector-index"], queryFn: fetchCollectorIndex, staleTime: STALE_MS });
+  useQuery({ queryKey: queryKeys.collectorIndex(), queryFn: fetchCollectorIndex, staleTime: STALE_MS });
 
 export const useIndexSegments = () =>
-  useQuery({ queryKey: ["index-segments"], queryFn: fetchIndexSegments, staleTime: STALE_MS });
+  useQuery({ queryKey: queryKeys.indexSegments(), queryFn: fetchIndexSegments, staleTime: STALE_MS });
 
 /**
  * The sync runs hourly, so refetching sooner gains nothing — but a tab left open
@@ -274,22 +304,25 @@ export const useIndexSegments = () =>
  */
 export const useLiveAuctions = () =>
   useQuery({
-    queryKey: ["live-auctions"],
+    queryKey: queryKeys.liveAuctions(),
     queryFn: fetchLiveAuctions,
     staleTime: 5 * 60_000,
     refetchInterval: 10 * 60_000,
     refetchOnWindowFocus: true,
   });
 
+export const useAuctionResults = (make: string, days: string) =>
+  useQuery({ queryKey: queryKeys.auctionResults(make, days), queryFn: () => fetchAuctionResults(make, days) });
+
 /** The weights are refitted once a day, so an hour is already generous. */
 const MODEL_STALE_MS = 60 * 60_000;
 
 export const usePriceModelTerms = () =>
-  useQuery({ queryKey: ["price-model-terms"], queryFn: fetchPriceModelTerms, staleTime: MODEL_STALE_MS });
+  useQuery({ queryKey: queryKeys.priceModelTerms(), queryFn: fetchPriceModelTerms, staleTime: MODEL_STALE_MS });
 
 export const useModelDrivers = (slug: string | undefined) =>
   useQuery({
-    queryKey: ["model-drivers", slug],
+    queryKey: queryKeys.modelDrivers(slug),
     queryFn: () => fetchModelDrivers(slug as string),
     enabled: Boolean(slug),
     staleTime: MODEL_STALE_MS,
@@ -298,7 +331,7 @@ export const useModelDrivers = (slug: string | undefined) =>
 /** Curated by hand and changed by migration only, so it never goes stale in a session. */
 export const useModelPhoto = (slug: string | undefined) =>
   useQuery({
-    queryKey: ["model-photo", slug],
+    queryKey: queryKeys.modelPhoto(slug),
     queryFn: () => fetchModelPhoto(slug as string),
     enabled: Boolean(slug),
     staleTime: Infinity,

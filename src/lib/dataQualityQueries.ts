@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   toDataAsOf,
   toFreshness,
@@ -63,7 +64,7 @@ export async function fetchDataQuality(): Promise<DataQuality> {
 }
 
 export const useDataQuality = () =>
-  useQuery({ queryKey: ["data-quality"], queryFn: fetchDataQuality, staleTime: 5 * 60_000 });
+  useQuery({ queryKey: queryKeys.dataQuality(), queryFn: fetchDataQuality, staleTime: 5 * 60_000 });
 
 /**
  * The footer's "Data as of" line. Same live function as the /data page's
@@ -71,7 +72,7 @@ export const useDataQuality = () =>
  */
 export const useDataAsOf = () =>
   useQuery({
-    queryKey: ["data-freshness"],
+    queryKey: queryKeys.dataFreshness(),
     queryFn: async (): Promise<DataAsOf | null> =>
       toDataAsOf(toFreshness((must(await supabase.rpc("data_freshness")) ?? []) as FreshnessRow[])),
     staleTime: 5 * 60_000,

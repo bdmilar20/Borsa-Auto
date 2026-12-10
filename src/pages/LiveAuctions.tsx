@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import AppLayout from "@/components/layout/AppLayout";
 import LiveBadge from "@/components/shared/LiveBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
-import { supabase } from "@/integrations/supabase/client";
-import { useLiveAuctions } from "@/lib/auctionsQueries";
+import { useAuctionResults, useLiveAuctions, type AuctionResult } from "@/lib/auctionsQueries";
 import {
   URGENT_MS,
   endingWithin,
@@ -21,19 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 
 type TabFilter = "live" | "ending-soon" | "results";
-
-interface AuctionResult {
-  id: number;
-  make: string | null;
-  model: string | null;
-  year: number | null;
-  sold_price: number | null;
-  sold_date: string | null;
-  bid_count: number | null;
-  has_reserve: boolean | null;
-  url: string | null;
-  condition_notes: string | null;
-}
 
 /**
  * A running auction. The whole card is a link to BaT: the bid, the bidder count
@@ -219,31 +204,7 @@ const LiveAuctions = () => {
   const liveCount = (live?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
   const endingTodayCount = endingWithin(live?.auctions ?? [], 24, now).length;
 
-  const { data: auctionResults = [], isLoading: resultsLoading } = useQuery({
-    queryKey: ["auction-results", resultsMake, resultsDateRange],
-    queryFn: async () => {
-      let query = supabase
-        .from("auctions")
-        .select("id, make, model, year, sold_price, sold_date, bid_count, has_reserve, url, condition_notes")
-        .neq("source", "bringatrailer-non-vehicle")
-        .order("sold_date", { ascending: false })
-        .limit(20);
-
-      if (resultsMake !== "all") {
-        query = query.ilike("make", `%${resultsMake}%`);
-      }
-
-      if (resultsDateRange !== "all") {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - parseInt(resultsDateRange));
-        query = query.gte("sold_date", cutoff.toISOString().split("T")[0]);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as AuctionResult[];
-    },
-  });
+  const { data: auctionResults = [], isLoading: resultsLoading } = useAuctionResults(resultsMake, resultsDateRange);
 
   const filteredResults = auctionResults;
 
