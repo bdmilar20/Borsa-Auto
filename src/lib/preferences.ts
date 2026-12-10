@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/useAuth";
 import type { RangeKey } from "@/lib/marketMetrics";
 import type { Interests } from "@/lib/relevance";
@@ -111,6 +112,13 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences>)
 
 type Row = Record<string, unknown>;
 
+/**
+ * The layout is plain data, but its interfaces lack the index signature `Json`
+ * requires. Round-tripping proves it is JSON instead of asserting it; the body
+ * sent is the same one supabase-js would serialise.
+ */
+const toJson = (value: unknown): Json => JSON.parse(JSON.stringify(value ?? null));
+
 export function preferencesFromRow(row: Row | null): Preferences {
   if (!row) return DEFAULT_PREFERENCES;
   const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
@@ -129,7 +137,7 @@ export function preferencesFromRow(row: Row | null): Preferences {
   });
 }
 
-export function preferencesToRow(userId: string, p: Preferences): Row {
+export function preferencesToRow(userId: string, p: Preferences): TablesInsert<"user_preferences"> {
   return {
     user_id: userId,
     interests_makes: p.interestsMakes,
@@ -141,7 +149,7 @@ export function preferencesToRow(userId: string, p: Preferences): Row {
     onboarded_at: p.onboardedAt,
     default_range: p.defaultRange,
     density: p.density,
-    layout: p.layout,
+    layout: toJson(p.layout),
     pinned_indexes: p.pinnedIndexes,
   };
 }
