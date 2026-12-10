@@ -112,8 +112,45 @@ Use npm; `package-lock.json` is the only lockfile. Ask before adding a dependenc
 
 - Never commit or push to `main`: it deploys the app and the landing site. Work on a branch
   and open a PR.
-- Commit subjects are imperative and under ~60 characters; the body, if any, says why.
-  PR descriptions say what changed, why, and how it was verified.
 - Merge your own PR once it does what was asked and CI is green; merging is the deploy and
   that is intended. Ask first before anything that was not asked for: spending money,
   destructive database work, or a change in direction.
+
+## PR and commit conventions
+
+Every agent follows these. They combine [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/)
+for the subject, Git's own guidance for the body ("describe the problem, then why the
+change solves it, in imperative mood"), and Google's engineering practices for PR descriptions.
+
+**Commits**
+
+```
+<type>(<optional scope>): <imperative summary, lower case, no full stop>
+
+<why: the problem and why this approach, wrapped at 72 columns. Omit for
+trivial changes. The diff already says what changed.>
+
+<trailers, e.g. Co-Authored-By>
+```
+
+- Types: `feat` (user-visible capability), `fix` (user-visible bug), `perf`, `refactor`
+  (no behaviour change), `test`, `docs`, `build` (dependencies, Vite, tsconfig), `ci`,
+  `chore` (anything else that ships nothing).
+- Scopes, when they help: `app`, `landing`, `ingest`, `db`, `index`, `charts`, `auth`.
+- Subject under 60 characters, imperative ("add", not "added" or "adds"); it completes
+  "If applied, this commit will …".
+- One logical change per commit. Typecheck, lint and tests pass at every commit.
+- Mark a breaking change to a schema, URL or stored data with `!` after the type and a
+  `BREAKING CHANGE:` trailer saying what callers must do.
+
+**Pull requests**
+
+- Title in the same `type(scope): summary` form.
+- Description of a few lines under three headings, nothing else
+  (`.github/pull_request_template.md`):
+  - **What**: the change, in one to three bullets.
+  - **Why**: the problem it solves; link the issue, ADR or report that prompted it.
+  - **Verified**: the commands run and what was checked by hand (screens, queries,
+    numbers before and after).
+- No filler: no restating the diff file by file, no "this PR aims to", no summary of the
+  summary. Screenshots for visual changes.
