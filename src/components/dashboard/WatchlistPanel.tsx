@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import Panel from "@/components/dashboard/Panel";
+import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import CarIdentity from "@/components/dashboard/CarIdentity";
 import PersonalisedNote from "@/components/dashboard/PersonalisedNote";
 import DeltaBadge from "@/components/shared/DeltaBadge";
@@ -88,6 +89,7 @@ const SubHeader = ({ children }: { children: string }) => (
  */
 const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: string }) => {
   const watchlist = useWatchlist();
+  const frame = usePanelFrame();
   const months = monthsIn(range);
   const { data: models = [], isLoading } = useMarketModels();
   const { preferences } = usePreferences();
@@ -123,10 +125,10 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
       id="watchlist-heading"
       title="WATCHLIST"
       meta={tracked.length > 0 ? `${tracked.length} tracked` : undefined}
-      className={cn("xl:min-h-[420px]", className)}
+      className={className}
       bodyClassName="relative"
     >
-      <div className="max-h-[560px] overflow-y-auto xl:absolute xl:inset-0 xl:max-h-none">
+      <div className={frame === "grid" ? "absolute inset-0 overflow-y-auto" : "max-h-[560px] overflow-y-auto"}>
         {isLoading && tracked.length === 0 ? (
           <PanelMessage busy className="m-4 border-0">
             Loading market data…

@@ -4,6 +4,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import Sparkline from "@/components/shared/Sparkline";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Panel from "@/components/dashboard/Panel";
+import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import CarIdentity from "@/components/dashboard/CarIdentity";
 import WatchStar from "@/components/shared/WatchStar";
 import CompareTray, { MAX_COMPARE } from "@/components/dashboard/CompareTray";
@@ -135,6 +136,7 @@ interface ScreenerTableProps {
 }
 
 const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) => {
+  const frame = usePanelFrame();
   const navigate = useNavigate();
   const months = monthsIn(range);
   const [prefs, setPrefs] = usePersistentState<ScreenerPrefs>("borsa.screener.v2", DEFAULT_PREFS);
@@ -296,7 +298,6 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
       id="screener-heading"
       title="MARKET SCREENER"
       className={className}
-      bodyClassName="min-[2560px]:overflow-y-auto"
       meta={
         isLoading
           ? undefined
@@ -441,9 +442,9 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
 
         <table className="w-full text-sm">
           <thead>
-            {/* Sticky under the 56px fixed nav — a long screener scrolls past its
-                own headers otherwise. */}
-            <tr className="sticky top-14 z-10 border-b border-border bg-surface min-[2560px]:top-0">
+            {/* Sticky: at the top of the panel when it scrolls inside a grid cell,
+                under the 56px fixed nav when the page scrolls it. */}
+            <tr className={cn("sticky z-10 border-b border-border bg-surface", frame === "grid" ? "top-0" : "top-14")}>
               {/* Both control columns are narrow on purpose: their contents are
                   hidden until hover, and wide empty columns leave the model
                   names floating a third of the way into the table. */}

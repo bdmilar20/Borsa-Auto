@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pin } from "lucide-react";
 import Panel from "@/components/dashboard/Panel";
+import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
 import Sparkline from "@/components/shared/Sparkline";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
  */
 const MarketIndexes = ({ range, className }: { range: RangeKey; className?: string }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const fills = usePanelFrame() === "grid";
   const months = monthsIn(range);
   const { data: segments = [], isLoading, isError } = useIndexSegments();
   const { preferences } = usePreferences();
@@ -131,7 +133,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
             })}
           </ul>
           {selected && (
-            <div className="flex min-h-0 flex-1 flex-col justify-end bg-surface px-[var(--dash-pad)] py-3">
+            <div className={cn("flex flex-1 flex-col bg-surface px-[var(--dash-pad)] py-3", !fills && "justify-end")}>
               <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 {selected.name}
               </p>
@@ -141,7 +143,8 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                 range={range}
                 rangeOptions={[]}
                 label={selected.name}
-                height="h-[150px] min-[1920px]:h-[190px]"
+                className={fills ? "flex min-h-0 flex-1 flex-col" : undefined}
+                height={fills ? "min-h-[110px] flex-1" : "h-[150px]"}
                 compact
               />
               <p className="mt-1 font-mono text-[10.5px] leading-snug text-muted-foreground">

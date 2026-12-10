@@ -34,6 +34,13 @@ describe("preferences", () => {
     expect(normalizePreferences(null)).toEqual(DEFAULT_PREFERENCES);
   });
 
+  it("keeps a stored dashboard grid and drops a malformed one", () => {
+    const grid = { lg: [{ i: "index", x: 0, y: 0, w: 12, h: 20 }] };
+    expect(normalizePreferences({ layout: { order: [], hidden: [], grid } as never }).layout.grid).toEqual(grid);
+    expect(normalizePreferences({ layout: { order: [], hidden: [], grid: [] } as never }).layout).not.toHaveProperty("grid");
+    expect(normalizePreferences({ layout: { order: [], hidden: [], grid: "x" } as never }).layout).not.toHaveProperty("grid");
+  });
+
   it("merges patches without losing other fields", () => {
     const next = mergePreferences(DEFAULT_PREFERENCES, { interestsMakes: ["Porsche"] });
     expect(next.interestsMakes).toEqual(["Porsche"]);

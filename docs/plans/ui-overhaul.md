@@ -199,6 +199,20 @@ Natural-language screener ("air-cooled 911s under $100k rising this year"), per-
 | Koyfin (marketing) | Centered serif-free H1 at ~64px, single dark CTA, product frame below — confirms "one CTA, product as hero" |
 | Classic.com markets (glossary + API), Auto Care VCdb | A market is at least make + model + generation, optionally split by variant (Make → Model → Generation → Series → Trim); VCdb is Year/Make/Model/Submodel → Borsa: make → model (BaT page) → variant via `model_slug_rules`; car page shows the family as chips and runs the breadcrumb through the parent |
 
+## Dashboard layout editing (2026-12-10)
+
+How products in this space let people arrange a dashboard, and what the Borsa grid took from each.
+
+| Reference | How layout editing works | Applied |
+|---|---|---|
+| Grafana ([docs](https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/create-dashboard/)) | Dashboards are read-only until Edit; Custom layout is a 24-column grid, panels drag by the header and resize from the corner, neighbours shift to make room; an Auto grid alternative sizes panels itself | Separate edit mode ("Arrange"), header as drag handle, a row boundary grows and pushes everything below down |
+| Datadog ([blog](https://www.datadoghq.com/blog/datadog-dashboards/)) | Widgets snap to the grid on drag and resize; dropping on an adjacent widget swaps the two; slightly-too-big drops shrink neighbours; high-density mode lays halves side by side on wide screens | Drop on the middle of a panel swaps; a separate wide-screen (1920+) default |
+| Koyfin ([My Dashboards](https://www.koyfin.com/help/mydashboards-myd/)) | Blank or template dashboards; widgets resizable and draggable; colour groups link widgets | Panels keep their linkage through one shared window, unchanged |
+| TradingView ([resizing charts](https://www.tradingview.com/blog/en/resizing-charts-inside-a-layout-31152/)) | Multi-chart layouts are preset tilings; drag a chart's side to resize, which moves the shared border; double-click a border to reset | Resizing moves the shared edge: one panel grows, its neighbours shrink, no gaps |
+| Bloomberg Launchpad, IBKR TWS ([layouts](https://investors.interactivebrokers.com/en/index.php?f=22033)) | Launchpad is a per-user arrangement of windows across monitors; TWS locks layouts by default "to avoid inadvertent moving" | Normal mode is static: nothing listens for drags outside edit mode |
+| i3 / Hyprland (tiling window managers) | Windows always tile the screen; dragging a border resizes both sides; dropping a window on another's edge splits it, on its centre swaps | Every operation keeps a perfect tiling; edge drops split the target, the mover's old space is absorbed by its neighbours |
+| react-grid-layout 2.x, gridstack 14, dnd-kit | RGL is the standard React grid (used by Grafana, Kibana's early versions, Metabase, AWS CloudWatch): absolute positioning from a measured width, vertical compaction, corner resize. gridstack is framework-agnostic DOM code with a thin React wrapper. dnd-kit is drag primitives only (no grid, resize or compaction) | Built on CSS grid with a ~400-line pure engine (`src/lib/dashboardGrid.ts`) instead: no width measurement or layout shift when static, tiling rules RGL does not have (shared-edge resize, split drops), and no new dependency |
+
 ## References — fintech and AI-native products
 Evidence note: fetched pages return text only (no pixels). Sites that blocked fetch (Bloomberg, Classic.com, BaT, Hagerty, Perplexity, Fiscal.ai, Carta, Robinhood product page) are covered from search results, marked (search). Visual claims are limited to what the text revealed.
 
