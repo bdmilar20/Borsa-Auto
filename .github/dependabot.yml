@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR a week for routine bumps; majors arrive individually so each can be read.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # React 19, Vite 6+, Tailwind 4 and ESLint 10 are deliberate migrations, not bumps.
+      - dependency-name: "react"
+        update-types: [version-update:semver-major]
+      - dependency-name: "react-dom"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/react*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "vite"
+        update-types: [version-update:semver-major]
+      - dependency-name: "tailwindcss"
+        update-types: [version-update:semver-major]
+      - dependency-name: "eslint"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

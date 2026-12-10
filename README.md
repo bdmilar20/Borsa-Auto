@@ -1,24 +1,79 @@
 # Borsa Auto
 
-Market data for collector cars: what they actually sell for, by model, over time.
+Market data for collector cars: what each model actually sells for, how that moves over
+time, and a headline index for the market as a whole. Built on every completed Bring a
+Trailer auction since 2014.
 
-- App: https://borsa-auto.vercel.app
-- Landing page: https://www.borsaauto.com
+**App:** https://borsa-auto.vercel.app (sign-in required) ·
+**Methodology:** https://borsa-auto.vercel.app/methodology (public) ·
+**Landing:** https://www.borsaauto.com
 
-## How it works
+![Borsa Auto dashboard](docs/images/dashboard.png)
 
+## What it does
+
+- **Borsa Collector Car Index** and eight segment indexes (by country and price tier),
+  monthly from January 2020 = 100.
+- **Model pages** with a price history, every individual sale, volume, and a price model
+  showing what manual, mileage, ownership and reserve are associated with for that model.
+- **Screener, movers and heat map** across ~2,600 models, all reading one shared time range.
+- **Live auctions** currently running on BaT, synced hourly.
+- Watchlists, a garage of owned cars marked to market, and per-user preferences.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  BaT["bringatrailer.com<br/>results feed + auctions page"]
+  subgraph GHA["GitHub Actions"]
+    daily["daily.ts<br/>daily"]
+    live["live.ts<br/>hourly"]
+  end
+  subgraph SB["Supabase Postgres"]
+    auctions[("auctions<br/>~280k rows")]
+    rules["variant rules +<br/>stock filter"]
+    views[("model_price_stats<br/>collector_index_segments<br/>price model")]
+    user[("user_* tables<br/>RLS per user")]
+  end
+  app["React app<br/>Vercel"]
+
+  BaT --> daily --> auctions
+  BaT --> live --> auctions
+  auctions --> rules --> views
+  views -->|pg_cron, hourly| views
+  views -->|anon key, React Query| app
+  app <-->|signed-in user| user
 ```
-bringatrailer.com ──► scripts/ingest ──► Supabase Postgres ──► React app (Vercel)
-   results feed        Node, no deps       auctions table        React Query
-```
 
-Sale data comes from Bring a Trailer's completed auctions, about 278,000 since 2014.
-BaT has no public API, so `scripts/ingest` reads the JSON feed behind its results pages.
-Any single query on that feed stops at 10,000 results, so the backfill walks BaT's ~2,350
-model pages one at a time. A daily GitHub Action picks up newly ended auctions.
+- **Ingest** (`scripts/ingest/`): BaT has no public API, so the scripts read the JSON feed
+  behind its results pages. Any query on that feed stops at 10,000 results, so the backfill
+  walks ~2,350 model pages one at a time; a daily Action picks up new results. Node standard
+  library only, no build step. ([ADR 0001](docs/adr/0001-ingest-bat-results-feed.md))
+- **Cleaning** (SQL): titles are resolved to a model or variant (BaT's pages lump the
+  Aventador SVJ in with the base car), and only stock vehicle lots are priced: no parts,
+  trailers, replicas, restomods or race cars.
+  ([ADR 0004](docs/adr/0004-price-stock-vehicle-lots-only.md),
+  [0005](docs/adr/0005-split-bat-model-pages-into-variants.md))
+- **Aggregation** (SQL): materialized views compute every model's monthly price and the
+  index family, refreshed hourly by pg_cron, so the browser reads small precomputed rows.
+- **App** (`src/`): React 18, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Reads
+  with the publishable key through row-level security; the ingest's secret key never
+  reaches the client.
 
-Each row records the hammer price or, when the reserve wasn't met, the high bid
-(`outcome = 'bid_to'`). Market charts use sold prices only.
+## How the numbers are computed
+
+- **Model price** = median USD hammer price of sold auctions over a rolling three months.
+  Reserve-not-met bids are excluded. A month with no sales carries the last price forward
+  and is marked; nothing is interpolated. ([ADR 0002](docs/adr/0002-rolling-median-model-price.md))
+- **Index** = chained, sales-weighted geometric mean of month-on-month model price relatives,
+  using models with 5+ sales in both windows, weighted by the prior 12 months' sales.
+  ([ADR 0003](docs/adr/0003-chained-index-in-postgres.md), full write-up at
+  [/methodology](https://borsa-auto.vercel.app/methodology))
+- **Price model** = hedonic regression of log price on model × sale-year fixed effects plus
+  attributes, fitted in PL/pgSQL. Its weights are associations, not causes.
+  ([ADR 0006](docs/adr/0006-hedonic-price-model.md))
+- Every percentage on screen is derived from the series drawn beside it.
+  ([ADR 0007](docs/adr/0007-derive-every-change-from-the-series.md))
 
 ## Running locally
 
@@ -26,36 +81,45 @@ Requires Node 26 (the ingest scripts run as TypeScript without a build step).
 
 ```bash
 npm install
-cp .env.example .env    # add the Supabase URL and publishable key
-npm run dev
+cp .env.example .env    # add the Supabase publishable (anon) key
+npm run dev             # http://localhost:8080
 ```
 
-| Command | What it does |
+Without the key the app renders but data queries fail. The smoke tests need no `.env`.
+
+| Command | |
 | --- | --- |
-| `npm run dev` / `npm run dev:landing` | App / landing page dev servers |
+| `npm run dev` / `npm run dev:landing` | App (:8080) / landing site (:8081) |
 | `npm run typecheck` | `tsc -b` across all project references |
-| `npm test` | Vitest unit tests |
-| `npx playwright test` | Browser smoke tests; Supabase is stubbed, no `.env` needed |
-| `node --env-file=.env --env-file=.env.local scripts/ingest/daily.ts` | Ingest auctions from the last 3 days |
-| `node --env-file=.env --env-file=.env.local scripts/ingest/backfill.ts` | Full history; resumable, takes hours |
+| `npm run lint` | ESLint, whole repo |
+| `npm test` | Vitest unit tests (pure modules: metrics, index, parsers, price model) |
+| `npx playwright test` | Browser smoke tests; boots Vite and stubs every Supabase call |
+| `npm run check` | typecheck + lint + unit tests |
+| `node --env-file=.env --env-file=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
 
-Ingest writes with a Supabase secret key (`SUPABASE_SECRET_KEY` in `.env.local`, gitignored).
-The browser only ever gets the publishable key, and reads go through row-level security.
+Ingest writes with `SUPABASE_SECRET_KEY` in `.env.local` (gitignored). CI runs typecheck,
+lint, unit tests, both builds and the smoke tests on every pull request.
 
-## Layout
+## Repository layout
 
 ```
-src/            app (pages, components, lib)
-landing/        landing page entry, built separately
-api/            Vercel functions (waitlist notifications)
-scripts/ingest/ BaT ingest: backfill, daily, loader
-supabase/       SQL migrations
-docs/PROJECT.md schema, pipeline details, infrastructure IDs
+src/              app: pages, components, lib (pure logic, unit tested)
+src/landing/      landing site, built separately (vite.config.landing.ts)
+scripts/ingest/   BaT and Cars & Bids ingest
+supabase/         SQL migrations: views, index, price model, RLS
+api/              Vercel function
+tests/            Playwright smoke tests
+docs/             PROJECT.md (schema, pipeline, infra), adr/ (decisions),
+                  data-sources.md (sources beyond BaT)
 ```
 
-## Notes
+## Project notes
 
-- The data source is undocumented and could change; the ingest fails loudly rather than
-  writing partial rows, and the parsers are covered by tests in `scripts/ingest/bat.test.ts`.
-- Prices are in each auction's currency. `sold_price_usd` is filled only for USD sales;
-  no exchange rates are guessed.
+Built by one developer, largely with coding agents (Claude Code, Codex). `AGENTS.md` holds
+the instructions they work from; `CHANGELOG.md` records what changed and `docs/adr/` why.
+Security model and how to report an issue: [`SECURITY.md`](SECURITY.md).
+
+## License
+
+Code is [MIT](LICENSE). Auction data shown in the app belongs to its sources, chiefly Bring
+a Trailer, and is not covered by this license.

@@ -1,0 +1,160 @@
+# Changelog
+
+Notable changes to Borsa Auto, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app deploys continuously from
+`main`, so entries are grouped by date rather than version. Decisions behind the larger
+changes are recorded in [`docs/adr/`](docs/adr/README.md).
+
+## 2026-12-10
+
+### Security
+
+- Database grants cut back to what the app uses (market data read-only, user tables own
+  rows only, views run as the caller), a Content Security Policy and security headers on
+  both sites, and workflows pinned to commit SHAs with read-only tokens. Reporting policy in
+  [`SECURITY.md`](SECURITY.md).
+
+### Removed
+
+- Mock data from the app. Plans and upgrade prompts, notifications, price alerts and the
+  car page's illustrative cost-of-ownership card had no data behind them and are gone;
+  garage and watchlists use only the user's own rows.
+
+### Changed
+
+- Repository cleanup: removed vendored agent skills, scaffold leftovers, 33 unused UI
+  components and 30 unused dependencies. `npm run lint` now covers the whole repo and runs
+  in CI, which also builds the landing site. Added a license, Dependabot, ADRs and this
+  changelog, which replaces the agent work log.
+
+## 2026-12-09
+
+### Added
+
+- **Live auctions.** The Live and Ending Soon tabs show BaT's running auctions, synced
+  hourly ([ADR 0009](docs/adr/0009-hourly-live-auction-sync.md)).
+- **Index family.** Eight segment indexes (German, Italian, British, Japanese, American;
+  Blue Chip, Core, Attainable) computed by the headline index's method
+  ([ADR 0003](docs/adr/0003-chained-index-in-postgres.md)).
+- **Price model** on the car page: what manual, mileage, ownership, reserve and market spec
+  are associated with for that model, replacing an illustrative card
+  ([ADR 0006](docs/adr/0006-hedonic-price-model.md)).
+- **Variant pages.** BaT model pages are split into models and variants (Aventador SVJ,
+  Countach LPI 800-4) with a family view and three-level breadcrumb
+  ([ADR 0005](docs/adr/0005-split-bat-model-pages-into-variants.md)).
+- Accounts: Google, GitHub and email-code sign-in, optional TOTP, a settings page with
+  linked sign-in methods and account deletion. App routes require sign-in; the landing
+  site shows the live index and links to it.
+- Onboarding, saved preferences, watchlists and a garage of owned cars, stored per user in
+  Supabase under row-level security.
+- Terminal-style dashboard: one range selector, screener with filters and sort, treemap
+  heat map, market snapshot, Cmd+K command palette, customizable and reorderable panels.
+- One stock-style chart everywhere: real time axis, crosshair readout, range buttons, and
+  drag to measure the change between two months.
+- Car page stat strip, individual sales as dots and monthly volume bars.
+- Cars & Bids importer for an authorized results export (`scripts/ingest/cars-and-bids.ts`).
+- `/methodology` explains the index, data and price model.
+
+### Changed
+
+- Prices use stock vehicle lots only: parts, trailers, replicas, modified and race cars are
+  excluded ([ADR 0004](docs/adr/0004-price-stock-vehicle-lots-only.md)). Index levels
+  moved as a result; that was the correction.
+- Brand identity: true-black ground, square corners, Geist and Geist Mono, a woven-grid
+  mark drawn per optical size.
+- Layout fills wide screens up to 2560px; panels stack cleanly on phones.
+- Movers and default lists rank by dollar volume, need enough sales at both ends of the
+  window, and leave out motorcycles, work trucks and umbrella model pages.
+
+### Removed
+
+- Drag-to-zoom on charts: dragging measures, range buttons set the window.
+- The 1M range: every series is monthly, so it drew a single segment.
+- The landing waitlist, replaced by sign-up.
+
+### Fixed
+
+- HTML entities in auction titles (`4&#215;4`) are decoded, in new and existing rows.
+
+## 2026-12-08
+
+### Added
+
+- **Real data.** BaT ingest: a resumable backfill across ~2,350 model pages and a daily
+  GitHub Action for new results ([ADR 0001](docs/adr/0001-ingest-bat-results-feed.md)).
+- Dashboard, car and brand pages read live model prices from a materialized view
+  refreshed hourly ([ADR 0002](docs/adr/0002-rolling-median-model-price.md)).
+- **Borsa Collector Car Index**, 100 = January 2020, computed in Postgres.
+- CI: typecheck, unit tests, lint, build and Playwright smoke tests on every PR.
+
+### Removed
+
+- The Apify → Make.com pipeline, which had stopped writing data.
+- Fabricated content with no data behind it: chart annotations, sentiment, brand insight
+  copy, placeholder index values and hardcoded snapshot stats.
+
+## 2026-10-06
+
+### Added
+
+- Waitlist responses delivered by email through a signed Supabase → Vercel function
+  (retired on 2026-12-09 with the waitlist).
+
+## 2026-09-02
+
+### Added
+
+- Landing site live at www.borsaauto.com.
+
+## 2026-08-15
+
+### Changed
+
+- Landing copy repositioned for both sides of the market: buyers and collectors, sellers
+  and dealers.
+
+## 2026-08-05
+
+### Added
+
+- One shared time range across the dashboard, persistent watchlist, screener filters,
+  compare up to four models on a rebased axis, scrub-to-read on charts.
+
+### Fixed
+
+- Market movers took the first four rows instead of ranking by change.
+- Screener trend sparklines each auto-scaled, so a 1% and a 40% move looked the same.
+
+## 2026-08-04
+
+### Added
+
+- Public landing site, built separately from the app (`vite.config.landing.ts`).
+
+### Changed
+
+- Monotone palette across app and landing; green and red mean only up and down
+  ([ADR 0008](docs/adr/0008-monotone-palette.md)).
+
+### Removed
+
+- Third-party index names, ratings and bylines that had no licence behind them.
+
+## 2026-07-19
+
+### Added
+
+- Playwright smoke tests that stub Supabase, and agent verification hooks.
+
+## 2026-06-26
+
+### Added
+
+- First live Supabase data, on the auction results list.
+
+## 2026-04-13
+
+### Added
+
+- Initial app scaffolded with Lovable (React, Vite, Tailwind, shadcn/ui) on mock data:
+  dashboard, search, car and brand pages.

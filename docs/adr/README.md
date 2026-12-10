@@ -1,0 +1,21 @@
+# Architecture decision records
+
+Short records of decisions that are not obvious from the code: what was decided, why, and
+what was rejected. Format follows [MADR](https://adr.github.io/madr/) (minimal variant).
+
+Add one when a change rests on a judgment a future reader could reasonably undo: a method
+choice, a data rule, a cost trade-off. Copy `template.md`, take the next number, and link
+it from the code or migration it governs. An accepted record is not edited to reverse it;
+write a new one that supersedes it.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-ingest-bat-results-feed.md) | Ingest Bring a Trailer through its results feed, walking model pages | Accepted |
+| [0002](0002-rolling-median-model-price.md) | Price a model by its rolling three-month median; carry gaps forward | Accepted |
+| [0003](0003-chained-index-in-postgres.md) | Compute the index family in Postgres as a chained, sales-weighted geometric mean | Accepted |
+| [0004](0004-price-stock-vehicle-lots-only.md) | Price only stock vehicle lots | Accepted |
+| [0005](0005-split-bat-model-pages-into-variants.md) | Split BaT model pages into models and variants | Accepted |
+| [0006](0006-hedonic-price-model.md) | Explain price differences with a hedonic model fitted in Postgres | Accepted |
+| [0007](0007-derive-every-change-from-the-series.md) | Derive every percentage change from the plotted series | Accepted |
+| [0008](0008-monotone-palette.md) | Monotone palette; green and red mean only up and down | Accepted |
+| [0009](0009-hourly-live-auction-sync.md) | Sync live auctions hourly from BaT's auctions page | Accepted |

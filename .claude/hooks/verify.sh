@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stop hook: after any turn where Claude edited .ts/.tsx files, run
-# `npm run typecheck` (tsc -b, whole repo) and eslint (edited files only — the repo
-# carries pre-existing lint debt that must not block every turn).
+# `npm run typecheck` (tsc -b, whole repo) and eslint on the edited files (fast; CI
+# lints the whole repo).
 # Exit 2 blocks the stop and feeds the errors back to Claude to fix.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 flag=".claude/.pending-check"
