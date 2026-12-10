@@ -117,6 +117,7 @@ docs/             PROJECT.md (schema, pipeline, infra), adr/ (decisions),
 
 Built by one developer, largely with coding agents (Claude Code, Codex). `AGENTS.md` holds
 the instructions they work from; `CHANGELOG.md` records what changed and `docs/adr/` why.
+Security model and how to report an issue: [`SECURITY.md`](SECURITY.md).
 
 ## License
 

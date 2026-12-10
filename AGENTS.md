@@ -73,7 +73,10 @@ Use npm; `package-lock.json` is the only lockfile. Ask before adding a dependenc
 - All Supabase reads go through TanStack Query and the shared client
   (`src/integrations/supabase/client.ts`); query hooks live in `src/lib/*Queries.ts`.
 - RLS: a table with RLS on and no read policy returns zero rows silently on the anon key.
-  Check policies before wiring the frontend to a table.
+  Check policies before wiring the frontend to a table. A new table or view follows the
+  checklist in `docs/PROJECT.md` → Security (RLS, revoked writes, `security_invoker`).
+- The CSP in `vercel.json` blocks any external host it does not list. A new script, API,
+  image or font host must be added there, and BaT's image CDN must not be hotlinked.
 - Every percentage change is derived from a series via `src/lib/marketMetrics.ts`
   (`changeOver`, `changeBetween`). Never hand-write a change value; panels take a
   `RangeKey` prop rather than choosing their own window ([ADR 0007](docs/adr/0007-derive-every-change-from-the-series.md)).

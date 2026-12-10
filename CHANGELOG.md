@@ -7,6 +7,13 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ## 2026-12-10
 
+### Security
+
+- Database grants cut back to what the app uses (market data read-only, user tables own
+  rows only, views run as the caller), a Content Security Policy and security headers on
+  both sites, and workflows pinned to commit SHAs with read-only tokens. Reporting policy in
+  [`SECURITY.md`](SECURITY.md).
+
 ### Removed
 
 - Mock data from the app. Plans and upgrade prompts, notifications, price alerts and the
