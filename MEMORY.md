@@ -10,6 +10,17 @@ once the change is committed.
 
 ---
 
+## 2026-12-09 — Decode HTML entities in titles
+
+- 9,207 sale titles and 8 live titles still read "4&#215;4", "&#8220;…&#8221;", "5&#8242;":
+  the ingest's `decodeEntities` (scripts/ingest/bat.ts) only knew a hand-picked list, and older
+  rows predate it. It now decodes every numeric entity (decimal/hex) and common named ones,
+  once; nbsp becomes a space; unknown names and invalid code points stay as written. Tests in
+  `bat.test.ts`.
+- Migration `20261209210000_decode_title_entities.sql` backfilled both tables with a SQL twin of
+  the decoder, then dropped it. The title update fired `trg_auctions_resolve_model`; no sale
+  changed model (the three "×" rules already accept both forms).
+
 ## 2026-12-09 — Add a Cars & Bids file importer
 
 - `scripts/ingest/cars-and-bids.ts` validates a local NDJSON file of authorized results and optionally imports it to `auctions` with `source = 'carsandbids'`. It uses the shared URL-conflict writer, so re-running a file skips existing URLs.

@@ -62,20 +62,45 @@ export interface AuctionRow {
   bat_model_slug: string | null;
 }
 
-const HTML_ENTITIES: Record<string, string> = {
-  "&amp;": "&",
-  "&#038;": "&",
-  "&#039;": "'",
-  "&quot;": '"',
-  "&#8211;": "–",
-  "&#8217;": "’",
-  // BaT writes drivetrains as "4&#215;4" and wheel sizes as "18&#215;10.5″".
-  "&#215;": "×",
-  "&#8243;": "″",
+// BaT's feeds are HTML-escaped: "4&#215;4", "18&#215;10.5&#8243;" wheels,
+// "&#8220;King of the Road&#8221;". Named entities seen in WordPress output;
+// every numeric entity (decimal or hex) is decoded generically.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+  // A title is one line: a non-breaking space is just a space.
+  nbsp: " ",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+  prime: "′",
+  Prime: "″",
+  times: "×",
+  deg: "°",
+  eacute: "é",
+  aacute: "á",
+  uuml: "ü",
+  ouml: "ö",
 };
 
+/**
+ * Decodes HTML entities once. Unknown names and out-of-range code points are
+ * left as written rather than guessed at; a non-breaking space becomes a space.
+ */
 export function decodeEntities(text: string): string {
-  return text.replace(/&(?:amp|quot|#0?38|#0?39|#8211|#8217|#215|#8243);/g, (e) => HTML_ENTITIES[e] ?? e);
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, body: string) => {
+    if (body[0] !== "#") return NAMED_ENTITIES[body] ?? whole;
+    const cp = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    if (!Number.isInteger(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return whole;
+    return cp === 0xa0 ? " " : String.fromCodePoint(cp);
+  });
 }
 
 /** Parses the model directory at https://bringatrailer.com/models/. */
