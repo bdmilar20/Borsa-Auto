@@ -151,6 +151,28 @@ Defined in `supabase/migrations/20261210070000_data_quality.sql`.
 Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
 aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it is empty.
 
+#### Research views (materialized, daily)
+
+Behind `/research` ([ADR 0011](adr/0011-research-briefs.md)). `research_results` is a slim
+filtered copy of priced results (id, slug, make, outcome, price, month; vehicle lots,
+comparable sales, collector cars only) and is not readable by anon. Built from it and
+granted SELECT to anon and authenticated:
+
+- `research_scope_members` (kind, key, slug): market, segment tiers (same rule as
+  `index_segment_members`), countries, and makes with 100+ sold in the trailing year.
+- `research_make_index`: the segment index method per make; the client quotes it only
+  when the last twelve months are published with 15+ constituents.
+- `research_stats`: sold, bid-to, median, sold value and model count per scope for each
+  month since 2020 and for `ttm` / `prior_ttm`.
+- `research_top_sales`, `research_price_bands`: top ten sales and eight price bands per
+  scope (ttm; also per month for the market).
+
+`public.refresh_research()` (security definer, execute revoked from API roles) rebuilds
+them; pg_cron job `refresh-research` runs it at 04:40 UTC. It sets `work_mem = 64MB`:
+the free-tier disk is tight and the first builds failed with "No space left on device"
+on temp files. Defined in `supabase/migrations/20261210120000_research_results.sql` and
+`20261210120100_research_briefs.sql`.
+
 ### RLS
 
 - `auctions`: public SELECT enabled (anon key can read)

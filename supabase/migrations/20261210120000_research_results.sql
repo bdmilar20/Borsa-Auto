@@ -4,6 +4,7 @@
 -- (Blue Chip, German, ...) or the whole market. It quotes the scope's index
 -- level, sales volume and sell-through, median price, top sales and price
 -- distribution. Everything here is additive: no existing view changes.
+-- Decision record: docs/adr/0011-research-briefs.md.
 --
 -- Shape:
 --   research_results         filtered base: one row per sold or reserve-not-met
