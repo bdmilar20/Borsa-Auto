@@ -11,7 +11,6 @@ import {
   formatBid,
   hasEnded,
   syncedLabel,
-  thumbnailAt,
   timeLeft,
   type LiveAuction,
   type LiveAuctionFeed,
@@ -52,23 +51,16 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
       rel="noopener noreferrer"
       className="group flex flex-col border border-border bg-background transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-surface">
-        {auction.thumbnailUrl && (
-          <img
-            src={thumbnailAt(auction.thumbnailUrl, 480)}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        )}
-        <div className="absolute right-2 top-2">
-          <LiveBadge fast={urgent} />
-        </div>
-        {auction.noReserve && (
-          <span className="absolute bottom-2 left-2 border border-border bg-background/90 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
+      {/* No listing photo: BaT's terms forbid in-line links to its images. */}
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        {auction.noReserve ? (
+          <span className="border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
             No reserve
           </span>
+        ) : (
+          <span />
         )}
+        <LiveBadge fast={urgent} />
       </div>
       <div className="flex flex-1 flex-col p-3">
         <p className="line-clamp-2 text-[13px] leading-snug text-foreground">{auction.title}</p>
@@ -174,16 +166,6 @@ const EndingSoonList = ({
                 urgent && "shadow-[inset_2px_0_0_hsl(var(--highlight))]",
               )}
             >
-              <div className="h-12 w-16 shrink-0 overflow-hidden bg-surface">
-                {a.thumbnailUrl && (
-                  <img
-                    src={thumbnailAt(a.thumbnailUrl, 160)}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] text-foreground">{a.title}</p>
                 <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">

@@ -244,6 +244,53 @@ mapping from Cars & Bids vehicles to Borsa model identities.
 - **Team:** `team_5LJRCZY7Dahr0J1ATZo8L0OV` (`bdmilar20s-projects`)
 - Auto-deploys on push to `main`
 
+## Security
+
+**Keys.** The browser holds only the publishable key (`VITE_SUPABASE_ANON_KEY`), which is
+public by design. The secret key (`SUPABASE_SECRET_KEY`, `sb_secret_…`, acts as
+`service_role` and bypasses RLS) lives only in GitHub Actions secrets and a gitignored
+`.env.local` for ingest; nothing under `src/` or `landing/` may read a non-`VITE_` variable.
+Resend and webhook secrets live in Vercel and Supabase Vault (see Landing page interest
+notifications). The full git history was scanned with gitleaks on 2026-12-10: no live
+secret. One dead Make webhook URL (`hook.us2.make.com/ox8f…`) survives in old commits of
+this file; the webhook was deleted with the Make pipeline and the team has none left.
+
+**Database.** Grants are the outer wall and RLS the inner one. Supabase's defaults give
+`anon` and `authenticated` every privilege on new `public` relations;
+`20261210051628_harden_api_grants.sql` takes them back to what the app uses:
+- Market data (`auctions`, `live_auctions`, `model_price_stats`, `collector_car_index`,
+  `collector_index_segments`, `model_price_drivers`, `price_model_terms`, taxonomy tables):
+  SELECT only. Written by ingest with the secret key.
+- `user_garage`, `user_preferences`, `user_watchlists`: CRUD for `authenticated`, own rows
+  only (`auth.uid() = user_id`). `rpc/delete_own_account` is SECURITY DEFINER on purpose
+  (it deletes the caller's `auth.users` row; refuses without a session or with unpassed MFA).
+- Views run as the caller (`security_invoker`) and are read-only. A view without it runs as
+  `postgres`, which bypasses RLS; before the 2026-12-10 migration `index_sales` let the
+  public key DELETE `auctions` rows through `/rest/v1/index_sales`. Internal views
+  (`clean_sales`, `index_sales`, `index_segment_members`) are not exposed at all.
+- `waitlist` takes no API writes since the form was retired; `waitlist_private` is not
+  exposed. Functions pin `search_path`.
+
+**New table or view checklist:** enable RLS; add a SELECT policy if the client reads it;
+`revoke insert, update, delete, truncate on … from anon, authenticated` unless the client
+writes it; create views `with (security_invoker = true)`; then run the Supabase security
+advisor (`get_advisors`) and expect no ERROR.
+
+**Auth.** Email one-time code plus Google and GitHub OAuth; email confirmation is on.
+Post-login redirects go through `safeNext` (`src/lib/authProviders.ts`), which accepts only
+same-origin paths.
+
+**Edge.** `vercel.json` sends a CSP (`script-src 'self'`; `connect-src` to the Supabase
+project only; fonts from Google; images only from Wikimedia Commons and the Google/GitHub
+avatar hosts, never BaT's CDN, whose terms forbid hotlinking), HSTS, `nosniff`,
+`X-Frame-Options: DENY` / `frame-ancestors 'none'`, a strict referrer policy and a
+Permissions-Policy, on both Vercel projects. A new external script, API or websocket host
+must be added to the CSP or it is blocked. `api/waitlist-notification.ts` accepts only
+HMAC-signed requests from the database (5-minute window, 32 KB cap).
+
+**CI.** Workflows that hold the secret key run with `contents: read`, pin actions to commit
+SHAs, and pass inputs through `env`, never `${{ }}` inside `run:`.
+
 ## Available MCP connectors
 
 Claude Code sessions have direct tool access to: Supabase (SQL, migrations, edge functions),

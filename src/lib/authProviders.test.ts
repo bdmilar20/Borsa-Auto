@@ -6,7 +6,7 @@ describe("safeNext", () => {
     expect(safeNext("/car/porsche/911-sc?range=1Y")).toBe("/car/porsche/911-sc?range=1Y");
   });
 
-  it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])(
+  it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "/\t/evil.example", "/\n/evil.example", "/%09/x\u0000"])(
     "falls back to the dashboard for %j",
     (next) => {
       expect(safeNext(next)).toBe("/dashboard");
