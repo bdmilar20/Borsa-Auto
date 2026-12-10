@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEGMENTS, segmentMeta, toSegmentIndexes, type SegmentIndexRow } from "@/lib/indexSegments";
+import { SEGMENTS, toSegmentIndexes, type SegmentIndexRow } from "@/lib/indexSegments";
 
 const row = (segment: string, month: string, level: string, over: Partial<SegmentIndexRow> = {}): SegmentIndexRow => ({
   segment,
@@ -72,8 +72,4 @@ describe("SEGMENTS", () => {
     expect(new Set(SEGMENTS.map((s) => s.key)).size).toBe(SEGMENTS.length);
   });
 
-  it("looks a segment up by the key the view uses", () => {
-    expect(segmentMeta("Blue Chip")?.name).toBe("Blue Chip Index");
-    expect(segmentMeta("Nonesuch")).toBeUndefined();
-  });
 });

@@ -7,8 +7,6 @@
  */
 export const CONTACT_EMAIL = "hello@borsaauto.com";
 
-export const SITE_NAME = "Borsa Auto";
-
 export const LEGAL_ENTITY = "Borsa Auto";
 
 /** Shown in the footer copyright line. */
