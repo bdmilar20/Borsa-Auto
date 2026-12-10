@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import CarSheet from "@/components/garage/CarSheet";
 import OwnedCars from "@/components/garage/OwnedCars";
@@ -40,6 +41,8 @@ const Garage = () => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GarageCar | null>(null);
   const [removing, setRemoving] = useState<GarageCar | null>(null);
+  const [addSlug, setAddSlug] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
 
   const { garage, source, isPending: garageLoading } = useGarage();
   const { preferences } = usePreferences();
@@ -52,8 +55,21 @@ const Garage = () => {
     document.title = "Garage · Borsa Auto";
   }, []);
 
+  // A car page's "Add to My Garage" links here with ?add=<model slug>: open the
+  // sheet with that model chosen, then drop the param so a refresh doesn't reopen it.
+  const addParam = params.get("add");
+  useEffect(() => {
+    if (!addParam) return;
+    setTab("cars");
+    setEditing(null);
+    setAddSlug(addParam);
+    setSheetOpen(true);
+    setParams({}, { replace: true });
+  }, [addParam, setParams]);
+
   const openAdd = () => {
     setEditing(null);
+    setAddSlug(null);
     setSheetOpen(true);
   };
   const openEdit = (car: GarageCar) => {
@@ -121,6 +137,7 @@ const Garage = () => {
         onOpenChange={setSheetOpen}
         models={models}
         car={editing}
+        initialSlug={addSlug}
         onSave={async (input) => {
           await save.mutateAsync(input);
         }}

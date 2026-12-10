@@ -443,8 +443,8 @@ test.describe("signed in", () => {
   test("root redirects to the dashboard and it renders", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/dashboard$/);
-    // Scoped to the nav wordmark: "Borsa Auto" also appears as the byline on
-    // every market-news item, so a bare getByText matches several elements.
+    // Scoped to the nav wordmark: "Borsa Auto" appears elsewhere on the page,
+    // so a bare getByText matches several elements.
     const brandLink = page.getByRole("link", {
       name: "Borsa Auto",
       exact: true,
@@ -458,6 +458,11 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("link", { name: "Live Auctions" }),
     ).toBeVisible();
+    // The header carries only what works: no plan picker, no dead bell.
+    const header = page.getByRole("banner").first();
+    await expect(header.getByRole("button", { name: "Account" })).toBeVisible();
+    await expect(header.getByText("Free plan")).toHaveCount(0);
+    await expect(header.getByRole("button", { name: "Notifications" })).toHaveCount(0);
   });
 
   test("dashboard renders live model data (stubbed)", async ({ page }) => {
@@ -762,6 +767,23 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: /^Remove .*911 SC/ }).click();
     await page.getByRole("button", { name: "Remove", exact: true }).click();
     await expect(page.getByText("Add the first car you own")).toBeVisible();
+  });
+
+  test("car page's Add to My Garage opens the garage sheet on that model (stubbed)", async ({ page }) => {
+    await page.goto("/car/porsche/911-sc");
+    await page.getByRole("link", { name: "Add to My Garage" }).click();
+    await expect(page).toHaveURL(/\/garage$/);
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByText("Porsche 911 SC")).toBeVisible();
+    await sheet.getByRole("button", { name: "Add to garage" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Porsche 911 SC" })).toBeVisible();
+  });
+
+  test("car page shows no illustrative or invented figures (stubbed)", async ({ page }) => {
+    await page.goto("/car/porsche/911-sc");
+    await expect(page.getByRole("heading", { level: 1, name: "Porsche 911 SC" })).toBeVisible();
+    await page.getByRole("button", { name: "MARKET ANALYSIS" }).click();
+    await expect(page.getByText(/Illustrative|Liquidity Score|Buy Signal|Set Price Alert/)).toHaveCount(0);
   });
 
   test("garage: watchlists can be created and renamed (stubbed)", async ({ page }) => {

@@ -57,7 +57,7 @@ const CarDetail = () => {
   return (
     <AppLayout>
       <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-highlight">
-        ← Back to Screener
+        ← Back to Dashboard
       </Link>
       {isLoading ? (
         <PanelMessage busy>Loading model…</PanelMessage>
@@ -247,9 +247,12 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         yearMax={car.yearEnd}
       />
 
-      <button className="h-11 w-full rounded-lg bg-highlight text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+      <Link
+        to={`/garage?add=${encodeURIComponent(car.id)}`}
+        className="flex h-11 w-full items-center justify-center rounded-lg bg-highlight text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+      >
         Add to My Garage
-      </button>
+      </Link>
 
       {/* Bound to the same store the dashboard rail reads, so starring here
           shows up there. It used to write to component-local state that was
@@ -266,39 +269,6 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         <Star className="h-4 w-4" fill={watched ? "currentColor" : "none"} strokeWidth={1.5} />
         {watched ? "Tracking" : "Track this model"}
       </button>
-
-      <button className="h-11 w-full rounded-lg border border-highlight text-sm font-semibold text-highlight transition-colors hover:bg-highlight/10">
-        Set Price Alert
-      </button>
-
-      {/* Not derived from data yet, so it stays out of the way and collapsed. The value
-          factors that used to sit here were invented; the price model above replaced them. */}
-      <details className="group rounded-md border border-border px-4 py-3 text-xs text-muted-foreground open:pb-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] marker:hidden hover:text-foreground [&::-webkit-details-marker]:hidden">
-          Illustrative: ownership cost
-          <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" strokeWidth={1.5} />
-        </summary>
-        <div className="mt-4 space-y-5">
-      {/* Cost of Ownership */}
-      <div className="border-t border-border pt-4">
-        <SectionLabel className="mb-3">Cost of ownership / yr</SectionLabel>
-        <div className="space-y-2 text-sm">
-          {[["Insurance est.", "$3,200"], ["Maintenance", "$4,500"], ["Storage (opt.)", "$1,800"]].map(([l, v]) => (
-            <div key={l} className="flex justify-between">
-              <span className="text-muted-foreground">{l}</span>
-              <span className="text-muted-foreground tabular-nums">{v}</span>
-            </div>
-          ))}
-          <div className="border-t border-border pt-2 flex justify-between font-medium">
-            <span className="text-foreground">Total</span>
-            <span className="text-foreground tabular-nums">$9,500</span>
-          </div>
-        </div>
-        <p className="mt-3 text-[11px] text-muted-foreground/70">Illustrative. Not yet derived from data.</p>
-      </div>
-
-        </div>
-      </details>
     </div>
   );
 
@@ -479,15 +449,14 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
               </p>
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
-              <SectionLabel className="mb-2">Liquidity Score</SectionLabel>
-              <p className="text-2xl font-semibold text-foreground">{Math.min(9.5, Math.max(2, car.auctionVolume / 15)).toFixed(1)}<span className="text-sm font-normal text-muted-foreground"> / 10</span></p>
+              {/* Was a "liquidity score" from an invented formula; the count it was built on is the real figure. */}
+              <SectionLabel className="mb-2">Sold · 12 mo</SectionLabel>
+              <p className="text-2xl font-semibold tabular-nums text-foreground">{car.auctionVolume.toLocaleString("en-US")}</p>
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
-              <SectionLabel className="mb-2">Buy Signal</SectionLabel>
-              {/* Neutral type: a signal is an opinion, not a measured change. */}
-              <p className="text-2xl font-semibold text-foreground">
-                {change1yr > 10 ? "BUY" : change1yr < 0 ? "HOLD" : "NEUTRAL"}
-              </p>
+              {/* Was a BUY/HOLD "signal" from a one-line rule: advice the data cannot support. */}
+              <SectionLabel className="mb-2">Of 5-yr high</SectionLabel>
+              <p className="text-2xl font-semibold tabular-nums text-foreground">{Math.round((car.avgPrice / peak) * 100)}%</p>
             </div>
           </div>
           <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
