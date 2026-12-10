@@ -1,7 +1,27 @@
 import { Link } from "react-router-dom";
 import { DATA_SOURCE_NAME, DATA_SOURCE_URL, PRIVACY_URL, TERMS_URL } from "@/landing/config";
+import { useDataAsOf } from "@/lib/dataQualityQueries";
 
 const link = "transition-colors hover:text-foreground";
+
+/**
+ * "Data as of Dec 9, 2026": the newest sale in the data, linking to the
+ * freshness table on /data. Quiet by design: muted text, no colour, and
+ * nothing at all until the date is known.
+ */
+const DataAsOf = () => {
+  const { data } = useDataAsOf();
+  if (!data) return null;
+  const ingest = data.ingestAt
+    ? `Results ingest last succeeded ${data.ingestAt.toISOString().slice(0, 16).replace("T", " ")} UTC`
+    : undefined;
+  return (
+    <Link to="/data#freshness" title={ingest} className="font-mono tabular-nums transition-colors hover:text-foreground">
+      Data as of {data.date}
+      {data.delayed && " · update delayed"}
+    </Link>
+  );
+};
 
 /** Compact footer for app pages. The landing site carries the full version. */
 const AppFooter = () => (
@@ -21,13 +41,16 @@ const AppFooter = () => (
           Terms
         </a>
       </nav>
-      <p>
-        Data:{" "}
-        <a href={DATA_SOURCE_URL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
-          {DATA_SOURCE_NAME}
-        </a>{" "}
-        sold results, refreshed hourly. Market data, not an appraisal or investment advice.
-      </p>
+      <div className="flex flex-col gap-1 md:items-end">
+        <DataAsOf />
+        <p>
+          Data:{" "}
+          <a href={DATA_SOURCE_URL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
+            {DATA_SOURCE_NAME}
+          </a>{" "}
+          sold results, refreshed hourly. Market data, not an appraisal or investment advice.
+        </p>
+      </div>
     </div>
   </footer>
 );

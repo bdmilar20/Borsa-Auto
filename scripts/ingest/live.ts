@@ -13,9 +13,14 @@
 //
 // Nothing here feeds prices or indexes. A running auction has a high bid, not a
 // price; it reaches `auctions` only after it settles, through `daily.ts`.
+//
+// Every run writes a job summary and an `ingest_runs` row (see runlog.ts). It
+// fails when the page yields no running auctions, and about once a day when the
+// daily results ingest has stopped succeeding (dailyIngestOverdue).
 
 import { parseArgs } from "node:util";
 import { USER_AGENT, decodeEntities } from "./bat.ts";
+import { dailyIngestOverdue, fetchFreshness, finishRun, lastRun, type RunReport } from "./runlog.ts";
 import { targetFromEnv, type SupabaseTarget } from "./supabase.ts";
 
 const AUCTIONS_URL = "https://bringatrailer.com/auctions/";
@@ -185,10 +190,7 @@ async function deleteStale(target: SupabaseTarget, fetchedAt: Date): Promise<num
   return ((await res.json()) as unknown[]).length;
 }
 
-async function main() {
-  const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
-  const target = targetFromEnv();
-
+async function sync(target: SupabaseTarget, dryRun: boolean, counts: Partial<RunReport>): Promise<boolean> {
   const res = await fetch(AUCTIONS_URL, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`BaT auctions page failed: HTTP ${res.status}`);
   const items = parseLivePayload(await res.text());
@@ -202,19 +204,58 @@ async function main() {
 
   const unmatched = rows.filter((r) => !r.make).length;
   console.log(`${items.length} listings on the page, ${rows.length} active, ${unmatched} without a known make`);
+  counts.fetched = items.length;
+  counts.skipped = items.length - rows.length;
 
-  if (args["dry-run"]) {
+  if (dryRun) {
     console.log("dry run: nothing written");
     console.log(rows.slice(0, 3));
-    return;
+    return false;
   }
 
+  // An empty set would delete every stored auction; BaT always has hundreds running.
+  if (rows.length === 0) throw new Error("No running auctions on the page; nothing written or removed.");
   await upsertLive(target, rows);
-  const removed = await deleteStale(target, fetchedAt);
-  console.log(`upserted ${rows.length}, removed ${removed} that had ended`);
+  counts.inserted = rows.length;
+  counts.removed = await deleteStale(target, fetchedAt);
+  console.log(`upserted ${rows.length}, removed ${counts.removed} that had ended`);
+  return true;
+}
+
+async function main(): Promise<number> {
+  const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
+  const startedAt = new Date();
+  let target: SupabaseTarget | null = null;
+  const counts: Partial<RunReport> = {};
+  try {
+    target = targetFromEnv();
+    if (!(await sync(target, args["dry-run"], counts))) return 0;
+    const [freshness, lastStale] = await Promise.all([fetchFreshness(target), lastRun(target, "live", "stale")]);
+    const finishedAt = new Date();
+    const overdue = dailyIngestOverdue(freshness.resultsIngestAt, lastStale, finishedAt);
+    return finishRun(target, {
+      job: "live",
+      startedAt,
+      finishedAt,
+      status: overdue ? "stale" : "succeeded",
+      ...counts,
+      latestAuctionDate: freshness.latestSaleDate,
+      note: overdue ?? undefined,
+    });
+  } catch (err) {
+    console.error(err);
+    return finishRun(target, {
+      job: "live",
+      startedAt,
+      finishedAt: new Date(),
+      status: "failed",
+      ...counts,
+      note: `Failed: ${err instanceof Error ? err.message : String(err)}`.split("\n")[0],
+    });
+  }
 }
 
 // Importable for tests; only the direct run does any work.
 if (import.meta.filename === process.argv[1]) {
-  await main();
+  process.exitCode = await main();
 }

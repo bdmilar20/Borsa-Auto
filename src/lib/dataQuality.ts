@@ -296,7 +296,7 @@ export interface FreshnessSource {
 export const LATE_AFTER = 1.5;
 
 const SOURCES: Record<string, { label: string; what: string }> = {
-  results_ingest: { label: "Results ingest", what: "Newest BaT result written to the database" },
+  results_ingest: { label: "Results ingest", what: "Last successful daily run of the BaT results ingest" },
   latest_result: { label: "Newest sale", what: "Most recent sale date in the data" },
   live_sync: { label: "Live auctions", what: "Last sync of auctions still running" },
   model_prices: { label: "Model prices", what: "Rolling medians behind every model page" },
@@ -344,6 +344,27 @@ export function toFreshness(rows: FreshnessRow[], now: Date = new Date()): Fresh
       return { source: r.source, ...meta, lastAt, expectedMs, ageMs, status: freshnessStatus(ageMs, expectedMs) };
     })
     .sort((a, b) => (order.indexOf(a.source) >>> 0) - (order.indexOf(b.source) >>> 0));
+}
+
+/** The app footer's one line: the newest sale in the data, and whether results are behind. */
+export interface DataAsOf {
+  /** "Dec 9, 2026", the newest sale date (a calendar date, so read in UTC). */
+  date: string;
+  /** The newest sale or the results ingest is past its schedule. */
+  delayed: boolean;
+  /** When the results ingest last succeeded, for the tooltip. */
+  ingestAt: Date | null;
+}
+
+export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
+  const latest = sources.find((s) => s.source === "latest_result");
+  if (!latest?.lastAt) return null;
+  const ingest = sources.find((s) => s.source === "results_ingest");
+  return {
+    date: latest.lastAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
+    delayed: latest.status !== "On time" || (ingest !== undefined && ingest.status !== "On time"),
+    ingestAt: ingest?.lastAt ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------------

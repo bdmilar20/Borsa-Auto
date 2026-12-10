@@ -254,6 +254,7 @@ const stubFunnel = [
 ].map(([stage, n]) => ({ stage, n, priced_flag_disagrees: 0, reason_disagrees: 0 }));
 const stubFreshness = [
   { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
+  { source: "latest_result", last_at: "2026-12-09T00:00:00+00:00", expected_every: "2 days" },
   { source: "live_sync", last_at: hoursAgo(3), expected_every: "01:00:00" },
   { source: "index", last_at: hoursAgo(0.25), expected_every: "01:00:00" },
 ];
@@ -476,8 +477,10 @@ test.describe("signed out", () => {
     const live = page.locator('tr[data-source="live_sync"]');
     await expect(live).toContainText("Late");
     await expect(page.locator('tr[data-source="index"]')).toContainText("On time");
-    await expect(page.getByText("1 of 3 stages is behind schedule")).toBeVisible();
+    await expect(page.getByText("1 of 4 stages is behind schedule")).toBeVisible();
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
+    // The footer's freshness line reads the same function and links to its table.
+    await expect(page.getByRole("link", { name: /^Data as of Dec 9, 2026/ })).toHaveAttribute("href", "/data#freshness");
     await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Data quality" }).click();
     await expect(page).toHaveURL(/\/data$/);
   });

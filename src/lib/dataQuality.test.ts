@@ -6,6 +6,7 @@ import {
   formatShare,
   freshnessStatus,
   parseInterval,
+  toDataAsOf,
   toFreshness,
   toFunnel,
   toMakeCoverage,
@@ -157,5 +158,32 @@ describe("formatting", () => {
     expect(formatEvery(D)).toBe("Daily");
     expect(formatEvery(2 * D)).toBe("Every 2 days");
     expect(formatEvery(0)).toBe("—");
+  });
+});
+
+describe("toDataAsOf", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const rows = (latest: string | null, ingest: string | null) =>
+    toFreshness(
+      [
+        { source: "latest_result", last_at: latest, expected_every: "2 days" },
+        { source: "results_ingest", last_at: ingest, expected_every: "1 day" },
+      ],
+      now,
+    );
+
+  it("reads the newest sale as a UTC calendar date", () => {
+    const asOf = toDataAsOf(rows("2026-12-09T00:00:00+00:00", "2026-12-10T06:44:00Z"));
+    expect(asOf).toEqual({ date: "Dec 9, 2026", delayed: false, ingestAt: new Date("2026-12-10T06:44:00Z") });
+  });
+
+  it("marks the line delayed when the newest sale or the ingest is late", () => {
+    expect(toDataAsOf(rows("2026-12-05T00:00:00+00:00", "2026-12-10T06:44:00Z"))?.delayed).toBe(true);
+    expect(toDataAsOf(rows("2026-12-09T00:00:00+00:00", "2026-12-08T06:00:00Z"))?.delayed).toBe(true);
+  });
+
+  it("shows nothing until the newest sale is known", () => {
+    expect(toDataAsOf(rows(null, "2026-12-10T06:44:00Z"))).toBeNull();
+    expect(toDataAsOf([])).toBeNull();
   });
 });
