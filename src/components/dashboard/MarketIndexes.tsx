@@ -123,7 +123,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                       "flex w-8 shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                       idx.pinned
                         ? "text-foreground"
-                        : "text-muted-foreground/50 hover:text-foreground focus-visible:text-foreground",
+                        : "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
                     )}
                   >
                     <Pin className={cn("h-3.5 w-3.5", idx.pinned && "fill-current")} strokeWidth={1.5} />

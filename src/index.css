@@ -32,7 +32,9 @@
     --secondary-foreground: 0 0% 98%;
 
     --muted: 0 0% 11%;
-    --muted-foreground: 0 0% 48%;
+    /* 53%, not 48%: muted text must clear WCAG 4.5:1 on every surface it sits
+       on, including the 11% muted/accent fills (48% measured 3.99:1 there). */
+    --muted-foreground: 0 0% 53%;
 
     --accent: 0 0% 11%;
     --accent-foreground: 0 0% 98%;
@@ -48,7 +50,7 @@
     --radius: 0rem;
 
     --sidebar-background: 0 0% 2%;
-    --sidebar-foreground: 0 0% 48%;
+    --sidebar-foreground: 0 0% 53%;
     --sidebar-primary: 0 0% 98%;
     --sidebar-primary-foreground: 0 0% 0%;
     --sidebar-accent: 0 0% 11%;
@@ -78,6 +80,34 @@
     @apply bg-background text-foreground;
     font-family: 'Geist', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* The app bar is fixed and 56px tall: keep anything scrolled into view by
+     focus or an anchor clear of it (WCAG 2.4.11, focus not obscured). */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
+  /* One visible keyboard focus for everything that does not draw its own.
+     --ring is 6.3:1 on black, above the 3:1 non-text minimum. Mouse focus
+     (:focus without :focus-visible) draws nothing. */
+  :focus-visible {
+    outline: 1px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion: no pulsing, sliding or animated scrolling for readers who
+   ask the OS for less. Durations go to near zero rather than none so
+   transitionend/animationend handlers still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -135,7 +165,7 @@
 
 .recharts-wrapper:focus-visible,
 .recharts-surface:focus-visible {
-  outline: 1px solid hsl(var(--ring) / 0.5);
+  outline: 1px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 

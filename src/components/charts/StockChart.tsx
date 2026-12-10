@@ -12,6 +12,7 @@ import {
   RangeKey,
   changeBetween,
   changeOver,
+  formatPct,
   monthsIn,
   rangeLabel,
   toPercentChange,
@@ -485,6 +486,35 @@ const StockChart = (props: StockChartProps) => {
     };
   }, [view, range, hover, anchor, measuring, isMulti, volume, volumeByMonth, markerHover]);
 
+  // ---- text alternative ---------------------------------------------------
+  // What the chart shows, as a sentence: screen readers get the window's start,
+  // end, change, high and low without walking the line month by month.
+  const summaryId = `${gradientId}-summary`;
+  const summary = useMemo(() => {
+    if (!view) return "";
+    const span = `${formatMonthYear(view.times[0])} to ${formatMonthYear(view.times[view.times.length - 1])}`;
+    const parts = view.rows.map((row, i) => {
+      const vals = row.plotted;
+      if (vals.length === 0) return "";
+      const first = vals[0];
+      const last = vals[vals.length - 1];
+      const name = isMulti ? `${inputs[i]?.name ?? "Series"}: ` : "";
+      if (percent) return `${name}${format.value(last)}`;
+      let hiAt = 0;
+      let loAt = 0;
+      vals.forEach((v, j) => {
+        if (v > vals[hiAt]) hiAt = j;
+        if (v < vals[loAt]) loAt = j;
+      });
+      return (
+        `${name}${format.value(first)} to ${format.value(last)} (${formatPct(changeBetween(first, last))}); ` +
+        `high ${format.value(vals[hiAt])} in ${formatMonthYear(row.vis[hiAt].ms)}, ` +
+        `low ${format.value(vals[loAt])} in ${formatMonthYear(row.vis[loAt].ms)}`
+      );
+    });
+    return `Monthly, ${span}. ${parts.filter(Boolean).join(". ")}.`;
+  }, [view, isMulti, inputs, percent, format]);
+
   // ---- range buttons -----------------------------------------------------
   const disabledKeys = useMemo(
     () =>
@@ -614,6 +644,7 @@ const StockChart = (props: StockChartProps) => {
           ref={boxRef}
           role="group"
           aria-label={`${label}. Use the left and right arrow keys to read each month.`}
+          aria-describedby={summaryId}
           tabIndex={0}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -631,12 +662,15 @@ const StockChart = (props: StockChartProps) => {
           data-testid="stock-chart"
           className={cn(
             "stock-chart relative w-full touch-pan-y select-none font-mono tabular-nums outline-none",
-            "focus-visible:ring-1 focus-visible:ring-ring/50 rounded-sm",
+            "focus-visible:ring-1 focus-visible:ring-ring rounded-sm",
             measuring ? "cursor-col-resize" : "cursor-crosshair",
             heightClass,
           )}
           style={heightStyle}
         >
+          <p id={summaryId} className="sr-only">
+            {summary}
+          </p>
           {/* Underlay: volume bars and sale dots sit behind the line. */}
           {plot && (volume || view.dots.length > 0) && (
             <svg
@@ -805,7 +839,7 @@ const StockChart = (props: StockChartProps) => {
         )}
         <div className="flex items-center gap-3">
           {view && !compact && (
-            <span className="hidden font-mono text-[11px] text-muted-foreground/60 md:inline">
+            <span className="hidden font-mono text-[11px] text-muted-foreground md:inline">
               Drag to measure
             </span>
           )}

@@ -48,8 +48,9 @@ test.describe("car page", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Jaguar E-Type" })).toBeVisible();
     await expect(chart.getByText("212 sales on Bring a Trailer", { exact: false })).toBeVisible();
-    // 5Y is the default window: $100,000 → $159,000.
-    await expect(chart.getByText("+59.0%")).toBeVisible();
+    // 5Y is the default window: $100,000 → $159,000. Anchored, because the
+    // chart's screen-reader summary also contains "(+59.0%)".
+    await expect(chart.getByText(/^↑ \+59\.0%$/)).toBeVisible();
     await expect(chart.getByText("over 5 years")).toBeVisible();
 
     // The strip: rolling median and count from the stats row, the rest from sold
@@ -66,11 +67,11 @@ test.describe("car page", () => {
   test("a narrower range re-measures the change from that window's first month", async ({ page }) => {
     await page.goto("/car/jaguar/e-type");
     const chart = page.getByRole("main");
-    await expect(chart.getByText("+59.0%")).toBeVisible();
+    await expect(chart.getByText(/^↑ \+59\.0%$/)).toBeVisible();
 
     // 1Y: thirteen points, $147,000 → $159,000 = +8.2%.
     await page.getByRole("button", { name: "1 year", exact: true }).click();
-    await expect(chart.getByText("+8.2%")).toBeVisible();
+    await expect(chart.getByText(/^↑ \+8\.2%$/)).toBeVisible();
     await expect(chart.getByText("over 1 year")).toBeVisible();
   });
 

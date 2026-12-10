@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -20,7 +20,14 @@ const MAKE_LIMIT = 4;
  * look for come first. Filtering is ours rather than cmdk's: the market is a few
  * thousand models and cmdk's fuzzy scorer would reorder what we already ranked.
  */
-const CommandPalette = ({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
+interface CommandPaletteProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The element to refocus on close; Radix only restores focus to a Dialog trigger. */
+  returnFocus?: RefObject<HTMLElement | null>;
+}
+
+const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const { data: models = [] } = useMarketModels();
@@ -53,7 +60,16 @@ const CommandPalette = ({ open, onOpenChange }: { open: boolean; onOpenChange: (
         if (!next) setQuery("");
       }}
     >
-      <DialogContent className="top-[20%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-none p-0 [&>button]:hidden">
+      <DialogContent
+        className="top-[20%] max-w-xl translate-y-0 gap-0 overflow-hidden rounded-none p-0 [&>button]:hidden"
+        onCloseAutoFocus={(event) => {
+          const target = returnFocus?.current;
+          if (target?.isConnected) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
+      >
         <DialogTitle className="sr-only">Search models</DialogTitle>
         <DialogDescription className="sr-only">Type a make, model or year, then press Enter to open it.</DialogDescription>
         <Command shouldFilter={false} className="rounded-none">

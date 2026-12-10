@@ -29,7 +29,9 @@ const Sparkline = ({ data, positive, width = 60, height = 32, domain }: Sparklin
   return (
     // Colour comes from the design tokens via currentColor rather than being
     // hardcoded — these were still carrying the pre-monotone amber-era hues.
-    <div style={{ width, height }} className={positive ? "text-up" : "text-down"}>
+    // Decorative: every sparkline sits beside the figures it draws, so screen
+    // readers skip it rather than announce an unlabelled graphic.
+    <div style={{ width, height }} className={positive ? "text-up" : "text-down"} aria-hidden>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={{ top: 1, right: 0, bottom: 1, left: 0 }}>
           <defs>
