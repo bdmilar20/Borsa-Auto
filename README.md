@@ -109,11 +109,12 @@ npx playwright test                   # boots Vite and stubs every Supabase call
 npm run build && npm run build:landing
 ```
 
-The app reads market data from Supabase, so `npm run dev` needs the project URL and its
-publishable (anon) key:
+The app reads market data from Supabase. `.env.example` holds the project URL and its
+anon key, the same browser-safe values the deployed app ships; row-level security limits
+them to public reads:
 
 ```bash
-cp .env.example .env    # then fill in VITE_SUPABASE_ANON_KEY
+cp .env.example .env
 npm run dev             # http://localhost:8080
 ```
 

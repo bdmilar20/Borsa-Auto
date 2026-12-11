@@ -24,6 +24,11 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- The dashboard's "top sale, last 12 months" and brand-page top sales took 4-11 s and
+  sometimes timed out; two partial indexes on sold prices bring the query to a few
+  milliseconds.
+- The price model and research briefs refreshed before the daily ingest and so trailed the
+  newest results by a day; they now run at 07:10 and 07:25 UTC, after it.
 - Sorting the market screener from the keyboard keeps focus on the column header instead
   of dropping it to the top of the page.
 - A request for a build file that no longer exists (a tab left open across a deploy) now
