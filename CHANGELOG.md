@@ -51,6 +51,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Changed
 
+- Landing page and README screenshots recaptured from the current app (tiling dashboard,
+  research briefs, data quality, car photos); the landing's third panel now shows the
+  watchlist.
 - Repository cleanup: removed vendored agent skills, scaffold leftovers, 33 unused UI
   components and 30 unused dependencies. `npm run lint` now covers the whole repo and runs
   in CI, which also builds the landing site. Added a license, Dependabot, ADRs and this

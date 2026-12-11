@@ -50,3 +50,6 @@ supabase/.temp/
 # Agent skills installed per machine (e.g. `npx skills add`), not part of the app
 .agents/
 skills-lock.json
+
+# Screenshot captures before WebP conversion
+scripts/screenshots/out/

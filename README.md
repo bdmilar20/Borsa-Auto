@@ -7,9 +7,10 @@ Trailer auction since 2014.
 **App:** https://borsa-auto.vercel.app (sign-in required) ·
 **Methodology:** https://borsa-auto.vercel.app/methodology (public) ·
 **Data quality:** https://borsa-auto.vercel.app/data (public) ·
+**Research:** https://borsa-auto.vercel.app/research (public) ·
 **Landing:** https://www.borsaauto.com
 
-![Borsa Auto dashboard](docs/images/dashboard.png)
+![Borsa Auto dashboard: the headline index, watchlist, market movers and segment indexes](docs/images/dashboard.webp)
 
 ## What it does
 
@@ -22,7 +23,19 @@ Trailer auction since 2014.
   price, top sales and price distribution against the twelve months before.
   ([ADR 0011](docs/adr/0011-research-briefs.md))
 - **Live auctions** currently running on BaT, synced hourly.
+- **Research briefs** per make, per segment and per month: volume, sell-through, median,
+  top sales, price bands, movers and a short summary written from those figures.
+- **Data quality page** tracing every result from ingest to index, with pipeline freshness.
 - Watchlists, a garage of owned cars marked to market, and per-user preferences.
+
+### Screens
+
+Captured from the running app against production data
+([`scripts/screenshots`](scripts/screenshots/capture.spec.ts)).
+
+| Car page | Research brief | Data quality |
+| --- | --- | --- |
+| ![Car page for the Porsche 996 911 Carrera: price history with every sale, stats and a licensed photo](docs/images/car-page.webp) | ![Porsche market brief: summary, headline figures and the make index](docs/images/research-brief.webp) | ![Data quality page: results from ingest to index and pipeline freshness](docs/images/data-quality.webp) |
 
 ## Architecture
 

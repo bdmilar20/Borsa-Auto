@@ -1,11 +1,11 @@
 import { DASHBOARD_URL } from "../config";
 import { revealClass, useReveal } from "../lib/useReveal";
 
-/* Crops of the real dashboard capture (public/product-preview.png, 2160x1350).
+/* Crops of the real dashboard capture (public/product-preview.webp, 2160x1680).
    Regenerate the capture whenever the app's look changes; the crop boxes below
    are in that image's pixels. Only features that exist today are described. */
 const IMG_W = 2160;
-const IMG_H = 1350;
+const IMG_H = 1680;
 
 type CropBox = { x: number; y: number; w: number; h: number };
 
@@ -21,7 +21,7 @@ const Frame = ({ box, label }: { box: CropBox; label: string }) => (
       aria-label={label}
       style={{
         aspectRatio: `${box.w} / ${box.h}`,
-        backgroundImage: "url(/product-preview.png)",
+        backgroundImage: "url(/product-preview.webp)",
         backgroundRepeat: "no-repeat",
         backgroundSize: `${(IMG_W / box.w) * 100}% auto`,
         backgroundPosition: `${(box.x / (IMG_W - box.w)) * 100}% ${(box.y / (IMG_H - box.h)) * 100}%`,
@@ -35,22 +35,22 @@ const PANELS = [
     n: "01",
     title: "Read the market in one number",
     body: "The Borsa Collector Car Index sits at the top of the dashboard, with the window you choose driving every change on the page. Each percentage is computed from the price history drawn beside it.",
-    box: { x: 0, y: 320, w: 1720, h: 560 },
-    label: "Dashboard: the headline index chart with its latest level and one-year change.",
+    box: { x: 48, y: 192, w: 1370, h: 906 },
+    label: "Dashboard: the headline index chart with its latest level, one-year change and twelve-month sales.",
   },
   {
     n: "02",
     title: "Screen for what is moving",
     body: "Market movers, segment indexes, a heat map and a sortable screener rank every priced model by its change, so a trend is easy to tell from one loud result.",
-    box: { x: 0, y: 920, w: 1720, h: 350 },
-    label: "Dashboard: market movers cards showing price, change and 52-week range.",
+    box: { x: 48, y: 1116, w: 1370, h: 528 },
+    label: "Dashboard: market movers, the largest gainers and decliners with price and one-year change.",
   },
   {
     n: "03",
-    title: "Search any make or model",
-    body: "Find a make, model or year, check the last twelve months of sales and sell-through, then open its page for the monthly price and the individual results behind it. Star the ones you follow.",
-    box: { x: 0, y: 110, w: 1720, h: 200 },
-    label: "Dashboard: search bar and the twelve-month market snapshot.",
+    title: "Follow the models you care about",
+    body: "Star a model to keep its price and change on your dashboard; until you do, the watchlist shows the models that trade most often. Search any make, model or year, and open its page for the monthly price and the individual results behind it.",
+    box: { x: 1436, y: 192, w: 676, h: 470 },
+    label: "Dashboard: watchlist rows with each model's price, one-year change, sparkline and a star to follow it.",
   },
 ] as const;
 
