@@ -1,8 +1,10 @@
-import { test, expect, Page, Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+import { cors, expect, fixtureSession, fixtureUser, markOnboarded, test } from "./fixtures/app";
 
 // Smoke tests are hermetic: the dev server runs with dummy Supabase env vars
-// (see playwright.config.ts) and every Supabase REST call is stubbed here, so
-// no credentials or network access are needed.
+// (see playwright.config.ts) and tests/fixtures/app.ts answers every Supabase
+// call, so no credentials or network access are needed. The rows below are
+// this spec's data; the fixture serves them.
 
 // The auctions query filters sold_date to the last 90 days by default, so the
 // stub row's date must be recent.
@@ -18,7 +20,7 @@ const stubAuctionRow = {
   title: "1981 Porsche 911 SC Coupe",
   sold_price: 85000,
   sold_price_usd: 85000,
-  outcome: "sold",
+  outcome: "sold" as const,
   sold_date: recentDate,
   bid_count: 42,
   has_reserve: false,
@@ -181,14 +183,6 @@ const stubPhotoRows = [
     depicts: "1981 Porsche 911 SC",
   },
 ];
-const onePixelPng = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
-
-// Research briefs: Porsche and the market, with the last complete month as the
-// brief's month. Rows come back for every query regardless of filters, so the
-// client must pick out its own scope.
 const lastMonth = indexMonth(1);
 const statsRow = (over: object) => ({
   period: "month",
@@ -235,12 +229,6 @@ const stubResearchBands = [
   { band: 3, sold: 1000 },
 ];
 
-const corsHeaders = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "*",
-  "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
-};
-
 // The data quality views: a funnel that sums to 1,000 results, one late source
 // (live sync, three hours old on an hourly schedule) and passing self-checks.
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
@@ -284,108 +272,10 @@ const stubDataQuality: Record<string, object[]> = {
   ],
 };
 
-async function stubSupabase(page: Page) {
-  const fulfill =
-    (rows: object[]) =>
-    (route: Parameters<Parameters<Page["route"]>[1]>[0]) => {
-      const method = route.request().method();
-      if (method === "OPTIONS") {
-        return route.fulfill({ status: 200, headers: corsHeaders });
-      }
-      return route.fulfill({
-        status: 200,
-        // Count queries (`head: true`) read the total from Content-Range.
-        headers: {
-          ...corsHeaders,
-          "content-type": "application/json",
-          "content-range": `0-${rows.length - 1}/${rows.length}`,
-          "access-control-expose-headers": "content-range",
-        },
-        body: method === "HEAD" ? "" : JSON.stringify(rows),
-      });
-    };
-  await page.route("**/rest/v1/auctions**", fulfill([stubAuctionRow]));
-  await page.route("**/rest/v1/model_price_stats**", fulfill([stubModelRow]));
-  await page.route("**/rest/v1/collector_car_index**", fulfill(stubIndexRows));
-  await page.route("**/rest/v1/collector_index_segments**", fulfill(stubSegmentRows));
-  await page.route("**/rest/v1/live_auctions**", fulfill(stubLiveAuctions));
-  await page.route("**/rest/v1/price_model_terms**", fulfill(stubPriceTerms));
-  await page.route("**/rest/v1/model_price_drivers**", fulfill(stubDrivers));
-  await page.route("**/rest/v1/model_photos**", fulfill(stubPhotoRows));
-  for (const [path, rows] of Object.entries(stubDataQuality)) {
-    await page.route(`**/rest/v1/${path}**`, fulfill(rows));
-  }
-  await page.route("https://upload.wikimedia.org/**", (route) =>
-    route.fulfill({ status: 200, contentType: "image/png", body: onePixelPng }),
-  );
-  await page.route("**/rest/v1/research_stats**", fulfill(stubResearchStats));
-  await page.route("**/rest/v1/research_make_index**", fulfill(stubMakeIndex));
-  await page.route("**/rest/v1/research_top_sales**", fulfill(stubResearchTop));
-  await page.route("**/rest/v1/research_price_bands**", fulfill(stubResearchBands));
-  await page.route("**/rest/v1/research_scope_members**", fulfill([{ slug: "porsche/911-sc" }]));
-  // The per-user tables are not migrated yet: answer like PostgREST does for a
-  // missing table, so preferences, watchlists and the garage use localStorage.
-  const missingTable = (route: Route) =>
-    route.request().method() === "OPTIONS"
-      ? route.fulfill({ status: 200, headers: corsHeaders })
-      : route.fulfill({
-          status: 404,
-          headers: { ...corsHeaders, "content-type": "application/json" },
-          body: JSON.stringify({ code: "PGRST205", message: "Could not find the table in the schema cache" }),
-        });
-  for (const table of ["user_preferences", "user_watchlists", "user_garage"]) {
-    await page.route(`**/rest/v1/${table}**`, missingTable);
-  }
-}
-
-// A signed-in session, written where supabase-js looks for it:
-// `sb-<first label of the Supabase host>-auth-token`. The token is never
-// verified client-side, and expires_at is far enough out that no refresh runs.
-const stubUser = {
-  id: "00000000-0000-0000-0000-000000000001",
-  aud: "authenticated",
-  role: "authenticated",
-  email: "driver@example.com",
-  app_metadata: {},
-  user_metadata: {},
-  created_at: "2026-01-01T00:00:00Z",
-};
-// supabase-js decodes the access token's claims (for the MFA level), so it has
-// to be JWT-shaped. The signature is never checked client-side.
-const b64url = (o: object) =>
-  Buffer.from(JSON.stringify(o)).toString("base64url");
-const stubAccessToken = [
-  b64url({ alg: "HS256", typ: "JWT" }),
-  b64url({
-    sub: "00000000-0000-0000-0000-000000000001",
-    aal: "aal1",
-    amr: [{ method: "otp", timestamp: 0 }],
-    exp: 4102444800,
-  }),
-  "sig",
-].join(".");
-const stubSession = {
-  access_token: stubAccessToken,
-  refresh_token: "test-refresh-token",
-  token_type: "bearer",
-  expires_in: 3600,
-  expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
-  user: stubUser,
-};
-
 // What GET /auth/v1/settings reports once the providers are switched on.
 const authSettings = {
   external: { google: true, github: true, email: true },
 };
-
-async function signIn(page: Page) {
-  await page.addInitScript((session) => {
-    window.localStorage.setItem(
-      "sb-supabase-auth-token",
-      JSON.stringify(session),
-    );
-  }, stubSession);
-}
 
 /**
  * Open the command palette with its shortcut and return the search input.
@@ -405,54 +295,45 @@ async function openPalette(page: Page, shortcut: "Meta+k" | "Control+k") {
   return input;
 }
 
-// Preferences as the app stores them without the migration. Most tests are
-// about other pages, so their user has already been through onboarding.
-async function markOnboarded(page: Page) {
-  // Init scripts rerun on every reload, so merge rather than overwrite: tests that
-  // change a preference and reload must keep it.
-  await page.addInitScript(() => {
-    let prefs: Record<string, unknown> = {};
-    try {
-      prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
-    } catch {
-      prefs = {};
-    }
-    window.localStorage.setItem(
-      "borsa.prefs.v1",
-      JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }),
-    );
-  });
-}
-
-test.beforeEach(async ({ page }) => {
-  await stubSupabase(page);
-  // GET /auth/v1/user: no MFA factors, so no second step.
-  await page.route("**/auth/v1/user**", (route) =>
-    route.fulfill({
-      status: 200,
-      headers: corsHeaders,
-      contentType: "application/json",
-      body: JSON.stringify({ ...stubUser, factors: [] }),
-    }),
-  );
+test.use({
+  data: {
+    models: [stubModelRow],
+    sales: [stubAuctionRow],
+    tables: {
+      collector_car_index: stubIndexRows,
+      collector_index_segments: stubSegmentRows,
+      live_auctions: stubLiveAuctions,
+      price_model_terms: stubPriceTerms,
+      model_price_drivers: stubDrivers,
+      model_photos: stubPhotoRows,
+      ...stubDataQuality,
+      research_stats: stubResearchStats,
+      research_make_index: stubMakeIndex,
+      research_top_sales: stubResearchTop,
+      research_price_bands: stubResearchBands,
+      research_scope_members: [{ slug: "porsche/911-sc" }],
+    },
+  },
 });
 
 test.describe("signed out", () => {
+  test.use({ auth: "signedOut" });
+
   test("app routes redirect to sign-in, and an email code signs in", async ({
     page,
   }) => {
     const json = (body: object) => (route: Route) =>
       route.request().method() === "OPTIONS"
-        ? route.fulfill({ status: 200, headers: corsHeaders })
+        ? route.fulfill({ status: 200, headers: cors })
         : route.fulfill({
             status: 200,
-            headers: corsHeaders,
+            headers: cors,
             contentType: "application/json",
             body: JSON.stringify(body),
           });
     await page.route("**/auth/v1/settings**", json(authSettings));
     await page.route("**/auth/v1/otp**", json({}));
-    await page.route("**/auth/v1/verify**", json(stubSession));
+    await page.route("**/auth/v1/verify**", json(fixtureSession));
     await markOnboarded(page);
 
     await page.goto("/car/porsche/911-sc");
@@ -541,9 +422,7 @@ test.describe("signed out", () => {
 });
 
 test.describe("first sign-in", () => {
-  test.beforeEach(async ({ page }) => {
-    await signIn(page);
-  });
+  test.use({ auth: "signedIn" });
 
   test("a fresh user lands on the welcome questions, can skip through, and reaches the dashboard", async ({ page }) => {
     await page.goto("/dashboard");
@@ -608,10 +487,7 @@ test.describe("first sign-in", () => {
 });
 
 test.describe("signed in", () => {
-  test.beforeEach(async ({ page }) => {
-    await signIn(page);
-    await markOnboarded(page);
-  });
+  // The fixture's default: signed in and through onboarding.
 
   test("root redirects to the dashboard and it renders", async ({ page }) => {
     await page.goto("/");
@@ -823,10 +699,10 @@ test.describe("signed in", () => {
     };
     await page.route("**/rest/v1/model_price_stats**", (route) =>
       route.request().method() === "OPTIONS"
-        ? route.fulfill({ status: 200, headers: corsHeaders })
+        ? route.fulfill({ status: 200, headers: cors })
         : route.fulfill({
             status: 200,
-            headers: { ...corsHeaders, "content-type": "application/json" },
+            headers: { ...cors, "content-type": "application/json" },
             body: JSON.stringify([stubModelRow, thin]),
           }),
     );
@@ -926,8 +802,8 @@ test.describe("signed in", () => {
   }) => {
     await page.route("**/rest/v1/model_photos**", (route) =>
       route.request().method() === "OPTIONS"
-        ? route.fulfill({ status: 200, headers: corsHeaders })
-        : route.fulfill({ status: 200, headers: { ...corsHeaders, "content-type": "application/json" }, body: "[]" }),
+        ? route.fulfill({ status: 200, headers: cors })
+        : route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: "[]" }),
     );
     await page.goto("/car/porsche/911-sc");
     await expect(page.getByRole("img", { name: "No photo of the Porsche yet" })).toBeVisible();
@@ -979,10 +855,10 @@ test.describe("signed in", () => {
     };
     await page.route("**/rest/v1/model_price_stats**", (route) =>
       route.request().method() === "OPTIONS"
-        ? route.fulfill({ status: 200, headers: corsHeaders })
+        ? route.fulfill({ status: 200, headers: cors })
         : route.fulfill({
             status: 200,
-            headers: { ...corsHeaders, "content-type": "application/json" },
+            headers: { ...cors, "content-type": "application/json" },
             body: JSON.stringify([stubModelRow, variant]),
           }),
     );
@@ -1038,8 +914,8 @@ test.describe("signed in", () => {
   }) => {
     await page.route("**/rest/v1/model_photos**", (route) =>
       route.request().method() === "OPTIONS"
-        ? route.fulfill({ status: 200, headers: corsHeaders })
-        : route.fulfill({ status: 200, headers: { ...corsHeaders, "content-type": "application/json" }, body: "[]" }),
+        ? route.fulfill({ status: 200, headers: cors })
+        : route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: "[]" }),
     );
     await page.goto("/brand/porsche");
     const models = page.getByRole("table");
@@ -1141,15 +1017,15 @@ test.describe("signed in", () => {
     page,
   }) => {
     const user = {
-      ...stubUser,
+      ...fixtureUser,
       user_metadata: { full_name: "Ada Driver" },
       identities: [
         {
           identity_id: "i1",
           id: "g1",
-          user_id: stubUser.id,
+          user_id: fixtureUser.id,
           provider: "google",
-          identity_data: { email: "driver@example.com" },
+          identity_data: { email: fixtureUser.email },
         },
       ],
       factors: [],
@@ -1157,7 +1033,7 @@ test.describe("signed in", () => {
     await page.route("**/auth/v1/user**", (route) =>
       route.fulfill({
         status: 200,
-        headers: corsHeaders,
+        headers: cors,
         contentType: "application/json",
         body: JSON.stringify(user),
       }),
@@ -1165,7 +1041,7 @@ test.describe("signed in", () => {
     await page.route("**/auth/v1/settings**", (route) =>
       route.fulfill({
         status: 200,
-        headers: corsHeaders,
+        headers: cors,
         contentType: "application/json",
         body: JSON.stringify(authSettings),
       }),

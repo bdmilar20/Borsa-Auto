@@ -51,6 +51,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Changed
 
+- Ariel, American Bantam and Airstream now count toward their country indexes (British,
+  American), matching the country their car pages already showed. Ariel adds 121 sales
+  to the British index base; American Bantam 5; Airstream none yet.
 - Landing page brought up to date with the app: the hero shows the real "sales through"
   date and daily cadence instead of "live", five product panels cropped from real captures
   (index, movers, car page, research brief, data quality), coverage counts from the data

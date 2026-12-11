@@ -5,12 +5,11 @@ import { test as base, expect, type Page, type Route } from "@playwright/test";
  *
  * Every Supabase REST and auth call is answered here, so specs need no network
  * and no credentials (playwright.config.ts points the client at a dummy host).
- * Specs choose their own data with `test.use({ data: { models, sales } })`, so
- * the numbers they assert are the numbers they wrote, never mock data. (One
- * object rather than two array options: `test.use` reads a bare array as a
- * `[value, fixtureOptions]` tuple.)
- *
- * `tests/smoke.spec.ts` predates this file and keeps its own inline stubs.
+ * Specs choose their own data with `test.use({ data: { models, sales, tables } })`,
+ * so the numbers they assert are the numbers they wrote, never mock data. (One
+ * object rather than several array options: `test.use` reads a bare array as a
+ * `[value, fixtureOptions]` tuple.) `test.use({ auth })` picks who is at the
+ * keyboard: signed out, signed in before onboarding, or onboarded (the default).
  */
 
 export interface ModelStatsRow {
@@ -37,7 +36,7 @@ export interface SaleRow {
   sold_price_usd: number;
   sold_date: string;
   outcome: "sold" | "bid_to";
-  mileage: number | null;
+  mileage?: number | null;
   url: string | null;
 }
 
@@ -52,7 +51,7 @@ export const monthStart = (back: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-const cors = {
+export const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
   "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
@@ -79,7 +78,7 @@ const missingTable = (route: Route) =>
         body: JSON.stringify({ code: "PGRST205", message: "Could not find the table in the schema cache" }),
       });
 
-const user = {
+export const fixtureUser = {
   id: "00000000-0000-0000-0000-000000000002",
   aud: "authenticated",
   role: "authenticated",
@@ -94,11 +93,27 @@ const user = {
 const b64url = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const accessToken = [
   b64url({ alg: "HS256", typ: "JWT" }),
-  b64url({ sub: user.id, aal: "aal1", amr: [{ method: "otp", timestamp: 0 }], exp: 4102444800 }),
+  b64url({ sub: fixtureUser.id, aal: "aal1", amr: [{ method: "otp", timestamp: 0 }], exp: 4102444800 }),
   "sig",
 ].join(".");
 
-async function stubBackend(page: Page, models: ModelStatsRow[], sales: SaleRow[]) {
+/** A signed-in session, as supabase-js stores it; `expires_at` is far enough out that no refresh runs. */
+export const fixtureSession = {
+  access_token: accessToken,
+  refresh_token: "fixture-refresh-token",
+  token_type: "bearer",
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
+  user: fixtureUser,
+};
+
+/** A 1x1 PNG, served for licensed model photos so no test reaches Wikimedia. */
+const onePixelPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+async function stubBackend(page: Page, { models, sales, tables = {} }: BackendData) {
   await page.route("**/rest/v1/model_price_stats**", rows(models));
   await page.route("**/rest/v1/auctions**", rows(sales));
   for (const table of [
@@ -111,31 +126,46 @@ async function stubBackend(page: Page, models: ModelStatsRow[], sales: SaleRow[]
   ]) {
     await page.route(`**/rest/v1/${table}**`, rows([]));
   }
+  // Registered after the defaults, so a spec's own rows win.
+  for (const [path, data] of Object.entries(tables)) {
+    await page.route(`**/rest/v1/${path}**`, rows(data));
+  }
+  await page.route("https://upload.wikimedia.org/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: onePixelPng }),
+  );
   for (const table of ["user_preferences", "user_watchlists", "user_garage"]) {
     await page.route(`**/rest/v1/${table}**`, missingTable);
   }
   // No MFA factors, so no second sign-in step.
   await page.route("**/auth/v1/user**", (route) =>
-    route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ ...user, factors: [] }) }),
+    route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ ...fixtureUser, factors: [] }) }),
   );
 }
 
-async function signInOnboarded(page: Page) {
-  const session = {
-    access_token: accessToken,
-    refresh_token: "fixture-refresh-token",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 24 * 3600,
-    user,
-  };
-  // Init scripts rerun on every navigation and reload; write only what is missing
-  // so state a test creates (a tracked model) survives a reload.
-  await page.addInitScript((s) => {
-    window.localStorage.setItem("sb-supabase-auth-token", JSON.stringify(s));
-    const prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
-    window.localStorage.setItem("borsa.prefs.v1", JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }));
-  }, session);
+async function signIn(page: Page) {
+  await page.addInitScript((session) => {
+    window.localStorage.setItem("sb-supabase-auth-token", JSON.stringify(session));
+  }, fixtureSession);
+}
+
+/**
+ * Marks the user as through onboarding. Init scripts rerun on every navigation
+ * and reload, so this merges rather than overwrites: a preference a test sets
+ * (or a tracked model) survives a reload.
+ */
+export async function markOnboarded(page: Page) {
+  await page.addInitScript(() => {
+    let prefs: Record<string, unknown> = {};
+    try {
+      prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
+    } catch {
+      prefs = {};
+    }
+    window.localStorage.setItem(
+      "borsa.prefs.v1",
+      JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }),
+    );
+  });
 }
 
 export interface BackendData {
@@ -143,14 +173,21 @@ export interface BackendData {
   models: ModelStatsRow[];
   /** Rows of `auctions`, answered to every sales query. */
   sales: SaleRow[];
+  /** Rows for any other REST path (`collector_car_index`, `rpc/data_freshness`, ...). Unlisted public tables answer empty. */
+  tables?: Record<string, object[]>;
 }
 
-export const test = base.extend<{ data: BackendData }>({
+/** Who is at the keyboard. */
+export type AuthState = "signedOut" | "signedIn" | "onboarded";
+
+export const test = base.extend<{ data: BackendData; auth: AuthState }>({
   data: [{ models: [], sales: [] }, { option: true }],
+  auth: ["onboarded", { option: true }],
   // Playwright calls this argument `use`; renamed so the React hooks lint rule leaves it alone.
-  page: async ({ page, data }, provide) => {
-    await stubBackend(page, data.models, data.sales);
-    await signInOnboarded(page);
+  page: async ({ page, data, auth }, provide) => {
+    await stubBackend(page, data);
+    if (auth !== "signedOut") await signIn(page);
+    if (auth === "onboarded") await markOnboarded(page);
     await provide(page);
   },
 });
