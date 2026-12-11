@@ -104,6 +104,10 @@ describe("toAuctionRow", () => {
   it("drops withdrawn listings", () => {
     expect(toAuctionRow({ ...listing, sold_text: "Withdrawn on 12/8/2026" }, model)).toBeNull();
   });
+
+  it("drops a listing whose url is not https, which the table would refuse", () => {
+    expect(toAuctionRow({ ...listing, url: "javascript:alert(1)" }, model)).toBeNull();
+  });
 });
 
 describe("parseListingModel", () => {
