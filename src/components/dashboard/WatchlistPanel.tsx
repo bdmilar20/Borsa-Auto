@@ -4,13 +4,13 @@ import Panel from "@/components/dashboard/Panel";
 import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import CarIdentity from "@/components/dashboard/CarIdentity";
 import PersonalisedNote from "@/components/dashboard/PersonalisedNote";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import PanelMessage from "@/components/shared/PanelMessage";
 import Sparkline from "@/components/shared/Sparkline";
 import WatchStar from "@/components/shared/WatchStar";
 import { useMarketModels } from "@/lib/auctionsQueries";
-import { MIN_ENDPOINT_SALES, isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
-import { RangeKey, changeOver, formatUsd, monthsIn, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
+import { RangeKey, formatUsd, monthsIn, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { filterToInterests, rankByRelevance } from "@/lib/relevance";
 import { useWatchlist } from "@/lib/watchlist";
@@ -37,7 +37,7 @@ const Row = ({
   extra?: boolean;
 }) => {
   // Null where too few sales sit at either end of the window: the same dash the screener shows.
-  const change = isChangeMeasurable(car, months) ? changeOver(car.priceHistory, months) : null;
+  const change = quotedChange(car, months);
   return (
     <li
       className={cn(
@@ -61,16 +61,7 @@ const Row = ({
           </span>
           <span className="w-[76px] text-right font-mono tabular-nums">
             <span className="block text-[13px] font-medium leading-tight text-foreground">{formatUsd(car.avgPrice)}</span>
-            {change === null ? (
-              <span
-                className="block text-[11px] leading-tight text-muted-foreground"
-                title={`Fewer than ${MIN_ENDPOINT_SALES} sales at one end of this window`}
-              >
-                —
-              </span>
-            ) : (
-              <DeltaBadge value={change} showArrow={false} className="block text-[11px] leading-tight" />
-            )}
+            <QuotedDelta value={change} showArrow={false} className="block text-[11px] leading-tight" />
           </span>
         </span>
       </Link>

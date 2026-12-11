@@ -41,6 +41,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   such as "Lot #250,000" no longer reads like a price when cut short.
 - On /research the index column says it is loading until the indexes arrive, instead of
   briefly telling screen readers every basket is too thin to quote.
+- The compare tray, brand pages, similar cars and the one-year figure on car pages, the
+  garage watchlists and the onboarding picks apply the same 5-sale rule: a change from too
+  few sales shows a dash. The screener and compare tray label the rolling median "Median"
+  rather than "Avg Price".
 - On a tablet (768-1023px) the header's account button sat off screen; the search field
   now widens from 1024px. Research's earlier-month links are 24px tap targets on a phone.
 - A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;

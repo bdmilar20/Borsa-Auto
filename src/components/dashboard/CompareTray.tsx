@@ -2,15 +2,14 @@ import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SectionLabel from "@/components/shared/SectionLabel";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import StockChart from "@/components/charts/StockChart";
 import { modelPoints } from "@/components/charts/adapters";
 import type { ChartSeries } from "@/components/charts/types";
-import type { MarketModel } from "@/lib/marketModel";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import { seriesSwatch } from "@/lib/seriesPalette";
 import {
   RangeKey,
-  changeOver,
   formatUsd,
   monthsIn,
   rangeLabel,
@@ -129,7 +128,7 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                   <th className="py-2 text-left font-medium">Model</th>
-                  <th className="py-2 text-right font-medium">Avg price</th>
+                  <th className="py-2 text-right font-medium">Median</th>
                   <th className="py-2 text-right font-medium">Change</th>
                   <th className="py-2 text-right font-medium">Volume</th>
                 </tr>
@@ -156,7 +155,7 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
                       {formatUsd(car.avgPrice)}
                     </td>
                     <td className="py-2.5 text-right">
-                      <DeltaBadge value={changeOver(car.priceHistory, months)} className="text-[13px]" />
+                      <QuotedDelta value={quotedChange(car, months)} className="text-[13px]" />
                     </td>
                     <td className="py-2.5 text-right tabular-nums text-muted-foreground">
                       {car.auctionVolume}

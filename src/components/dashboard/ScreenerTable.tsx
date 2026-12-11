@@ -7,10 +7,10 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { rankByRelevance } from "@/lib/relevance";
-import { isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { cn } from "@/lib/utils";
-import { RangeKey, changeOver, monthsIn, sharedDomain, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { RangeKey, monthsIn, sharedDomain, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import ScreenerFilters from "./screener/ScreenerFilters";
 import { PlainHeader, SortHeader } from "./screener/ScreenerHeaders";
 import ScreenerRow from "./screener/ScreenerRow";
@@ -59,7 +59,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
     () =>
       models.map((car) => ({
         car,
-        change: isChangeMeasurable(car, months) ? changeOver(car.priceHistory, months) : null,
+        change: quotedChange(car, months),
       })),
     [models, months],
   );
@@ -155,7 +155,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
               <th scope="col" className="w-7 px-0" aria-label="Track" />
               <SortHeader {...sortProps} label="Make + Model" k="name" align="left" className="pl-2" />
               <PlainHeader align="left" className="hidden xl:table-cell">Segment</PlainHeader>
-              <SortHeader {...sortProps} label="Avg Price" k="avgPrice" className="px-2 sm:px-4" />
+              <SortHeader {...sortProps} label="Median" k="avgPrice" className="px-2 sm:px-4" />
               <SortHeader {...sortProps} label={`Chg ${range}`} k="change" className="px-2 sm:px-4" />
               <PlainHeader className="hidden lg:table-cell">Chg 3Y</PlainHeader>
               <SortHeader {...sortProps} label="Sales 12M" k="volume" className="hidden md:table-cell" />

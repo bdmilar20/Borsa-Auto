@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import ModelThumb from "@/components/shared/ModelThumb";
 import SectionLabel from "@/components/shared/SectionLabel";
 import Sparkline from "@/components/shared/Sparkline";
-import { changeOver, formatUsd, toPercentChange, windowOf } from "@/lib/marketMetrics";
-import type { MarketModel } from "@/lib/marketModel";
+import { formatUsd, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 
 /**
  * The same marque's three models closest in price that still trade, each with
@@ -28,7 +28,9 @@ const SimilarCars = ({ car, models, months }: { car: MarketModel; models: Market
     <div className="mt-8">
       <SectionLabel className="mb-3">MORE FROM {make.toUpperCase()} AT A SIMILAR PRICE</SectionLabel>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {cars.map(sc => (
+        {cars.map(sc => {
+          const change = quotedChange(sc, months);
+          return (
           <div
             key={sc.id}
             role="link"
@@ -54,17 +56,18 @@ const SimilarCars = ({ car, models, months }: { car: MarketModel; models: Market
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-lg font-semibold tabular-nums text-foreground">{formatUsd(sc.avgPrice)}</p>
-                <DeltaBadge value={changeOver(sc.priceHistory, months)} className="text-xs" />
+                <QuotedDelta value={change} className="text-xs" />
               </div>
               <Sparkline
                 data={toPercentChange(windowOf(sc.priceHistory, months))}
-                positive={changeOver(sc.priceHistory, months) >= 0}
+                positive={change === null ? null : change >= 0}
                 width={40}
                 height={20}
               />
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

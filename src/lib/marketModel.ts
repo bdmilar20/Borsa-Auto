@@ -1,3 +1,4 @@
+import { changeOver } from "@/lib/marketMetrics";
 
 /**
  * The live market model: one BaT model with its monthly price history, as every
@@ -103,6 +104,10 @@ export const MIN_ENDPOINT_SALES = 5;
  * (`isMoverEligible`), without its volume floor, for tables that list every
  * model and must show a dash rather than "+836%" from one or two cars.
  */
+/** The change over `months`, or null where `isChangeMeasurable` refuses to quote one. */
+export const quotedChange = (m: Pick<MarketModel, "priceHistory" | "observed" | "sampleSizes">, months: number): number | null =>
+  isChangeMeasurable(m, months) ? changeOver(m.priceHistory, months) : null;
+
 export const isChangeMeasurable = (m: Pick<MarketModel, "priceHistory" | "observed" | "sampleSizes">, months: number): boolean => {
   const last = m.priceHistory.length - 1;
   const start = Math.max(0, last - months);

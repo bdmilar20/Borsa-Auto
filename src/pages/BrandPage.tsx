@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { ChevronRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import SectionLabel from "@/components/shared/SectionLabel";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import Sparkline from "@/components/shared/Sparkline";
 import MakeMark from "@/components/shared/MakeMark";
 import ModelThumb from "@/components/shared/ModelThumb";
@@ -15,12 +15,12 @@ import WatchStar from "@/components/shared/WatchStar";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels, useTopSales } from "@/lib/auctionsQueries";
 import { countryOf, eraOf, isCollectorCar, segmentOf } from "@/lib/carContext";
-import { quantile, type MarketModel } from "@/lib/marketModel";
+import { quantile, quotedChange, type MarketModel } from "@/lib/marketModel";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { useIsWide } from "@/hooks/use-wide";
 import { rankByRelevance } from "@/lib/relevance";
 import { seriesSwatch } from "@/lib/seriesPalette";
-import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
+import { RangeKey, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 import { formatMonthOf } from "@/lib/timeAxis";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -120,7 +120,7 @@ const BrandPage = () => {
   // by change over five years is not silently ranked on six months.
   const changes = useMemo(
     () =>
-      new Map(brandCars.map((c) => [c.id, changeOver(c.priceHistory, months)])),
+      new Map(brandCars.map((c) => [c.id, quotedChange(c, months)])),
     [brandCars, months],
   );
 
@@ -132,7 +132,8 @@ const BrandPage = () => {
     > = {
       model: (c) => c.model,
       price: (c) => c.avgPrice,
-      change: (c) => changes.get(c.id) ?? 0,
+      // Unquoted changes sort last whichever way the column is sorted.
+      change: (c) => changes.get(c.id) ?? (sortDesc ? -Infinity : Infinity),
       volume: (c) => c.auctionVolume,
     };
     const dir = sortDesc ? -1 : 1;
@@ -425,7 +426,7 @@ const BrandPage = () => {
             </thead>
             <tbody>
               {(showAll ? rows : rows.slice(0, MODEL_PAGE)).map((c) => {
-                const change = changes.get(c.id) ?? 0;
+                const change = changes.get(c.id) ?? null;
                 const era = eraOf(c).label;
                 const segment = segmentOf(c);
                 return (
@@ -460,13 +461,13 @@ const BrandPage = () => {
                       {formatUsd(c.avgPrice)}
                     </td>
                     <td className="px-3 py-2 text-right font-mono">
-                      <DeltaBadge value={change} className="text-[13px]" />
+                      <QuotedDelta value={change} className="text-[13px]" />
                     </td>
                     <td className="hidden px-3 py-1 sm:table-cell">
                       <div className="ml-auto w-[72px]">
                         <Sparkline
                           data={toPercentChange(windowOf(c.priceHistory, months))}
-                          positive={change >= 0}
+                          positive={change === null ? null : change >= 0}
                           width={72}
                           height={22}
                         />
