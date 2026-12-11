@@ -378,8 +378,9 @@ instead of an `@import` in the CSS.
 
 **Open opportunities** (by Lighthouse's estimate): unused JS on the landing page
 (vendor-charts 59 KiB, supabase 48 KiB loaded for the hero chart and sign-in check); the
-search palette downloads every model's history on idle (~357 KB); the hero paragraph is
-the landing LCP element and waits on font swap. Lighthouse CLI (`npx lighthouse`) was not
+hero paragraph is the landing LCP element and waits on font swap. The search palette's
+model list (~357 KB) is fetched on search intent (hover, focus or open), no longer on
+every page (#47). Lighthouse CLI (`npx lighthouse`) was not
 used: it is not a dependency and fetching it ad hoc was declined.
 
 ## Vercel

@@ -11,6 +11,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,8 @@ const navItems = [
 // model list query, none of which a page needs to paint. The chunk is fetched
 // when the browser is idle and the palette mounts closed as soon as it lands,
 // as it did when it was bundled: Radix's focus return depends on the dialog
-// mounting closed and opening later, not mounting open.
+// mounting closed and opening later, not mounting open. The model list itself
+// (~360 KB) waits for intent: hover or focus on the search field, or opening it.
 type PaletteComponent = (typeof import("@/components/command/CommandPalette"))["default"];
 let palette: Promise<PaletteComponent> | null = null;
 const loadPalette = () =>
@@ -50,6 +52,14 @@ const TopNav = () => {
     searchOpenRef.current = searchOpen;
   }, [searchOpen]);
   const [Palette, setPalette] = useState<PaletteComponent | null>(null);
+  const queryClient = useQueryClient();
+  // Imported on demand so the query code stays out of the entry chunk.
+  const prefetchModels = useCallback(() => {
+    import("@/lib/auctionsQueries").then(
+      (queries) => queries.prefetchMarketModels(queryClient),
+      () => {},
+    );
+  }, [queryClient]);
   useEffect(() => {
     let live = true;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
@@ -72,6 +82,7 @@ const TopNav = () => {
   paletteRef.current = Palette;
   const openSearch = useCallback((from: HTMLElement | null) => {
     returnFocus.current = from;
+    prefetchModels();
     if (paletteRef.current) return setSearchOpen(true);
     if (loading.current) return;
     loading.current = true;
@@ -85,7 +96,7 @@ const TopNav = () => {
       .finally(() => {
         loading.current = false;
       });
-  }, []);
+  }, [prefetchModels]);
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -151,6 +162,8 @@ const TopNav = () => {
           <button
             type="button"
             onClick={(e) => openSearch(e.currentTarget)}
+            onPointerEnter={prefetchModels}
+            onFocus={prefetchModels}
             // Named by its text, not an aria-label: the label must contain what
             // sighted users read (WCAG 2.5.3). Below md only the icon shows, so
             // the sr-only span names it there.

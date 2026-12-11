@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { queryKeys } from "@/lib/queryKeys";
@@ -292,8 +292,13 @@ export async function fetchAuctionResults(make: string, days: string): Promise<A
 /** The view refreshes hourly, so there is nothing to gain from refetching sooner. */
 const STALE_MS = 10 * 60_000;
 
-export const useMarketModels = () =>
-  useQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS });
+/** Every priced model with its monthly series (~360 KB). `enabled: false` reads the cache only. */
+export const useMarketModels = ({ enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS, enabled });
+
+/** Start the market model fetch ahead of need (search intent); a no-op while the cache is fresh. */
+export const prefetchMarketModels = (queryClient: QueryClient) =>
+  queryClient.prefetchQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS });
 
 export const useModelSales = (slug: string | undefined) =>
   useQuery({
