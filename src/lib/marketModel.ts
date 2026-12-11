@@ -96,8 +96,21 @@ export const MIN_SALES_FOR_RANKING = 12;
  */
 export const MIN_ENDPOINT_SALES = 5;
 
-const monthLabel = (date: Date) =>
-  date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+// One formatter and a label per calendar month. `toLocaleDateString` with
+// options builds a new Intl.DateTimeFormat on every call; over every model's
+// monthly series that was ~20 s of main-thread work on a throttled phone
+// (Lighthouse, 2026-12-10). There are only ~80 distinct months.
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const labelCache = new Map<number, string>();
+const monthLabel = (year: number, monthIndex: number): string => {
+  const key = year * 12 + monthIndex;
+  let label = labelCache.get(key);
+  if (label === undefined) {
+    label = MONTH_FORMAT.format(new Date(Date.UTC(year, monthIndex, 1)));
+    labelCache.set(key, label);
+  }
+  return label;
+};
 
 /**
  * Turn the view's nullable monthly medians into a chartable series.
@@ -126,7 +139,7 @@ export function fillHistory(
     if (real) last = v;
     observed.push(real);
     priceHistory.push(last);
-    monthLabels.push(monthLabel(new Date(Date.UTC(y, m - 1 + i, 1))));
+    monthLabels.push(monthLabel(y, m - 1 + i));
   }
   const sampleSizes = Array.isArray(counts) && counts.length === medians.length
     ? counts.slice(start).map((n, i) => (observed[i] ? Number(n) || 0 : 0))
