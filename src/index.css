@@ -1,7 +1,7 @@
 /* Direction A "Terminal" (docs/brand/README.md). Geist carries headlines, UI
    and body copy; Geist Mono carries every figure, label, code and the wordmark.
    One family, so the app and the marketing site never disagree. */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
+/* The Geist stylesheet is linked from index.html and landing/index.html. */
 
 @tailwind base;
 @tailwind components;
