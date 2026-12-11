@@ -72,7 +72,8 @@ flowchart LR
   ([ADR 0004](docs/adr/0004-price-stock-vehicle-lots-only.md),
   [0005](docs/adr/0005-split-bat-model-pages-into-variants.md))
 - **Aggregation** (SQL): materialized views compute every model's monthly price and the
-  index family, refreshed hourly by pg_cron, so the browser reads small precomputed rows.
+  index family (hourly by pg_cron; the price model, research briefs and `/data` daily), so
+  the browser reads small precomputed rows.
 - **App** (`src/`): React 18, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts. Reads
   with the publishable key through row-level security; the ingest's secret key never
   reaches the client.
