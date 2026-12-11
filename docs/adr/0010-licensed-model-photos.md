@@ -36,9 +36,16 @@ The project must stay free, so licensing photos from a stock or editorial servic
 
 ## Consequences
 
-- Coverage is limited to models someone has reviewed, about the top 150 by sales today. New
-  rows are added by migration after review.
+- Coverage is limited to models someone has reviewed: 291 models as of 2026-12-10, chosen by
+  sales volume and price. Broad buckets that span several generations (an "X5 2000-2024", an
+  "AMG" catch-all, hot rods) get no photo, because any one car would misrepresent most of the
+  sales. New rows are added by migration after review.
 - No per-sale thumbnails. Sale rows link to the BaT listing, where the photos are.
+- Model lists (brand page, search, similar models) show the same photo as a small 500px
+  thumbnail, or the make's monogram when there is none. The credit there is the tooltip, and
+  the row it sits in leads to the car page, which shows the full linked credit line: attribution
+  "in any reasonable manner based on the medium", as the CC licences allow. Dense data grids
+  (the dashboard screener, heat map) stay text only.
 - The CSP must allow `img-src https://upload.wikimedia.org`.
 - A photo can show a sibling of the model (a 996 Carrera 4S on the 996 Carrera page). Its
   caption says exactly what it shows.
