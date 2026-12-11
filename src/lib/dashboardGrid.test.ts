@@ -103,7 +103,7 @@ describe("sanitizeGrid", () => {
     const stored = removePanel(DEFAULT_GRIDS.lg, "heatmap");
     const out = sanitizeGrid(stored, ALL, DEFAULT_GRIDS.lg);
     expect(isTiling(out)).toBe(true);
-    expect(readingOrder(out).at(-1)).toBe("heatmap");
+    expect(readingOrder(out).slice(-1)[0]).toBe("heatmap");
     expect(get(out, "heatmap")).toMatchObject({ x: 0, w: GRID_COLS });
   });
 });
