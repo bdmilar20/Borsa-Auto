@@ -303,6 +303,7 @@ const SOURCES: Record<string, { label: string; what: string }> = {
   index: { label: "Index", what: "Headline and segment indexes" },
   price_model: { label: "Price model", what: "Attribute weights on car pages" },
   data_quality: { label: "This page", what: "Classification counts shown below" },
+  watchdog: { label: "Watchdog", what: "Checks the two ingest jobs for missed runs" },
 };
 
 const UNIT_MS: Record<string, number> = {
@@ -365,6 +366,61 @@ export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
     delayed: latest.status !== "On time" || (ingest !== undefined && ingest.status !== "On time"),
     ingestAt: ingest?.lastAt ?? null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Watchdog alerts
+// ---------------------------------------------------------------------------
+
+/** A row of public.ingest_alerts, written by the pg_cron watchdog (ADR 0012). */
+export interface IngestAlertRow {
+  id: number;
+  job: string;
+  opened_at: string;
+  resolved_at: string | null;
+  last_output_at: string | null;
+  dispatches: number;
+  last_dispatch_status: number | null;
+}
+
+export interface IngestAlert {
+  id: number;
+  label: string;
+  openedAt: Date;
+  resolvedAt: Date | null;
+  lastOutputAt: Date | null;
+  /** How many times the watchdog started the job through GitHub's API. */
+  dispatches: number;
+  /** GitHub's answer to the last start: 204 accepted, anything else refused. */
+  lastDispatchStatus: number | null;
+}
+
+const ALERT_SOURCE: Record<string, string> = { daily: "results_ingest", live: "live_sync" };
+
+/** Open alerts first, then the most recent. */
+export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
+  return rows
+    .map((r) => ({
+      id: r.id,
+      label: SOURCES[ALERT_SOURCE[r.job]]?.label ?? r.job,
+      openedAt: new Date(r.opened_at),
+      resolvedAt: r.resolved_at ? new Date(r.resolved_at) : null,
+      lastOutputAt: r.last_output_at ? new Date(r.last_output_at) : null,
+      dispatches: Number(r.dispatches) || 0,
+      lastDispatchStatus: r.last_dispatch_status,
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.resolvedAt !== null) - Number(b.resolvedAt !== null) || b.openedAt.getTime() - a.openedAt.getTime(),
+    );
+}
+
+/** "Not restarted", "Restarted 2 times", or the refusal when GitHub turned the last start down. */
+export function describeRestarts(a: Pick<IngestAlert, "dispatches" | "lastDispatchStatus">): string {
+  if (a.dispatches === 0) return "Not restarted";
+  const times = a.dispatches === 1 ? "once" : `${a.dispatches} times`;
+  if (a.lastDispatchStatus === null || a.lastDispatchStatus === 204) return `Restarted ${times}`;
+  return `Restart refused (HTTP ${a.lastDispatchStatus})`;
 }
 
 // ---------------------------------------------------------------------------

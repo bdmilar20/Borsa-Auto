@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   STAGES,
+  describeRestarts,
   formatAge,
   formatEvery,
   formatShare,
@@ -9,6 +10,7 @@ import {
   toDataAsOf,
   toFreshness,
   toFunnel,
+  toIngestAlerts,
   toMakeCoverage,
   toMetrics,
   toYearCoverage,
@@ -185,5 +187,37 @@ describe("toDataAsOf", () => {
   it("shows nothing until the newest sale is known", () => {
     expect(toDataAsOf(rows(null, "2026-12-10T06:44:00Z"))).toBeNull();
     expect(toDataAsOf([])).toBeNull();
+  });
+});
+
+describe("toIngestAlerts", () => {
+  const row = (id: number, job: string, opened: string, resolved: string | null) => ({
+    id,
+    job,
+    opened_at: opened,
+    resolved_at: resolved,
+    last_output_at: null,
+    dispatches: 0,
+    last_dispatch_status: null,
+  });
+
+  it("lists open alerts first, then the most recent, under the freshness labels", () => {
+    const alerts = toIngestAlerts([
+      row(3, "daily", "2026-12-10T12:00:00Z", "2026-12-10T13:00:00Z"),
+      row(1, "live", "2026-12-09T08:00:00Z", null),
+      row(2, "live", "2026-12-08T08:00:00Z", "2026-12-08T09:00:00Z"),
+    ]);
+    expect(alerts.map((a) => a.id)).toEqual([1, 3, 2]);
+    expect(alerts.map((a) => a.label)).toEqual(["Live auctions", "Results ingest", "Live auctions"]);
+    expect(alerts[0].resolvedAt).toBeNull();
+  });
+});
+
+describe("describeRestarts", () => {
+  it("says whether the watchdog restarted the job and whether GitHub accepted", () => {
+    expect(describeRestarts({ dispatches: 0, lastDispatchStatus: null })).toBe("Not restarted");
+    expect(describeRestarts({ dispatches: 1, lastDispatchStatus: null })).toBe("Restarted once");
+    expect(describeRestarts({ dispatches: 3, lastDispatchStatus: 204 })).toBe("Restarted 3 times");
+    expect(describeRestarts({ dispatches: 2, lastDispatchStatus: 422 })).toBe("Restart refused (HTTP 422)");
   });
 });

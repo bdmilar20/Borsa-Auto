@@ -18,6 +18,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   narrative written from those figures; the index is quoted only where enough models
   trade each month. Briefs are public, printable and have their own URLs
   ([ADR 0011](docs/adr/0011-research-briefs.md)).
+- Ingest watchdog: a database job checks every 30 minutes for a missed results ingest or
+  live sync, which GitHub's scheduler can skip, and lists overdue jobs on `/data`. With a
+  GitHub token in Vault it also restarts them
+  ([ADR 0012](docs/adr/0012-ingest-watchdog-in-pg-cron.md)).
 - Car page depth: a sortable comparable-sales table (date, year, mileage, result, price,
   link to the listing) covering five years of priced results; a Price drivers tab with
   price against mileage on a log scale and a model-year breakdown; and a model-family
