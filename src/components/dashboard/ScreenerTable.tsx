@@ -7,7 +7,7 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { rankByRelevance } from "@/lib/relevance";
-import type { MarketModel } from "@/lib/marketModel";
+import { isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
 import { usePersistentState } from "@/lib/usePersistentState";
 import { cn } from "@/lib/utils";
 import { RangeKey, changeOver, monthsIn, sharedDomain, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
@@ -53,9 +53,14 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
 
   const update = (patch: Partial<ScreenerPrefs>) => setPrefs((prev) => ({ ...prev, ...patch }));
 
-  // Change over the selected window, computed once per car per range.
+  // Change over the selected window, computed once per car per range; null
+  // where too few sales sit at either end to quote one.
   const rows = useMemo(
-    () => models.map((car) => ({ car, change: changeOver(car.priceHistory, months) })),
+    () =>
+      models.map((car) => ({
+        car,
+        change: isChangeMeasurable(car, months) ? changeOver(car.priceHistory, months) : null,
+      })),
     [models, months],
   );
 

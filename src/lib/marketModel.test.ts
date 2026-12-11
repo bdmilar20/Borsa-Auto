@@ -3,6 +3,7 @@ import {
   familyName,
   familyOf,
   fillHistory,
+  isChangeMeasurable,
   MIN_ENDPOINT_SALES,
   MIN_SALES_FOR_RANKING,
   quantile,
@@ -299,5 +300,27 @@ describe("toDormantModel", () => {
     expect(
       toDormantModel({ slug: "x/y", make: null, model: "Y", year_min: null, year_max: null, sales_total: 0, last_sale_date: null }),
     ).toBeNull();
+  });
+});
+
+describe("isChangeMeasurable", () => {
+  const h = [100, 110, 120, 130];
+  it("needs MIN_ENDPOINT_SALES at both ends of the window", () => {
+    const full = Array(4).fill(MIN_ENDPOINT_SALES);
+    expect(isChangeMeasurable({ priceHistory: h, sampleSizes: full }, 3)).toBe(true);
+    expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [MIN_ENDPOINT_SALES - 1, 9, 9, 9] }, 3)).toBe(false);
+    expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [9, 9, 9, 0] }, 3)).toBe(false);
+    // Only the endpoints matter: a thin month inside the window does not.
+    expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [9, 1, 1, 9] }, 3)).toBe(true);
+  });
+
+  it("refuses a price carried forward at either end", () => {
+    expect(isChangeMeasurable({ priceHistory: h, observed: [false, true, true, true] }, 3)).toBe(false);
+    expect(isChangeMeasurable({ priceHistory: h, observed: [true, true, true, false] }, 3)).toBe(false);
+  });
+
+  it("needs two points, and trusts hand-built models without counts", () => {
+    expect(isChangeMeasurable({ priceHistory: [100] }, 12)).toBe(false);
+    expect(isChangeMeasurable({ priceHistory: h }, 12)).toBe(true);
   });
 });

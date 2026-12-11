@@ -12,10 +12,14 @@ export interface ScreenerPrefs {
   direction: Direction;
 }
 
-/** A model with its change over the selected window, computed once per range. */
+/**
+ * A model with its change over the selected window, computed once per range;
+ * null when the window's endpoints rest on too few sales to quote one
+ * (`isChangeMeasurable`).
+ */
 export interface ScreenerRow {
   car: MarketModel;
-  change: number;
+  change: number | null;
 }
 
 export const DEFAULT_PREFS: ScreenerPrefs = {
@@ -61,11 +65,14 @@ export const filterRows = (
     if (q && !`${car.make} ${car.model}`.toLowerCase().includes(q)) return false;
     if (prefs.makes.length > 0 && !prefs.makes.includes(car.make)) return false;
     if (!band.test(car.avgPrice)) return false;
-    if (prefs.direction === "up" && change < 0) return false;
-    if (prefs.direction === "down" && change >= 0) return false;
+    // A change too thin to quote is neither a gain nor a decline.
+    if (prefs.direction === "up" && (change === null || change < 0)) return false;
+    if (prefs.direction === "down" && (change === null || change >= 0)) return false;
     return true;
   });
 };
+
+const rankOf = (rank: Map<string, number>, id: string): number => rank.get(id) ?? rank.size;
 
 /** A sorted copy; `relevanceRank` maps model id to its position in relevance order. */
 export const sortRows = (
@@ -79,7 +86,9 @@ export const sortRows = (
     switch (sortKey) {
       case "relevance":
         // Rank 0 is best, so "descending" (the default) means ascending rank.
-        return -dir * ((relevanceRank.get(a.car.id) ?? 0) - (relevanceRank.get(b.car.id) ?? 0));
+        // Models the ranking leaves out (motorcycles, trailers: `keep` in
+        // relevance.ts) rank after every ranked one, not level with the best.
+        return -dir * (rankOf(relevanceRank, a.car.id) - rankOf(relevanceRank, b.car.id));
       case "name":
         return dir * `${a.car.make} ${a.car.model}`.localeCompare(`${b.car.make} ${b.car.model}`);
       case "avgPrice":
@@ -87,6 +96,8 @@ export const sortRows = (
       case "volume":
         return dir * (a.car.auctionVolume - b.car.auctionVolume);
       default:
+        // Unquoted changes sort last in either direction.
+        if (a.change === null || b.change === null) return (a.change === null ? 1 : 0) - (b.change === null ? 1 : 0);
         return dir * (a.change - b.change);
     }
   });

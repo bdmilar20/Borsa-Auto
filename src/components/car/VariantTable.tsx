@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { MIN_ENDPOINT_SALES, familyOf, type MarketModel } from "@/lib/marketModel";
+import { MIN_ENDPOINT_SALES, familyOf, isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
 import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
@@ -15,21 +15,6 @@ import { cn } from "@/lib/utils";
  * priced row of its own (every sale filed under a variant) lists its variants
  * only, and needs two of them to compare.
  */
-/**
- * Quote a variant's change only when both ends of the window are real months of
- * sales resting on `MIN_ENDPOINT_SALES` each: the same endpoint guards the
- * movers list applies (`isMoverEligible`). A variant that sold a handful of
- * times would otherwise show which few cars came up, or a flat 0.0% from a
- * price carried forward.
- */
-const measurable = (m: MarketModel, months: number): boolean => {
-  const last = m.priceHistory.length - 1;
-  const start = Math.max(0, last - months);
-  if (last < 1) return false;
-  if (m.observed && (!m.observed[start] || !m.observed[last])) return false;
-  const sizes = m.sampleSizes;
-  return !sizes || ((sizes[start] ?? 0) >= MIN_ENDPOINT_SALES && (sizes[last] ?? 0) >= MIN_ENDPOINT_SALES);
-};
 
 const VariantTable = ({
   car,
@@ -87,7 +72,7 @@ const VariantTable = ({
                   </td>
                   <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">{formatUsd(m.avgPrice)}</td>
                   <td className="px-3 py-2.5 text-right">
-                    {measurable(m, months) ? (
+                    {isChangeMeasurable(m, months) ? (
                     <DeltaBadge value={changeOver(m.priceHistory, months)} showArrow={false} />
                   ) : (
                     <span className="text-muted-foreground" title={`Fewer than ${MIN_ENDPOINT_SALES} sales at one end of this window`}>

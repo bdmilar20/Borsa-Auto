@@ -9,7 +9,7 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import Sparkline from "@/components/shared/Sparkline";
 import WatchStar from "@/components/shared/WatchStar";
 import { useMarketModels } from "@/lib/auctionsQueries";
-import type { MarketModel } from "@/lib/marketModel";
+import { MIN_ENDPOINT_SALES, isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
 import { RangeKey, changeOver, formatUsd, monthsIn, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { filterToInterests, rankByRelevance } from "@/lib/relevance";
@@ -36,7 +36,8 @@ const Row = ({
   /** Hidden below `xl`; the column only has room for it on wide screens. */
   extra?: boolean;
 }) => {
-  const change = changeOver(car.priceHistory, months);
+  // Null where too few sales sit at either end of the window: the same dash the screener shows.
+  const change = isChangeMeasurable(car, months) ? changeOver(car.priceHistory, months) : null;
   return (
     <li
       className={cn(
@@ -53,14 +54,23 @@ const Row = ({
           <span className="hidden sm:block">
             <Sparkline
               data={toPercentChange(windowOf(car.priceHistory, months))}
-              positive={change >= 0}
+              positive={change === null ? null : change >= 0}
               width={56}
               height={22}
             />
           </span>
           <span className="w-[76px] text-right font-mono tabular-nums">
             <span className="block text-[13px] font-medium leading-tight text-foreground">{formatUsd(car.avgPrice)}</span>
-            <DeltaBadge value={change} showArrow={false} className="block text-[11px] leading-tight" />
+            {change === null ? (
+              <span
+                className="block text-[11px] leading-tight text-muted-foreground"
+                title={`Fewer than ${MIN_ENDPOINT_SALES} sales at one end of this window`}
+              >
+                —
+              </span>
+            ) : (
+              <DeltaBadge value={change} showArrow={false} className="block text-[11px] leading-tight" />
+            )}
           </span>
         </span>
       </Link>

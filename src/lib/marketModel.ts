@@ -96,6 +96,22 @@ export const MIN_SALES_FOR_RANKING = 12;
  */
 export const MIN_ENDPOINT_SALES = 5;
 
+/**
+ * Whether a change over `months` may be quoted for one model: both ends of the
+ * window are real months of sales (not a price carried over a gap), each resting
+ * on `MIN_ENDPOINT_SALES`. The same endpoint guards the movers list applies
+ * (`isMoverEligible`), without its volume floor, for tables that list every
+ * model and must show a dash rather than "+836%" from one or two cars.
+ */
+export const isChangeMeasurable = (m: Pick<MarketModel, "priceHistory" | "observed" | "sampleSizes">, months: number): boolean => {
+  const last = m.priceHistory.length - 1;
+  const start = Math.max(0, last - months);
+  if (last < 1) return false;
+  if (m.observed && (!m.observed[start] || !m.observed[last])) return false;
+  const sizes = m.sampleSizes;
+  return !sizes || ((sizes[start] ?? 0) >= MIN_ENDPOINT_SALES && (sizes[last] ?? 0) >= MIN_ENDPOINT_SALES);
+};
+
 // One formatter and a label per calendar month. `toLocaleDateString` with
 // options builds a new Intl.DateTimeFormat on every call; over every model's
 // monthly series that was ~20 s of main-thread work on a throttled phone
