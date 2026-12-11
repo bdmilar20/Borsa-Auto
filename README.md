@@ -19,12 +19,10 @@ Trailer auction since 2014.
 - **Model pages** with a price history, every individual sale, volume, and a price model
   showing what manual, mileage, ownership and reserve are associated with for that model.
 - **Screener, movers and heat map** across ~2,700 models, all reading one shared time range.
-- **Research briefs** per make, index segment and month: volume, sell-through, median
-  price, top sales and price distribution against the twelve months before.
-  ([ADR 0011](docs/adr/0011-research-briefs.md))
-- **Live auctions** currently running on BaT, synced hourly.
+- **Live auctions** currently running on BaT, on an hourly sync.
 - **Research briefs** per make, per segment and per month: volume, sell-through, median,
-  top sales, price bands, movers and a short summary written from those figures.
+  top sales, price bands and movers against the twelve months before, with a short summary
+  written from those figures. ([ADR 0011](docs/adr/0011-research-briefs.md))
 - **Data quality page** tracing every result from ingest to index, with pipeline freshness.
 - Watchlists, a garage of owned cars marked to market, and per-user preferences.
 
@@ -48,6 +46,7 @@ flowchart LR
   end
   subgraph SB["Supabase Postgres"]
     auctions[("auctions<br/>~256k rows")]
+    liveTable[("live_auctions")]
     rules["variant rules +<br/>stock filter"]
     views[("model_price_stats<br/>collector_index_segments<br/>price model")]
     user[("user_* tables<br/>RLS per user")]
@@ -55,10 +54,11 @@ flowchart LR
   app["React app<br/>Vercel"]
 
   BaT --> daily --> auctions
-  BaT --> live --> auctions
+  BaT --> live --> liveTable
   auctions --> rules --> views
   views -->|pg_cron, hourly| views
   views -->|anon key, React Query| app
+  liveTable --> app
   app <-->|signed-in user| user
 ```
 
@@ -119,19 +119,19 @@ npm run dev             # http://localhost:8080
 ```
 
 Without them the dev server shows a setup page naming what is missing. Every route except
-`/methodology` and `/data` asks you to sign in; to look around without any setup, use the
-[live app](https://borsa-auto.vercel.app).
+`/methodology`, `/data` and `/research` asks you to sign in; to look around without any
+setup, use the [live app](https://borsa-auto.vercel.app).
 
 | Command | |
 | --- | --- |
 | `npm run dev` / `npm run dev:landing` | App (:8080) / landing site (:8081) |
 | `npm run typecheck` | `tsc -b` across all project references |
 | `npm run lint` | ESLint, whole repo |
-| `npm test` | Vitest unit tests (pure modules: metrics, index, parsers, price model) |
+| `npm test` | Vitest unit tests (metrics, index, parsers, price model, query hooks) |
 | `npm run test:coverage` | Unit tests with a coverage report in `coverage/` |
 | `npx playwright test` | Browser smoke and axe accessibility tests; boots Vite and stubs every Supabase call |
 | `npm run check` | typecheck + lint + unit tests |
-| `node --env-file=.env --env-file=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
+| `node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
 
 Ingest writes with `SUPABASE_SECRET_KEY` in `.env.local` (gitignored). CI runs typecheck,
 lint, unit tests, both builds and the smoke tests on every pull request.
