@@ -1,5 +1,8 @@
 # Borsa Auto
 
+[![CI](https://github.com/bdmilar20/Borsa-Auto/actions/workflows/ci.yml/badge.svg)](https://github.com/bdmilar20/Borsa-Auto/actions/workflows/ci.yml)
+[![Data contracts](https://github.com/bdmilar20/Borsa-Auto/actions/workflows/data-contracts.yml/badge.svg)](https://github.com/bdmilar20/Borsa-Auto/actions/workflows/data-contracts.yml)
+
 Market data for collector cars: what each model actually sells for, how that moves over
 time, and a headline index for the market as a whole. Built on every completed Bring a
 Trailer auction since 2014.

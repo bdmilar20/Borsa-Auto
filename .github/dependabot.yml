@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Conventional Commits titles, like every other PR (AGENTS.md): "build(deps): bump …".
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       # One PR a week for routine bumps; majors arrive individually so each can be read.
       minor-and-patch:
@@ -31,6 +35,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       actions:
         patterns: ["*"]

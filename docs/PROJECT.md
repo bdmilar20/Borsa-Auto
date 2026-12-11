@@ -314,9 +314,22 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
 - **`data_freshness()`** (shared with `/data`) now judges the results ingest by its last
   successful run, falling back to the newest row written. The app footer's "Data as of"
   line is its `latest_result`, and adds "update delayed" when results are late.
-- **Watchdog** ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)). GitHub's cron is best
-  effort: on 2026-12-10 it fired the hourly live sync once in a day and skipped the daily
-  ingest, and it disables schedules after 60 days without commits in a public repo. pg_cron
+- **GitHub's cron is best effort, and here it mostly does not fire.** GitHub
+  [documents](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+  that scheduled runs "can be delayed" under load and that queued ones "may be dropped"; it also
+  disables schedules after 60 days without commits in a public repo. Measured with
+  `gh run list --event schedule` on 2026-12-11 at 12:20 UTC:
+
+  | Workflow | On main since (UTC) | Slots due | Started on schedule |
+  | --- | --- | --- | --- |
+  | Daily ingest, 06:17 | 2026-12-09 02:34 | 3 | 1, and that one 16 h 16 min late (12-10 22:33) |
+  | Live sync, :07 hourly | 2026-12-09 19:04 | 42 | 2 (12-10 08:17, 12-11 02:32) |
+
+  Every other run was started by hand (`workflow_dispatch`). Both crons already avoid the
+  top of the hour, which is GitHub's only advice. The planned fix is the watchdog below
+  plus a GitHub token in Supabase Vault, so it can start an overdue run itself. Creating
+  that token waits on the owner (Braeden).
+- **Watchdog** ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)). pg_cron
   job `ingest-watchdog` (:23 and :53) runs `ingest_watchdog()`, which opens a row in
   `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, and resolves
   it when output arrives. `/data` lists the latest alerts.
