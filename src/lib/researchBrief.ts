@@ -439,15 +439,6 @@ export function toBandCounts(rows: PriceBandRow[]): number[] {
   return counts;
 }
 
-/** The band holding the most sales; null when there are none. */
-export function modalBand(counts: number[]): number | null {
-  let best = -1;
-  counts.forEach((c, i) => {
-    if (c > 0 && (best === -1 || c > counts[best])) best = i;
-  });
-  return best === -1 ? null : best;
-}
-
 // ---------------------------------------------------------------------------
 // Comparisons
 // ---------------------------------------------------------------------------

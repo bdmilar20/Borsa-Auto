@@ -6,9 +6,8 @@ their reasons live in `docs/adr/`. Update this file when infrastructure changes.
 
 ## Overview
 
-Borsa Auto is a Bloomberg-style market intelligence platform for collector and classic cars.
-It treats collector cars as financial assets — stock-style price tracking, auction data, and
-analytics. Think Robinhood meets Hagerty Price Guide.
+Borsa Auto is market data for collector cars: every completed Bring a Trailer auction since
+2014, cleaned, priced per model by month, and chained into an index family.
 
 - **App:** https://borsa-auto.vercel.app · **Landing:** https://www.borsaauto.com
 - **Repository:** https://github.com/bdmilar20/Borsa-Auto
@@ -24,7 +23,7 @@ analytics. Think Robinhood meets Hagerty Price Guide.
 ## Tech stack
 
 - **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui + Radix, Recharts,
-  React Router v6, TanStack React Query (use for ALL Supabase queries)
+  React Router v7, TanStack React Query (use for ALL Supabase queries)
 - **Backend/infra:** Supabase (Postgres, auth, RLS, pg_cron), Vercel (hosting, auto-deploy
   on push to `main`), GitHub Actions (CI and scheduled ingest)
 - **Testing:** Vitest unit tests (`npm test`); Playwright smoke tests (`npx playwright test`)
@@ -32,7 +31,7 @@ analytics. Think Robinhood meets Hagerty Price Guide.
 
 ## Environment variables
 
-Set in Vercel and in a local `.env` (not checked in — create it by hand):
+Set in Vercel and in a local `.env` (gitignored; copy `.env.example`):
 
 ```
 VITE_SUPABASE_URL=https://djriaznvhxxpmguupaui.supabase.co
@@ -53,7 +52,7 @@ Shared client: `src/integrations/supabase/client.ts`.
 | Column | Type | Notes |
 |---|---|---|
 | id | bigint | auto-increment (`auctions_id_seq`) |
-| car_model_id | bigint | FK → car_models.id (nullable) |
+| car_model_id, model_id | bigint | legacy taxonomy links (nullable); never set by the BaT ingest |
 | make / model / year | text / text / bigint | parsed from URL slug (see quirks) |
 | title | text | listing title, HTML entities decoded |
 | outcome | text | `sold` or `bid_to` (reserve not met; the price is the high bid) |
@@ -69,8 +68,8 @@ Shared client: `src/integrations/supabase/client.ts`.
 | reserve_met | boolean | |
 | bid_count | bigint | |
 | location | text | countryCode from BaT |
-| condition_notes | text | nullable |
-| matching_numbers, original_engine, repainted, modified, high_mileage, full_history_docs | boolean | nullable condition flags |
+| condition_notes | text | never populated |
+| matching_numbers, original_engine, repainted, modified, high_mileage, full_history_docs | boolean | condition flags; never populated (BaT's feed carries none) |
 | source | text | `bringatrailer`, `bringatrailer-non-vehicle` or `carsandbids` |
 | currency | text | default `"USD"` |
 | created_at | timestamptz | default now() |
@@ -92,24 +91,23 @@ One reviewed Wikimedia Commons photo per model slug, shown on the car page. See
 
 Add photos by migration after reviewing them; only CC BY, CC BY-SA, CC0 or public domain.
 
-#### Empty/planned tables
+#### Unused scaffold tables
 
-- `car_models` — editorial makes/models reference; planned generation/chassis classification
-- `price_history` — time-series per model; planned market index charts
-- `market_indexes` — aggregate index data (e.g. Hagerty)
-- `similar_cars` — similarity relationships
-- `value_impact_factors` — condition/spec price factors
+`car_models`, `price_history`, `market_indexes`, `similar_cars` and `value_impact_factors`
+come from the April scaffold and hold a few dozen placeholder rows each. Nothing in `src/`
+or `scripts/` reads or writes them; RLS is on with no read policy, so the public key sees
+nothing. Dropping them is a pending cleanup.
 
 #### `model_price_stats` (materialized view)
 
-One row per `bat_model_slug`: modal make/model, year range, `sales_total`, `sales_12m`,
+One row per `model_slug` (a BaT model page, split by the variant rules of
+[ADR 0005](adr/0005-split-bat-model-pages-into-variants.md)): modal make/model, year range, `sales_total`, `sales_12m`,
 `last_sale_date`, `first_month`, and `monthly_median` (60 nullable points ending this month;
 each is the median `sold_price_usd` of sold auctions in that month and the two before).
 Refreshed at :07 every hour by pg_cron job `refresh-model-price-stats` (concurrently, so reads
-never block). Granted SELECT to anon. Defined in
-`supabase/migrations/20261209024200_model_price_stats.sql`, which also adds the
-`(bat_model_slug, sold_date desc)` index the car page's comps query needs. Recorded in the
-database as migration version `20261209024200`.
+never block). Granted SELECT to anon. First defined in
+`supabase/migrations/20261209024200_model_price_stats.sql` and redefined three times since;
+the current definition is in `20261209190000_model_variants.sql`.
 
 Rebuilt by `20261209140000_model_price_stats_vehicle_lots.sql` (applied 2026-12-09): it counts
 only lots where `public.is_vehicle_lot(title, slug)` is true. BaT files parts, manuals, signs,
@@ -118,20 +116,25 @@ the ingest stores them as sales (a $43k trailer under the Ford GT made "+2686%")
 title-based and narrow (~900 of ~200k sales); broad price or year heuristics were measured and
 rejected (see the migration header). It also adds `monthly_count` (sales behind each rolling
 median), which the client uses to refuse movers whose endpoints rest on fewer than 5 sales.
-`collector_car_index` still reads `auctions` without this filter.
 
-#### `collector_car_index` (materialized view)
+#### `collector_index_segments` (materialized view) and `collector_car_index` (view)
 
-The headline Borsa Collector Car Index: one row per month from 2020-01 (= 100). Each month's
-change is the weighted geometric mean of per-model price relatives (rolling 3-month median
-this month / last month), using models with 5+ sold auctions in both windows, weighted by
-sold count over the prior 12 months; relatives outside 0.5–2 dropped; under 10 models → level
-carries forward and `published = false`. Current month has `provisional = true`. Columns:
-`month_start, level, constituents, window_sales, max_weight_share, published, provisional`.
-Refreshed at :12 hourly by pg_cron job `refresh-collector-car-index`; granted SELECT to anon.
-Defined in `supabase/migrations/20261209030157_collector_car_index.sql`; parameters are
-mirrored in `src/lib/collectorIndex.ts` (`INDEX_PARAMS`) for the `/methodology` page — change
-both together. Reads `auctions` directly, not `model_price_stats`.
+The Borsa Collector Car Index family ([ADR 0003](adr/0003-chained-index-in-postgres.md)):
+one row per segment per month from 2020-01 (= 100), for the headline `Market` and eight
+segments (five countries of origin, three price tiers). Each month's change is the weighted geometric
+mean of per-model price relatives (rolling 3-month median this month / last month), using
+models with 5+ sold auctions in both windows, weighted by sold count over the prior 12
+months; relatives outside 0.5–2 dropped; under 10 models (6 for a segment) the level carries
+forward and `published = false`. The current month has `provisional = true`. It reads the
+filtered sales base `index_sales`: stock vehicle lots sold in USD (`clean_sales`), collector
+cars only (`is_collector_car`). Refreshed at :12 hourly by pg_cron job `refresh-collector-index-segments`.
+
+`collector_car_index` is a plain view of the `Market` rows, kept under its original name for
+the dashboard and `/methodology`. Both are defined in
+`supabase/migrations/20261209150000_index_segments.sql`, which replaced the original
+materialized view of `20261209030157_collector_car_index.sql`. The parameters are mirrored in
+`src/lib/collectorIndex.ts` (`INDEX_PARAMS`) so `/methodology` quotes the real numbers;
+change both together.
 
 #### Data quality (`/data`)
 
@@ -149,7 +152,8 @@ same patterns as `is_comparable_sale`; the page's self-check counts any row wher
 Defined in `supabase/migrations/20261210070000_data_quality.sql`.
 
 Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
-aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so it is empty.
+aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so each of its
+466 taxonomy rows has a sample size of 0.
 
 #### Research views (materialized, daily)
 
@@ -175,9 +179,12 @@ on temp files. Defined in `supabase/migrations/20261210120000_research_results.s
 
 ### RLS
 
-- `auctions`: public SELECT enabled (anon key can read)
-- `model_price_stats`: materialized views have no RLS; exposure is the anon SELECT grant
-- All other tables: RLS enabled, **no read policies** → anon key silently returns zero rows
+- Market data with a public read policy: `auctions`, `live_auctions`, `model_photos`,
+  `model_price_drivers`, `price_model_terms`, `ingest_runs`, `ingest_alerts` and the
+  taxonomy tables (`models`, `model_aliases`).
+- Materialized views have no RLS; exposure is the SELECT grant (see Security below).
+- `user_garage`, `user_preferences`, `user_watchlists`: owner-only policies for every verb.
+- Everything else has RLS on and no read policy, so the public key silently gets zero rows.
 
 ### Auth
 
@@ -246,6 +253,26 @@ The migration files here extend an existing hosted database; they are not a comp
 
 ## Data pipeline
 
+### Schedule at a glance (UTC)
+
+| When | Where | What |
+| --- | --- | --- |
+| 06:17 daily | GitHub Actions | `daily.ts`: new BaT results from the last 3 days → `auctions` |
+| :07 hourly | GitHub Actions | `live.ts`: running auctions → `live_auctions` |
+| :07 hourly | pg_cron `refresh-model-price-stats` | `model_price_stats` |
+| :12 hourly | pg_cron `refresh-collector-index-segments` | the index family |
+| 04:25 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
+| 04:40 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
+| 07:40 daily | pg_cron `refresh-data-quality` | `/data` views |
+| :23, :53 | pg_cron `ingest-watchdog` | opens an alert when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
+
+On insert, triggers resolve each row to a model (`model_slug`) and flag whether it is
+priced; every view downstream reads those columns. The daily jobs at 04:25 and 04:40 run
+before the 06:17 ingest, so the price model and research briefs trail the newest results
+by a day.
+
+### Sources
+
 Bring a Trailer results, read from BaT's own undocumented JSON endpoint
 ([ADR 0001](adr/0001-ingest-bat-results-feed.md)). Scripts in `scripts/ingest/` use only the
 Node standard library and run as TypeScript under Node 26.
@@ -308,15 +335,17 @@ Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data
 The retired Apify → Make.com pipeline (Make scenario `5342118`, deleted 2026-12-08) wrote
 the first rows; all 286 were deleted before the backfill.
 
-Still live in the database: the `auctions_before_insert` trigger derives year/make/model from
+Still live in the database: the `trg_auctions_before_insert` trigger derives year/make/model from
 the URL slug (`/listing/{year}-{make}-{model}-{instance}/`) and tags rows without a leading
 year as `source = 'bringatrailer-non-vehicle'`; the frontend filters those out.
 
 ### Known data quirks
 
-- `has_reserve` requires inverted logic: `if(noReserve, false, true)`
+- `has_reserve` is the inverse of BaT's `noreserve` flag (`scripts/ingest/bat.ts`).
 - Null make/model on a non-vehicle listing is correct behavior, not a bug
-- "Mercedes Benz Sl550" model parsing splits incorrectly from URL — known issue, fix later
+- The URL-slug parse splits some names wrongly ("Mercedes Benz Sl550"). It only affects
+  the slug-derived `make` / `model` columns: pricing keys on `model_slug`, which comes from
+  BaT's model page.
 
 ### Cars & Bids
 
@@ -462,7 +491,7 @@ SHAs, and pass inputs through `env`, never `${{ }}` inside `run:`.
 Things that have cost a debugging round before.
 
 - **Paired definitions.** Change both halves together: `INDEX_PARAMS` in
-  `src/lib/collectorIndex.ts` ↔ the index migration's `params`; `isCollectorCar` in
+  `src/lib/collectorIndex.ts` ↔ the `params` CTE in `20261209150000_index_segments.sql`; `isCollectorCar` in
   `src/lib/carContext.ts` ↔ SQL `is_collector_car`; the make → country table in
   `src/lib/marketIndexes.ts` ↔ SQL `index_make_country`; SQL `is_comparable_sale` ↔
   `comparable_exclusion_reason` (the `/data` self-check flags drift); the stage list in
