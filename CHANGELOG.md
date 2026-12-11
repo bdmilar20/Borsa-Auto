@@ -14,6 +14,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- A request for a build file that no longer exists (a tab left open across a deploy) now
+  gets a 404 instead of the app's HTML, so it fails as a missing file rather than a
+  MIME-type error.
 - Brand pages no longer scroll sideways on phones: the model table scrolls inside its own
   box, and thumbnails are smaller below 640px.
 - Brand page tabs name the make as the data spells it ("Mercedes-Benz", not
