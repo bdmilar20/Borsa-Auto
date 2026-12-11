@@ -55,7 +55,8 @@ export function ShareActions() {
 /** Ten highest sales: rank, car, date, hammer price, linking out to the result. */
 export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined; loading?: boolean }) {
   return (
-    <section aria-labelledby="top-sales" className="min-w-0">
+    // Ten rows: names wrap to two lines on a phone. Height measured at 375 and 640px.
+    <section aria-labelledby="top-sales" className={cn("min-w-0", loading && "min-h-[700px] sm:min-h-[600px]")}>
       <SectionLabel id="top-sales">Top sales</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading top sales…</PanelMessage>
@@ -105,7 +106,8 @@ export function PriceDistribution({ counts, loading }: { counts: number[] | unde
   const total = counts?.reduce((a, b) => a + b, 0) ?? 0;
   const max = counts ? Math.max(...counts) : 0;
   return (
-    <section aria-labelledby="price-distribution" className="min-w-0">
+    // Height of the loaded bands, measured at 375 and 640px.
+    <section aria-labelledby="price-distribution" className={cn("min-w-0", loading && "min-h-[240px] sm:min-h-[223px]")}>
       <SectionLabel id="price-distribution">Price distribution</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading the distribution…</PanelMessage>
@@ -181,7 +183,11 @@ export function MoversSection({
   className?: string;
 }) {
   return (
-    <section aria-labelledby="movers" className={cn("min-w-0", className)}>
+    <section
+      aria-labelledby="movers"
+      // Five rows a side, stacked below 768px. Heights measured at 375, 640, 768 and 1024px.
+      className={cn("min-w-0", loading && "min-h-[731px] sm:min-h-[715px] md:min-h-[380px] lg:min-h-[364px]", className)}
+    >
       <SectionLabel id="movers">Biggest moves · {windowLabel}</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading model prices…</PanelMessage>

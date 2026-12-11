@@ -15,7 +15,7 @@ import {
   ShareActions,
   TopSalesTable,
 } from "@/components/research/BriefSections";
-import { useIndexSegments, useMarketModels } from "@/lib/auctionsQueries";
+import { useIndexSegments } from "@/lib/auctionsQueries";
 import { INDEX_NAME, BASE_LABEL } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
 import { formatPct, formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
@@ -42,6 +42,7 @@ import {
 import { briefNarrative } from "@/lib/researchNarrative";
 import {
   useMakeIndexes,
+  useMoverModels,
   usePriceBands,
   useResearchTopSales,
   useScopeMembers,
@@ -170,7 +171,7 @@ const ResearchBrief = () => {
 
   // Movers: the dashboard's eligibility rules over the models in scope, with
   // histories cut at the brief's month.
-  const models = useMarketModels();
+  const models = useMoverModels(scope);
   const members = useScopeMembers(scope);
   // Twelve months for every brief. Three was tried for the monthly brief and
   // surfaced noise: five-sale endpoints three months apart made a 4Runner "+108%".
@@ -368,7 +369,8 @@ const ResearchBrief = () => {
                 {asOf ? (isMonthly ? asOfLabel : `Twelve months to ${asOfLabel}`) : "Loading…"}
                 {" · "}Bring a Trailer · stock sales
               </p>
-              {resolved && <p className="mt-1 text-xs text-muted-foreground">{resolved.basis}</p>}
+              {/* Always rendered, so the line is there before the scope resolves. */}
+              <p className="mt-1 min-h-4 text-xs text-muted-foreground">{resolved?.basis}</p>
             </div>
             <div className="flex flex-col items-end gap-2">
               <ShareActions />
@@ -395,7 +397,8 @@ const ResearchBrief = () => {
         <section aria-label="Summary" className="max-w-3xl">
           {/* Held until every input is in, so the summary never grows a sentence in front of the reader. */}
           {loading || indexLoading || top.isLoading || moversLoading || narrative.length === 0 ? (
-            <div className="space-y-2" aria-busy>
+            // A typical summary's height (it varies with its length), measured at 375, 640 and 768px.
+            <div className="min-h-[312px] space-y-2 sm:min-h-[196px] md:min-h-[168px]" aria-busy>
               <span className="block h-4 w-full animate-pulse bg-muted motion-reduce:animate-none" />
               <span className="block h-4 w-4/5 animate-pulse bg-muted motion-reduce:animate-none" />
             </div>
@@ -410,7 +413,10 @@ const ResearchBrief = () => {
 
         <section aria-label="Chart" className="print:break-inside-avoid">
           {loading || (reliable ? false : stats.isLoading) ? (
-            <PanelMessage busy>Loading the chart…</PanelMessage>
+            // The loaded chart's height with its header, measured at 375, 640 and 768px.
+            <PanelMessage busy className="flex min-h-[401px] items-center justify-center sm:min-h-[461px] md:min-h-[445px]">
+              Loading the chart…
+            </PanelMessage>
           ) : (
             <StockChart
               points={chartPoints}

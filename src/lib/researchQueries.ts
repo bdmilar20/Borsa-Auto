@@ -1,7 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchActiveModels } from "@/lib/auctionsQueries";
+import type { MarketModel } from "@/lib/marketModel";
 import { queryKeys } from "@/lib/queryKeys";
 import {
+  BRIEF_MIN_ANNUAL_SALES,
   groupMakeIndex,
   groupStats,
   scopeId,
@@ -23,6 +26,7 @@ import {
  */
 
 const STALE_MS = 60 * 60_000;
+const MODEL_STALE_MS = 10 * 60_000;
 const PAGE_SIZE = 1000;
 const STATS_COLUMNS = "period, period_start, period_end, kind, key, sold, bid_to, median_price, sold_usd, models";
 
@@ -159,3 +163,24 @@ export const useScopeMembers = (scope: Scope | null) =>
     enabled: Boolean(scope && scope.kind === "segment"),
     staleTime: STALE_MS,
   });
+
+/**
+ * A brief's mover candidates: models selling `BRIEF_MIN_ANNUAL_SALES` a year,
+ * for one make when the brief is a make's. `briefMovers` drops every other
+ * model anyway, so this fetches one page instead of every model's history.
+ * When the dashboard has already loaded every model, those seed the result.
+ */
+export function useMoverModels(scope: Scope | null) {
+  const queryClient = useQueryClient();
+  const make = scope?.kind === "make" ? scope.key : undefined;
+  const keep = (m: MarketModel) => m.auctionVolume >= BRIEF_MIN_ANNUAL_SALES && (make === undefined || m.make === make);
+  return useQuery({
+    queryKey: queryKeys.research.moverModels(make),
+    queryFn: () => fetchActiveModels(BRIEF_MIN_ANNUAL_SALES, make),
+    enabled: Boolean(scope),
+    // model_price_stats refreshes hourly, like the dashboard's reads.
+    staleTime: MODEL_STALE_MS,
+    initialData: () => queryClient.getQueryData<MarketModel[]>(queryKeys.marketModels())?.filter(keep),
+    initialDataUpdatedAt: () => queryClient.getQueryState(queryKeys.marketModels())?.dataUpdatedAt,
+  });
+}
