@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import Sparkline from "@/components/shared/Sparkline";
 import DeltaBadge from "@/components/shared/DeltaBadge";
@@ -452,21 +452,16 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
               const atCapacity = compareIds.length >= MAX_COMPARE && !selected;
               const label = `${car.make} ${car.model}`;
               return (
+                // A real row with a real link in it: `role="link"` on the <tr> took
+                // the row out of the table for screen readers and nested the
+                // compare and track buttons inside a link. The row click stays
+                // as a mouse shortcut; the name link is the keyboard path.
                 <tr
                   key={car.id}
-                  role="link"
-                  tabIndex={0}
-                  aria-label={`${label}, ${formatUsd(car.avgPrice)}`}
                   onClick={() => navigate(`/car/${car.id}`)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      navigate(`/car/${car.id}`);
-                    }
-                  }}
                   className={cn(
                     "group h-[var(--dash-row)] cursor-pointer border-b border-border transition-colors duration-150 last:border-0",
-                    "hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none",
+                    "hover:bg-surface-hover focus-within:bg-surface-hover",
                     selected && "bg-surface",
                   )}
                 >
@@ -503,7 +498,13 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
                     <WatchStar carId={car.id} label={label} revealOnHover />
                   </td>
                   <td className="w-full max-w-0 py-1.5 pl-2 pr-2 sm:pr-4 xl:w-[26%]">
-                    <CarIdentity car={car} />
+                    <Link
+                      to={`/car/${car.id}`}
+                      onClick={(event) => event.stopPropagation()}
+                      className="block min-w-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <CarIdentity car={car} />
+                    </Link>
                   </td>
                   <td className="hidden whitespace-nowrap px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground xl:table-cell">
                     {segmentOf(car)}

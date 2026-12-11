@@ -33,7 +33,7 @@ const Sparkline = ({ data, positive, width = 60, height = 32, domain }: Sparklin
     // readers skip it rather than announce an unlabelled graphic.
     <div style={{ width, height }} className={positive ? "text-up" : "text-down"} aria-hidden>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 1, right: 0, bottom: 1, left: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 1, right: 0, bottom: 1, left: 0 }} accessibilityLayer={false}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />
