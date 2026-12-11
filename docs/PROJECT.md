@@ -344,6 +344,44 @@ are skipped, so the same file can be re-run after a failed import. Imported rows
 available in auction results. Coverage in model pricing and indexes requires a
 mapping from Cars & Bids vehicles to Borsa model identities.
 
+## Performance
+
+**Measuring.** Lighthouse via PageSpeed Insights (pagespeed.web.dev; the keyless API's daily
+quota runs out quickly) against the live sites. The dashboard and other app routes need a
+session, so PSI only reaches the public pages; for those, profile a local `vite preview`
+build under 4x CPU throttling with Playwright and the CDP Profiler.
+
+**Baseline, 2026-12-10** (after route splitting, #28; mobile / desktop performance score):
+
+| Page | Mobile | Desktop | Notes |
+|---|---|---|---|
+| Landing (`borsaauto.com`) | 88 | 99 | LCP 3.7 s mobile; fonts CSS chained behind the app CSS (~750 ms render-blocking) |
+| `/login` | 99 | 100 | |
+| `/methodology` | 54 | 61 | TBT 10.5 s |
+| `/data` | 62 | 70 | TBT 10.1 s |
+| `/research` | 48 | n/a | TBT 10.7 s, CLS 0.26 (fixed separately in #45) |
+
+Every app page lost ~10 s to one long task: the search palette's model list (loaded on
+idle on every page) built a new `Intl.DateTimeFormat` per month label, over every model's
+monthly series. Fixed by one cached formatter and label per month (`src/lib/marketModel.ts`);
+classifying each model also compiled a RegExp per pattern per call (`src/lib/carContext.ts`).
+Local build, 4x CPU, total blocking time before and after:
+
+| Page | Before | After |
+|---|---|---|
+| `/methodology` | ~23 s long task | 90 ms |
+| `/data` | ~10 s | 0 ms |
+| `/dashboard` (signed-in stub) | 1,175 ms | 294 ms |
+
+The Geist stylesheet now loads from `<link>` tags with preconnects in both HTML files
+instead of an `@import` in the CSS.
+
+**Open opportunities** (by Lighthouse's estimate): unused JS on the landing page
+(vendor-charts 59 KiB, supabase 48 KiB loaded for the hero chart and sign-in check); the
+search palette downloads every model's history on idle (~357 KB); the hero paragraph is
+the landing LCP element and waits on font swap. Lighthouse CLI (`npx lighthouse`) was not
+used: it is not a dependency and fetching it ad hoc was declined.
+
 ## Vercel
 
 - **Project ID:** `prj_CPcP4IfsTsRd9POKCeJ2dBANeCe5`
