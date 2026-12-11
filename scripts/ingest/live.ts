@@ -127,7 +127,8 @@ export function toLiveRow(
   makeSlugs: Map<string, string>,
   fetchedAt: Date,
 ): LiveAuctionRow | null {
-  if (!item.active || !item.id || !item.url || !item.timestamp_end) return null;
+  // url must be https (live_auctions_url_https): skip the row rather than fail the batch.
+  if (!item.active || !item.id || !item.url?.startsWith("https://") || !item.timestamp_end) return null;
   // BaT runs non-vehicle lots alongside the cars — signs, seats, luggage, a
   // pinball machine, a horse-drawn Portland cutter — and sets `year` on the
   // vehicles only. Across a full page that separated 1,068 cars from 68 lots

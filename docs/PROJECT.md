@@ -376,10 +376,19 @@ this file; the webhook was deleted with the Make pipeline and the team has none 
   (`clean_sales`, `index_sales`, `index_segment_members`) are not exposed at all.
 - `waitlist` takes no API writes since the form was retired; `waitlist_private` is not
   exposed. Functions pin `search_path`.
+- Functions: Postgres grants EXECUTE to `PUBLIC` by default, and `anon` inherits it, so
+  revoking from `anon` alone does nothing. Internal functions are revoked `from public`
+  (`20261211010208`). Callable by the public key on purpose: read-only helpers and
+  `rpc/data_freshness`, which is SECURITY DEFINER because it reads `cron.job_run_details`
+  and returns only timestamps.
+- Link targets the app renders from the database (`auctions.url`, `live_auctions.url`,
+  `model_photos` URLs) are constrained to `https://`, so a `javascript:` URL in a source
+  feed can't reach an `href`. The ingest drops such rows before the insert.
 
 **New table or view checklist:** enable RLS; add a SELECT policy if the client reads it;
 `revoke insert, update, delete, truncate on … from anon, authenticated` unless the client
-writes it; create views `with (security_invoker = true)`; then run the Supabase security
+writes it (materialized views too); `revoke execute on function … from public` for any
+function the client must not call; create views `with (security_invoker = true)`; then run the Supabase security
 advisor (`get_advisors`) and expect no ERROR.
 
 **Auth.** Email one-time code plus Google and GitHub OAuth; email confirmation is on.

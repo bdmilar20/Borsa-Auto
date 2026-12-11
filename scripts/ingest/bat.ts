@@ -164,6 +164,8 @@ export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionR
       : null;
   // Withdrawn and other non-results carry no price signal.
   if (!outcome || !item.current_bid || !item.timestamp_end) return null;
+  // auctions.url must be https (auctions_url_https): skip the row rather than fail the batch.
+  if (!item.url?.startsWith("https://")) return null;
 
   const { make, model: modelName } = model
     ? splitMakeModel(model.name, model.makeSlug)

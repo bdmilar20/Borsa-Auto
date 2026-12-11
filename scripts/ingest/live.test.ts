@@ -84,6 +84,7 @@ describe("toLiveRow", () => {
   it("drops a lot with no year: BaT sets it on vehicles only", () => {
     expect(toLiveRow(listing({ year: null, title: "Illuminated Phillips 66 Sign" }), makes, now)).toBeNull();
     expect(toLiveRow(listing({ year: "" }), makes, now)).toBeNull();
+    expect(toLiveRow(listing({ url: "javascript:alert(1)" }), makes, now)).toBeNull();
   });
 
   it("drops anything not running", () => {
