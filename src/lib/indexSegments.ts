@@ -13,6 +13,7 @@
  */
 
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
+import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
 
 export type SegmentKind = "market" | "country" | "tier";
 
@@ -73,7 +74,8 @@ export const SEGMENTS: SegmentMeta[] = [
 export interface SegmentIndexRow {
   segment: string;
   month_start: string;
-  level: number | string;
+  /** `numeric` arrives as a string; null where the view has no level. */
+  level: number | string | null;
   constituents: number;
   window_sales: number;
   published: boolean;
@@ -104,13 +106,12 @@ export interface SegmentIndex extends SegmentMeta {
  * than two months is dropped: there is no change to show.
  */
 export function toSegmentIndexes(rows: SegmentIndexRow[]): SegmentIndex[] {
-  const bySegment = new Map<string, SegmentPoint[]>();
+  const bySegment = new Map<string, (Omit<SegmentPoint, "level"> & { level: number | null })[]>();
   for (const r of rows) {
-    const level = Number(r.level);
-    if (!Number.isFinite(level)) continue;
-    const point: SegmentPoint = {
+    const point = {
       month: r.month_start,
-      level,
+      // A missing level carries the previous month forward, never 0 (see indexLevels.ts).
+      level: parseLevel(r.level),
       constituents: r.constituents,
       windowSales: r.window_sales,
       published: r.published,
@@ -123,9 +124,10 @@ export function toSegmentIndexes(rows: SegmentIndexRow[]): SegmentIndex[] {
 
   const out: SegmentIndex[] = [];
   for (const meta of SEGMENTS) {
-    const points = bySegment.get(meta.key);
-    if (!points || points.length < 2) continue;
-    points.sort((a, b) => a.month.localeCompare(b.month));
+    const raw = bySegment.get(meta.key);
+    if (!raw) continue;
+    const points: SegmentPoint[] = carryLevelsForward(raw.sort((a, b) => a.month.localeCompare(b.month)));
+    if (points.length < 2) continue;
     out.push({
       ...meta,
       points,

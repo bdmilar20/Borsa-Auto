@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { changeOver } from "@/lib/marketMetrics";
 import { SEGMENTS, toSegmentIndexes, type SegmentIndexRow } from "@/lib/indexSegments";
 
-const row = (segment: string, month: string, level: string, over: Partial<SegmentIndexRow> = {}): SegmentIndexRow => ({
+const row = (segment: string, month: string, level: string | number | null, over: Partial<SegmentIndexRow> = {}): SegmentIndexRow => ({
   segment,
   month_start: month,
   level,
@@ -47,13 +48,41 @@ describe("toSegmentIndexes", () => {
     expect(out).toEqual([]);
   });
 
-  it("skips rows whose level is not a finite number", () => {
+  it("carries the previous level over a month whose level is not a number, and marks it unpublished", () => {
     const out = toSegmentIndexes([
       row("Core", "2020-01-01", "100.00"),
       row("Core", "2020-02-01", "not a number"),
       row("Core", "2020-03-01", "103.00"),
     ]);
-    expect(out[0].levels).toEqual([100, 103]);
+    expect(out[0].levels).toEqual([100, 100, 103]);
+    expect(out[0].points[1]).toMatchObject({ month: "2020-02-01", published: false });
+    expect(out[0].unpublishedMonths).toBe(1);
+  });
+
+  it("never reads a null level as 0: the month carries forward and changes span real levels", () => {
+    const out = toSegmentIndexes([
+      row("German", "2020-03-01", "110.00"),
+      row("German", "2020-01-01", "100.00"),
+      row("German", "2020-02-01", null),
+    ]);
+    expect(out[0].levels).toEqual([100, 100, 110]);
+    expect(Math.min(...out[0].levels)).toBeGreaterThan(0);
+    expect(changeOver(out[0].levels, 1)).toBeCloseTo(10);
+    expect(changeOver(out[0].levels, 2)).toBeCloseTo(10);
+  });
+
+  it("drops leading null months, which have nothing to carry", () => {
+    const out = toSegmentIndexes([
+      row("Japanese", "2020-01-01", null),
+      row("Japanese", "2020-02-01", ""),
+      row("Japanese", "2020-03-01", "100.00"),
+      row("Japanese", "2020-04-01", "101.00"),
+    ]);
+    expect(out[0].points.map((p) => p.month)).toEqual(["2020-03-01", "2020-04-01"]);
+  });
+
+  it("drops a segment left with fewer than two months once nulls are set aside", () => {
+    expect(toSegmentIndexes([row("Core", "2020-01-01", null), row("Core", "2020-02-01", "100.00")])).toEqual([]);
   });
 
   it("counts the months that carried forward", () => {

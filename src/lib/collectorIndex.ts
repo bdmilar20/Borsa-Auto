@@ -9,6 +9,8 @@
  * CTE there: it exists so the methodology page quotes the real numbers.
  */
 
+import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
+
 export const INDEX_NAME = "Borsa Collector Car Index";
 
 export const INDEX_PARAMS = {
@@ -24,7 +26,8 @@ export const INDEX_PARAMS = {
 
 export interface CollectorIndexRow {
   month_start: string;
-  level: number | string;
+  /** `numeric` arrives as a string; null where the view has no level. */
+  level: number | string | null;
   constituents: number;
   window_sales: number;
   max_weight_share: number | string | null;
@@ -61,19 +64,20 @@ export const BASE_LABEL = monthLabel(INDEX_PARAMS.baseMonth);
 
 /** Null when the view is empty, so callers show a message instead of a flat line. */
 export function toCollectorIndex(rows: CollectorIndexRow[]): CollectorIndex | null {
-  const points = [...rows]
-    .sort((a, b) => a.month_start.localeCompare(b.month_start))
-    .map((r) => ({
-      month: r.month_start,
-      label: monthLabel(r.month_start),
-      // PostgREST returns `numeric` as a string to preserve precision.
-      level: Number(r.level),
-      constituents: r.constituents,
-      windowSales: r.window_sales,
-      published: r.published,
-      provisional: r.provisional,
-    }))
-    .filter((p) => Number.isFinite(p.level));
+  const points = carryLevelsForward(
+    [...rows]
+      .sort((a, b) => a.month_start.localeCompare(b.month_start))
+      .map((r) => ({
+        month: r.month_start,
+        label: monthLabel(r.month_start),
+        // A missing level carries the previous month forward, never 0 (see indexLevels.ts).
+        level: parseLevel(r.level),
+        constituents: r.constituents,
+        windowSales: r.window_sales,
+        published: r.published,
+        provisional: r.provisional,
+      })),
+  );
   if (points.length === 0) return null;
   return { points, levels: points.map((p) => p.level), latest: points[points.length - 1] };
 }
