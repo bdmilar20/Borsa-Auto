@@ -215,13 +215,14 @@ const Research = () => {
               },
             ]}
           />
-          {/* Held open while the month loads: the links wrap to three lines on a phone. */}
-          {archive.length === 0 && summary.isLoading && <div className="mt-4 h-[58px] sm:h-[37px] lg:h-[17px]" aria-hidden />}
+          {/* Held open while the month loads: the links wrap to three 24px rows on a phone. */}
+          {archive.length === 0 && summary.isLoading && <div className="mt-4 h-[72px] sm:h-12 lg:h-6" aria-hidden />}
           {archive.length > 0 && (
-            <nav aria-label="Monthly briefs" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
+            <nav aria-label="Monthly briefs" className="mt-4 flex flex-wrap items-center gap-x-4 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
               <span>Earlier months:</span>
               {archive.slice(1).map((m) => (
-                <Link key={m} to={briefPath(MARKET_SCOPE, m)} className="hover:text-foreground">
+                // min-h-6: a 24px target (WCAG 2.2 2.5.8); the wrapped rows sat 21px apart.
+                <Link key={m} to={briefPath(MARKET_SCOPE, m)} className="inline-flex min-h-6 items-center hover:text-foreground">
                   {new Date(`${m}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}
                 </Link>
               ))}

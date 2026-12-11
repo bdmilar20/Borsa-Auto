@@ -47,6 +47,17 @@ test.describe("accessibility", () => {
     await expect(search).toBeFocused();
   });
 
+  test("every header control fits on screen from phone to desktop", async ({ page }) => {
+    // At 768px the full nav plus the wide search field pushed the account button off screen.
+    for (const width of [375, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/garage");
+      await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();
+      const rights = await page.locator("header a, header button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().right));
+      expect(Math.max(...rights), `header at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  });
+
   test("a chart carries a text summary of what it draws", async ({ page }) => {
     await page.goto("/car/lotus/elan");
     const chart = page.getByRole("group", { name: /Lotus Elan price history\. Use the left/ });
