@@ -68,7 +68,10 @@ test.describe("accessibility", () => {
   test("reduced motion stops the live pulse", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/auctions");
-    const pulse = page.locator(".animate-pulse").first();
+    // Wait for the page itself: until its chunk arrives the route skeleton is
+    // on screen, and its blocks pulse too.
+    await expect(page.getByRole("heading", { level: 1, name: "Auctions" })).toBeVisible();
+    const pulse = page.getByRole("main").locator(".animate-pulse").first();
     await expect(pulse).toBeAttached();
     expect(await pulse.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });

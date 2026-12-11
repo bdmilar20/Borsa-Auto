@@ -29,7 +29,7 @@ const InertNav = () => (
 );
 
 const Bar = ({ className = "" }: { className?: string }) => (
-  <div aria-hidden className={`animate-pulse bg-muted ${className}`} />
+  <div aria-hidden className={`animate-pulse bg-muted motion-reduce:animate-none ${className}`} />
 );
 
 /** Flow-mode heights of each panel as it first renders, so a phone's first paint matches the page. */

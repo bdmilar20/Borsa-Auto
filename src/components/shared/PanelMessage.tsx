@@ -20,7 +20,7 @@ const PanelMessage = ({
     aria-busy={busy || undefined}
     className={cn(
       "rounded-xl border border-dashed border-border px-4 py-8 text-center text-xs text-muted-foreground",
-      busy && "animate-pulse",
+      busy && "animate-pulse motion-reduce:animate-none",
       className,
     )}
   >

@@ -204,7 +204,7 @@ const Methodology = () => {
             {index ? (
               <IndexStockChart index={index} size="md" rangeOptions={["1Y", "5Y", "All"]} height="h-[280px]" />
             ) : (
-              <div role="status" aria-label="Loading the index chart" className="h-[440px] animate-pulse bg-muted/40 sm:h-[418px]" />
+              <div role="status" aria-label="Loading the index chart" className="h-[440px] animate-pulse bg-muted/40 motion-reduce:animate-none sm:h-[418px]" />
             )}
           </div>
         )}
