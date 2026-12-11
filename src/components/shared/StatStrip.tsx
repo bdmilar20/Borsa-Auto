@@ -42,7 +42,7 @@ const StatStrip = ({
                 <span className="sr-only">Loading</span>
                 <span
                   aria-hidden
-                  className="my-1 block h-4 w-20 animate-pulse rounded-sm bg-muted motion-reduce:animate-none"
+                  className="inline-block h-4 w-20 animate-pulse rounded-sm bg-muted align-middle motion-reduce:animate-none"
                 />
               </>
             ) : (
@@ -50,7 +50,7 @@ const StatStrip = ({
             )}
           </dd>
           {t.loading ? (
-            <dd className="mt-0.5 h-[14px]" aria-hidden>
+            <dd className="mt-0.5 h-[16.5px]" aria-hidden>
               <span className="block h-2.5 w-14 animate-pulse rounded-sm bg-muted/60 motion-reduce:animate-none" />
             </dd>
           ) : (

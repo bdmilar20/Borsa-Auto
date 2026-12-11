@@ -26,6 +26,7 @@ import {
   type ScopeStats,
 } from "@/lib/researchBrief";
 import { useMakeIndexes, useScopeStats, useSummaryStats } from "@/lib/researchQueries";
+import { cn } from "@/lib/utils";
 
 /** Makes shown before "Show all": the top dozen by sales cover most of the market. */
 const TOP_MAKES = 12;
@@ -214,6 +215,8 @@ const Research = () => {
               },
             ]}
           />
+          {/* Held open while the month loads: the links wrap to three lines on a phone. */}
+          {archive.length === 0 && summary.isLoading && <div className="mt-4 h-[58px] sm:h-[37px] lg:h-[17px]" aria-hidden />}
           {archive.length > 0 && (
             <nav aria-label="Monthly briefs" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
               <span>Earlier months:</span>
@@ -231,7 +234,8 @@ const Research = () => {
             <SectionLabel id="make-briefs">Makes · twelve months to {asOf ? monthLong(asOf) : "last month"}</SectionLabel>
             <span className="font-mono text-[11px] text-muted-foreground">{makeRows.length ? `${makeRows.length} makes with 100+ sales` : ""}</span>
           </div>
-          <div className="mt-3">
+          {/* Loading holds the loaded height of twelve rows and the "Show all" button. */}
+          <div className={cn("mt-3", summary.isLoading && "min-h-[513px]")}>
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
             ) : summary.isError ? (
@@ -253,7 +257,13 @@ const Research = () => {
 
         <section aria-labelledby="segment-briefs">
           <SectionLabel id="segment-briefs">Segments · price tiers and countries</SectionLabel>
-          <div className="mt-3">
+          {/* The loaded table's height, measured at 375, 640, 768 and 1024px (notes wrap in between). */}
+          <div
+            className={cn(
+              "mt-3",
+              summary.isLoading && "min-h-[494px] sm:min-h-[534px] md:min-h-[574px] lg:min-h-[494px]",
+            )}
+          >
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
             ) : asOf ? (

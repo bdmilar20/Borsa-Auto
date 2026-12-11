@@ -79,13 +79,25 @@ const isoDaysAgo = (days: number) =>
 // ---------------------------------------------------------------------------
 
 export async function fetchMarketModels(): Promise<MarketModel[]> {
+  return fetchModels();
+}
+
+/**
+ * Models that sold at least `minSales12m` times in the last twelve months,
+ * optionally for one make: a brief's mover candidates without every other
+ * model's history (417 of 2,674 models at a floor of 24, on 2026-12-10).
+ */
+export async function fetchActiveModels(minSales12m: number, make?: string): Promise<MarketModel[]> {
+  return fetchModels({ minSales12m, make });
+}
+
+async function fetchModels(filter: { minSales12m?: number; make?: string } = {}): Promise<MarketModel[]> {
   const rows: ModelStatsRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("model_price_stats")
-      .select(STATS_COLUMNS)
-      .order("slug")
-      .range(from, from + PAGE_SIZE - 1);
+    let query = supabase.from("model_price_stats").select(STATS_COLUMNS);
+    if (filter.minSales12m !== undefined) query = query.gte("sales_12m", filter.minSales12m);
+    if (filter.make !== undefined) query = query.eq("make", filter.make);
+    const { data, error } = await query.order("slug").range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...((data ?? []) as ModelStatsRow[]));
     if (!data || data.length < PAGE_SIZE) break;

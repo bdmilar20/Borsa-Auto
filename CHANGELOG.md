@@ -5,6 +5,17 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
+## 2026-12-11
+
+### Fixed
+
+- Research pages no longer jump while they load: the brief list, summary, chart, top sales,
+  price distribution and movers hold their loaded height (layout shift on /research 0.26 to
+  0.00, on a brief 0.12–0.26 to 0.05 or less).
+- A brief's Biggest moves panel loads faster on a first visit: it fetches only the models
+  that sell 24 or more a year, in one request (12 KB for Porsche and 86 KB for the market,
+  against 357 KB in three before).
+
 ## 2026-12-10
 
 ### Added

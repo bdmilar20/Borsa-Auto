@@ -41,6 +41,7 @@ export const queryKeys = {
       ["research", "top", scope?.kind, scope?.key, month ?? "ttm"] as const,
     bands: (scope: ScopeArg, month?: string) => ["research", "bands", scope?.kind, scope?.key, month ?? "ttm"] as const,
     members: (scope: ScopeArg) => ["research", "members", scope?.kind, scope?.key] as const,
+    moverModels: (make?: string) => ["research", "mover-models", make ?? "all"] as const,
   },
 
   // Auth
