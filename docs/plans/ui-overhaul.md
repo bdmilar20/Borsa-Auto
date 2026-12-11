@@ -177,6 +177,12 @@ Methodology leaves the top nav; it becomes a designed long-form page (sticky tab
 formula blocks, live parameter table, chart) reached from the footer and an (i) affordance by the
 index on the dashboard.
 
+Landing review (2026-12-10): the page had fallen behind the app. It described three dashboard
+crops only, called hourly view refreshes "live" though results arrive daily, never mentioned
+research briefs, `/data` or car pages, shipped a large-image share card with no image, and its
+Coverage section stayed invisible (its reveal hook mounted before the data and never observed).
+All fixed in the landing review PR; references are in the table below.
+
 ## AI ideas (out of scope tonight)
 
 Natural-language screener ("air-cooled 911s under $100k rising this year"), per-model explainer
@@ -256,10 +262,15 @@ Evidence note: fetched pages return text only (no pixels). Sites that blocked fe
 | Knight Frank Wealth Report (KFLII) | Luxury investment index write-up (search) | Headline year-on-year figure first, then one short paragraph per asset class; ten-year cumulative figure beside the annual one; source attributed inline under each chart (classic cars sourced to HAGI). Borrow: number first, prose second, source on every chart | https://www.knightfrank.com/wealthreport |
 | Classic.com | Market pages and half-year market report (search; site blocks fetch) | Per-market summary row (median, sold count, sell-through), sales-history chart, recent and top sales lists, "Follow market"; generation pages act as the single-marque tracker (no Porsche-only tracker with comparable depth was found). Borrow: same block order on every market, top sales with links to the lot | https://www.classic.com/ |
 | Koyfin | Research and news panes (search) | Reports open in a pane beside the chart rather than replacing it; tabs per document type; dense, print-light layout. Borrow: brief as a document page with a shareable URL and a print view | https://www.koyfin.com/ |
+| Koyfin | Homepage, full text (fetched 2026-12-10) | Hero, then use-case cards, then a Data Coverage section with counts in the copy (securities, screener filters, countries), one block per feature, testimonials, closing CTA. "Sign up for free" is the only primary CTA, repeated in nav, hero and close. Borrow: coverage stated as counts, one section per real feature | https://www.koyfin.com/ |
+| TradingView | Homepage (fetched 2026-12-10, partly) | Live market widgets are the proof on the homepage itself; "$0 forever, no credit card" under the CTA; data-provider credits in the footer. Borrow: live figures over claims, credit the source | https://www.tradingview.com/ |
+| Hagerty Valuation Tools | Landing and about pages (search) | States coverage (vehicles covered), update cadence (quarterly), how values are made, and that it is not financial advice; use-case pages for buyers, sellers and collectors; alerts on followed cars. Borrow: cadence and method stated plainly, "not advice" line | https://www.hagerty.com/valuation-tools |
+| Classic.com | About and market benchmark pages (search) | Names its sources and their date range (auctions 2014 to date), explains its benchmark and that it does not guarantee any car's value; market reports as the public, shareable layer. Borrow: source and span up front, public reports as the free tier | https://www.classic.com/about |
 
 ### 2. Screen-to-reference mapping
 
 - **Landing hero**: Ramp (one declarative H1, email + one CTA), Stripe (oversized stat anchors), Hebbia (real data grid as hero art), Linear ("Fig" captions on real UI). Show the live index number and a real chart; no stock video.
+- **Landing review (2026-12-10)**: Koyfin (one section per real feature, coverage as counts), TradingView (live figures as proof, source credit), Hagerty and Classic.com (cadence, sources and span stated, "not advice"). Applied: hero states the real "sales through" date and daily cadence instead of "live"; five product panels cropped from real captures (index, movers, car page, research brief, data quality); coverage counts read from the /data views; public research and data quality linked from hero, header, panels and footer.
 - **Landing footer**: AlphaSense (legal row, Trust Center), TradingView (data-source credits), Mercury (plain disclaimer: not an appraiser), Cursor (compact link groups). Add "Data: Bring a Trailer results, hourly refresh".
 - **App shell / top nav**: Bloomberg (command line, same conventions on every screen), Koyfin (watchlist rail), Robinhood Legend (symbol linking), Hebbia (dark-mode toggle). Add a Cmd-K search that jumps to any model.
 - **Dashboard grid**: Koyfin (drag from sidebar), Sentry (Big Number, Table, Line widgets), PostHog (named tile groups), Perplexity Finance (movers, sector heat map, sourced one-line "why").

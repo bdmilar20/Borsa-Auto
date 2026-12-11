@@ -19,6 +19,10 @@ export const LOGIN_URL = `${APP_URL}/login`;
 export const SIGNUP_URL = `${APP_URL}/login?mode=signup`;
 export const METHODOLOGY_URL = `${APP_URL}/methodology`;
 export const DASHBOARD_URL = `${APP_URL}/dashboard`;
+/** Public app pages: readable without an account. */
+export const RESEARCH_URL = `${APP_URL}/research`;
+export const MARKET_BRIEF_URL = `${APP_URL}/research/market/latest`;
+export const DATA_QUALITY_URL = `${APP_URL}/data`;
 
 /** The marketing site's own origin: the app links here for Privacy and Terms. */
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) ?? "https://www.borsaauto.com";

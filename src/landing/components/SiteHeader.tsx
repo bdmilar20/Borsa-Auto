@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { LOGIN_URL, SIGNUP_URL } from "../config";
+import { LOGIN_URL, RESEARCH_URL, SIGNUP_URL } from "../config";
 
 const NAV = [
   { label: "Product", href: "/#product" },
+  { label: "Research", href: RESEARCH_URL },
   { label: "How the index works", href: "/#how" },
 ];
 

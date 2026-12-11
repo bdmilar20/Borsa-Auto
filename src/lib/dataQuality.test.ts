@@ -7,6 +7,7 @@ import {
   formatShare,
   freshnessStatus,
   parseInterval,
+  toCoverageTotals,
   toDataAsOf,
   toFreshness,
   toFunnel,
@@ -69,6 +70,23 @@ describe("toYearCoverage", () => {
     expect(years.map((y) => y.year)).toEqual([2014, 2026]);
     expect(years[0]).toMatchObject({ sold: 0, priced: 0, pricedShare: 0 });
     expect(years[1].pricedShare).toBeCloseTo(0.75);
+  });
+});
+
+describe("toCoverageTotals", () => {
+  it("sums every year and starts at the first year with results", () => {
+    const totals = toCoverageTotals(
+      toYearCoverage([
+        { sale_year: 2013, results: 0, sold: 0, priced: 0, indexed: 0 },
+        { sale_year: 2015, results: 7, sold: 5, priced: 4, indexed: 3 },
+        { sale_year: 2014, results: 3, sold: 2, priced: 1, indexed: 1 },
+      ]),
+    );
+    expect(totals).toEqual({ results: 10, priced: 5, firstYear: 2014 });
+  });
+
+  it("has no first year when nothing was ingested", () => {
+    expect(toCoverageTotals([])).toEqual({ results: 0, priced: 0, firstYear: null });
   });
 });
 

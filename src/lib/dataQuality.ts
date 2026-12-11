@@ -170,6 +170,19 @@ export const toYearCoverage = (rows: YearRow[]): YearCoverage[] =>
     })
     .sort((a, b) => a.year - b.year);
 
+/** Headline coverage for the landing page, summed from the per-year rows. */
+export interface CoverageTotals {
+  results: number;
+  priced: number;
+  firstYear: number | null;
+}
+
+export const toCoverageTotals = (years: YearCoverage[]): CoverageTotals => ({
+  results: years.reduce((s, y) => s + y.results, 0),
+  priced: years.reduce((s, y) => s + y.priced, 0),
+  firstYear: years.find((y) => y.results > 0)?.year ?? null,
+});
+
 export interface MakeRow {
   make: string;
   results: number;

@@ -9,7 +9,7 @@ const ClosingCta = () => {
         <div className="max-w-2xl">
           <h2 className="display-lg text-foreground">Research a car the way you would a stock.</h2>
           <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-muted-foreground">
-            Free while Borsa Auto is in beta. Create an account with your email and you are in.
+            Free while Borsa Auto is in beta. Sign in with Google, GitHub or a code sent to your email. Research briefs, the methodology and the data quality report are open without an account.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

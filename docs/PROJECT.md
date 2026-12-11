@@ -448,6 +448,7 @@ Things that have cost a debugging round before.
   puts a focus box on the SVG; it is off, and the chart wrapper owns keyboard focus.
 - Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
   (shared Vite dep cache). Restart the landing server.
-- `public/product-preview.webp` is a capture of the dashboard that the landing site crops
-  (boxes in `src/landing/components/Product.tsx`); the README images live in `docs/images/`.
-  Regenerate both with `scripts/screenshots/` when the app's look changes.
+- `public/landing/*.webp` are captures of the app that the landing site crops (boxes in
+  `src/landing/components/Product.tsx`), and `public/og-image.jpg` is the 1200x630 share
+  image cut from the dashboard capture. The README images live in `docs/images/`.
+  Regenerate them with `scripts/screenshots/` when the app's look changes.
