@@ -58,9 +58,24 @@ export const cors = {
   "access-control-expose-headers": "content-range",
 };
 
-const rows = (data: object[]) => (route: Route) => {
+/**
+ * PostgREST's `col=eq.value` filters, applied to the fields these rows carry, so a
+ * one-row read (`slug=eq.…`) finds only its row. A filter on a column the fixture
+ * rows do not model (`model_slug` on sales) is ignored, as before.
+ */
+const applyEq = (data: object[], url: string) => {
+  let out = data;
+  for (const [key, value] of new URL(url).searchParams) {
+    if (!value.startsWith("eq.")) continue;
+    out = out.filter((r) => !(key in r) || String((r as Record<string, unknown>)[key]) === value.slice(3));
+  }
+  return out;
+};
+
+const rows = (all: object[]) => (route: Route) => {
   const method = route.request().method();
   if (method === "OPTIONS") return route.fulfill({ status: 200, headers: cors });
+  const data = applyEq(all, route.request().url());
   return route.fulfill({
     status: 200,
     headers: { ...cors, "content-type": "application/json", "content-range": `0-${data.length - 1}/${data.length}` },

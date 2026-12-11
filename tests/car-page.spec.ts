@@ -150,3 +150,119 @@ test.describe("car page", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });
+
+/**
+ * A model page with no priced row of its own: every 300SL sale on BaT is filed
+ * under the Gullwing or Roadster (ADR 0005), so `mercedes-benz/300sl` is only
+ * named by its variants' `parent_slug`, as in production.
+ */
+const sl = (slug: string, model: string, median: number, years: [number, number]): ModelStatsRow => ({
+  slug,
+  make: "Mercedes-Benz",
+  model,
+  year_min: years[0],
+  year_max: years[1],
+  sales_total: 14,
+  sales_12m: 3,
+  last_sale_date: daysAgo(30),
+  first_month: monthStart(59),
+  monthly_median: Array.from({ length: 60 }, () => median),
+  monthly_count: Array.from({ length: 60 }, () => 3),
+  parent_slug: "mercedes-benz/300sl",
+});
+
+test.describe("model priced only by variant", () => {
+  test.use({
+    data: {
+      models: [sl("mercedes-benz/300sl-gullwing", "300SL Gullwing", 1_555_500, [1954, 1957]), sl("mercedes-benz/300sl-roadster", "300SL Roadster", 1_300_000, [1957, 1962])],
+      sales: [],
+    },
+  });
+
+  test("the model's page lists its variants instead of a dead end", async ({ page }) => {
+    await page.goto("/car/mercedes-benz/300sl");
+    await expect(page.getByRole("heading", { level: 1, name: "Mercedes-Benz 300SL" })).toBeVisible();
+    await expect(page).toHaveTitle(/^Mercedes-Benz 300SL · /);
+    await expect(page.getByText("There is no single price for the 300SL", { exact: false })).toBeVisible();
+    await expect(page.getByText("Model not found")).toHaveCount(0);
+
+    // Each variant's own median, cheapest first; nothing is computed for the 300SL itself.
+    const rows = page.getByRole("table", { name: /Variants of the Mercedes-Benz 300SL/ }).getByRole("row");
+    await expect(rows.nth(1)).toContainText("300SL Roadster");
+    await expect(rows.nth(1)).toContainText("$1,300,000");
+    await expect(rows.nth(2)).toContainText("300SL Gullwing");
+    await expect(rows.nth(2)).toContainText("$1,555,500");
+
+    await page.getByRole("link", { name: "300SL Gullwing" }).click();
+    await expect(page).toHaveURL(/\/car\/mercedes-benz\/300sl-gullwing$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Mercedes-Benz 300SL Gullwing" })).toBeVisible();
+  });
+
+  test("a variant links to its siblings and back to the model's page", async ({ page }) => {
+    await page.goto("/car/mercedes-benz/300sl-gullwing");
+    const family = page.getByRole("navigation", { name: "300SL variants" });
+    await expect(family.getByRole("link", { name: /300SL Roadster/ })).toBeVisible();
+    await expect(family.getByRole("link", { name: /300SL Gullwing/ })).toHaveAttribute("aria-current", "page");
+
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "300SL", exact: true }).click();
+    await expect(page).toHaveURL(/\/car\/mercedes-benz\/300sl$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Mercedes-Benz 300SL" })).toBeVisible();
+
+    await page.goBack();
+    await family.getByRole("link", { name: "All 300SL" }).click();
+    await expect(page).toHaveURL(/\/car\/mercedes-benz\/300sl$/);
+  });
+});
+
+/**
+ * The VW military family from production: no row for `volkswagen/military`, two
+ * priced variants, and the Schwimmwagen, whose one sale is older than the
+ * five-year series, so it has a row but no priced month.
+ */
+const vw = (slug: string, model: string, median: number | null, lastSale: string, total: number): ModelStatsRow => ({
+  slug,
+  make: "Volkswagen",
+  model,
+  year_min: 1944,
+  year_max: 1985,
+  sales_total: total,
+  sales_12m: 0,
+  last_sale_date: lastSale,
+  first_month: monthStart(59),
+  monthly_median: Array.from({ length: 60 }, () => median),
+  monthly_count: Array.from({ length: 60 }, () => (median == null ? 0 : 1)),
+  parent_slug: "volkswagen/military",
+});
+
+test.describe("model with no sale in five years", () => {
+  test.use({
+    data: {
+      models: [
+        vw("volkswagen/iltis", "Iltis (Type 183)", 8_600, daysAgo(400), 6),
+        vw("volkswagen/kubelwagen", "Kübelwagen (Type 82)", 99_000, daysAgo(900), 2),
+        vw("volkswagen/schwimmwagen", "Schwimmwagen (Type 166)", null, "2020-09-16", 1),
+      ],
+      sales: [],
+    },
+  });
+
+  test("says when it last sold, shows no price, and links to its family", async ({ page }) => {
+    await page.goto("/car/volkswagen/schwimmwagen");
+    await expect(page.getByRole("heading", { level: 1, name: "Volkswagen Schwimmwagen (Type 166)" })).toBeVisible();
+    const message = page.getByRole("status");
+    await expect(message).toContainText("in the last five years");
+    await expect(message).toContainText("The last of its 1 sale was on Sep 16, 2020.");
+    await expect(page.getByText("$", { exact: false })).toHaveCount(0);
+
+    await message.getByRole("link", { name: "Other Military variants" }).click();
+    await expect(page).toHaveURL(/\/car\/volkswagen\/military$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Volkswagen Military" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Iltis (Type 183)" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kübelwagen (Type 82)" })).toBeVisible();
+  });
+
+  test("a slug with no row at all is still not found", async ({ page }) => {
+    await page.goto("/car/volkswagen/thing");
+    await expect(page.getByRole("heading", { level: 1, name: "Model not found" })).toBeVisible();
+  });
+});

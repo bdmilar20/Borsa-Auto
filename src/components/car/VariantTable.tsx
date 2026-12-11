@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { MIN_ENDPOINT_SALES, familyRoot, type MarketModel } from "@/lib/marketModel";
+import { MIN_ENDPOINT_SALES, familyOf, type MarketModel } from "@/lib/marketModel";
 import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
  * page navigate between them; this is where they are compared, the way
  * Classic.com splits a model's market by variant. Changes come from each
  * variant's own monthly series through `changeOver`, the same as every other
- * change on the page. Hidden when the model has no variants.
+ * change on the page. Hidden when the model has no variants. A model with no
+ * priced row of its own (every sale filed under a variant) lists its variants
+ * only, and needs two of them to compare.
  */
 /**
  * Quote a variant's change only when both ends of the window are real months of
@@ -40,18 +42,18 @@ const VariantTable = ({
   range: RangeKey;
   className?: string;
 }) => {
-  const root = familyRoot(car, models);
-  const variants = models.filter((m) => m.parentId === root.id).sort((a, b) => a.avgPrice - b.avgPrice);
-  if (variants.length === 0) return null;
+  const group = familyOf(car.id, models);
+  if (!group || group.variants.length === 0) return null;
+  const family = group.root ? [group.root, ...group.variants] : group.variants;
+  if (family.length < 2) return null;
   const months = monthsIn(range);
-  const family = [root, ...variants];
 
   return (
     <section aria-labelledby="model-family" className={className}>
       <SectionLabel id="model-family" className="mb-3">MODEL FAMILY</SectionLabel>
       <div className="relative overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">The {root.model} and its variants compared</caption>
+          <caption className="sr-only">The {group.name} and its variants compared</caption>
           <thead>
             <tr className="border-b border-border text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
               <th scope="col" className="h-10 px-3 text-left font-medium">Variant</th>

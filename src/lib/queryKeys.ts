@@ -17,6 +17,7 @@ export const queryKeys = {
   // Market data (public, shared by every user)
   marketModels: () => ["market-models"] as const,
   marketSnapshot: () => ["market-snapshot"] as const,
+  dormantModel: (slug: string) => ["dormant-model", slug] as const,
   modelSales: (slug: string | undefined) => ["model-sales", slug] as const,
   modelSalesHistory: (slug: string | undefined) => ["model-sales-history", slug] as const,
   topSales: (make: string | undefined) => ["top-sales", make] as const,

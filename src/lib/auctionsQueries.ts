@@ -3,8 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { queryKeys } from "@/lib/queryKeys";
 import {
+  toDormantModel,
   toMarketModel,
   type AuctionSale,
+  type DormantModel,
+  type DormantModelRow,
   type MarketModel,
   type MarketSnapshot,
   type ModelStatsRow,
@@ -204,6 +207,21 @@ export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
   return toLiveAuctions((data ?? []) as LiveAuctionRow[]);
 }
 
+/**
+ * One model's identity and last sale, for a page whose model has no priced month
+ * in the five-year series (`toMarketModel` leaves it out of every list). Null
+ * when the slug has no row at all.
+ */
+export async function fetchDormantModel(slug: string): Promise<DormantModel | null> {
+  const { data, error } = await supabase
+    .from("model_price_stats")
+    .select("slug, make, model, year_min, year_max, sales_total, last_sale_date, parent_slug")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  return toDormantModel(data as DormantModelRow | null);
+}
+
 /** The price model's weights: seven rows, refitted daily (see `src/lib/priceModel.ts`). */
 /** The model's curated, licensed photo, or null when none has been reviewed for it. */
 export async function fetchModelPhoto(slug: string): Promise<ModelPhoto | null> {
@@ -299,6 +317,10 @@ export const useMarketModels = ({ enabled = true }: { enabled?: boolean } = {}) 
 /** Start the market model fetch ahead of need (search intent); a no-op while the cache is fresh. */
 export const prefetchMarketModels = (queryClient: QueryClient) =>
   queryClient.prefetchQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS });
+
+/** See `fetchDormantModel`; only asked once the priced models have loaded without `slug`. */
+export const useDormantModel = (slug: string, enabled: boolean) =>
+  useQuery({ queryKey: queryKeys.dormantModel(slug), queryFn: () => fetchDormantModel(slug), staleTime: STALE_MS, enabled });
 
 export const useModelSales = (slug: string | undefined) =>
   useQuery({
