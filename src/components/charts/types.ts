@@ -5,6 +5,12 @@ export interface ChartPoint {
   /** ISO date, the first of the month: `yyyy-mm-dd`. */
   t: string;
   v: number;
+  /**
+   * Sales behind this point, where the series is a rolling median. When set,
+   * the chart's summary quotes a change only if both ends of the window rest on
+   * `MIN_ENDPOINT_SALES`, the rule every model change on the site follows.
+   */
+  n?: number;
 }
 
 /** A monthly count (sales) drawn as thin bars along the bottom of the plot. */

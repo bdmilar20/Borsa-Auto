@@ -107,7 +107,7 @@ const StockChart = (props: StockChartProps) => {
     () =>
       inputs.map((s) =>
         s.points
-          .map((p): Prepared => ({ ms: isoToMs(p.t), v: p.v }))
+          .map((p): Prepared => ({ ms: isoToMs(p.t), v: p.v, n: p.n }))
           .filter((p) => Number.isFinite(p.v))
           .sort((a, b) => a.ms - b.ms),
       ),

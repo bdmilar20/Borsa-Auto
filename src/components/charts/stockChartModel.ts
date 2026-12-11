@@ -9,6 +9,7 @@ import {
   windowOf,
 } from "@/lib/marketMetrics";
 import { formatMonthLong, formatMonthYear, timeTicks } from "@/lib/timeAxis";
+import { MIN_ENDPOINT_SALES } from "@/lib/marketModel";
 import type { PlotRect } from "./ChartBody";
 import { VOLUME_SHARE } from "./layout";
 import { niceTicks } from "./niceTicks";
@@ -27,7 +28,12 @@ export interface Dot extends ChartMarker {
 export interface Prepared {
   ms: number;
   v: number;
+  /** Sales behind the point, when the series carries them (`ChartPoint.n`). */
+  n?: number;
 }
+
+/** A window end resting on too few sales to quote a change from (`MIN_ENDPOINT_SALES`). */
+const thinEnd = (p: Prepared | undefined): boolean => p?.n !== undefined && p.n < MIN_ENDPOINT_SALES;
 
 /** Index into a sorted `times` array of the time nearest `t`; ties go to the earlier one. */
 export const nearestIndex = (times: number[], t: number): number => {
@@ -236,7 +242,8 @@ export function readoutFor(view: ChartView | null, s: ReadoutState): ChartReadou
 
 /**
  * The chart as a sentence, for screen readers: the window's start, end,
- * change, high and low, without walking the line month by month.
+ * change, high and low, without walking the line month by month. A series
+ * whose window ends rest on too few sales gets no change, as on the page.
  */
 export function describeView(
   view: ChartView | null,
@@ -250,7 +257,8 @@ export function describeView(
     const first = vals[0];
     const last = vals[vals.length - 1];
     const name = isMulti ? `${inputs[i]?.name ?? "Series"}: ` : "";
-    if (percent) return `${name}${format.value(last)}`;
+    const quotable = !thinEnd(row.vis[0]) && !thinEnd(row.vis[row.vis.length - 1]);
+    if (percent) return `${name}${quotable ? format.value(last) : "not enough sales to quote"}`;
     let hiAt = 0;
     let loAt = 0;
     vals.forEach((v, j) => {
@@ -258,7 +266,8 @@ export function describeView(
       if (v < vals[loAt]) loAt = j;
     });
     return (
-      `${name}${format.value(first)} to ${format.value(last)} (${formatPct(changeBetween(first, last))}); ` +
+      `${name}${format.value(first)} to ${format.value(last)} ` +
+      `(${quotable ? formatPct(changeBetween(first, last)) : "not enough sales to quote a change"}); ` +
       `high ${format.value(vals[hiAt])} in ${formatMonthYear(row.vis[hiAt].ms)}, ` +
       `low ${format.value(vals[loAt])} in ${formatMonthYear(row.vis[loAt].ms)}`
     );

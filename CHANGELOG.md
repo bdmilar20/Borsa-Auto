@@ -53,6 +53,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   garage watchlists and the onboarding picks apply the same 5-sale rule: a change from too
   few sales shows a dash. The screener and compare tray label the rolling median "Median"
   rather than "Avg Price".
+- Model charts' screen-reader summaries (brand, car and compare charts) follow the same
+  rule: a series whose window rests on fewer than 5 sales at either end reads "not enough
+  sales to quote" instead of a change.
 - On a tablet (768-1023px) the header's account button sat off screen; the search field
   now widens from 1024px. Research's earlier-month links are 24px tap targets on a phone.
 - A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;
