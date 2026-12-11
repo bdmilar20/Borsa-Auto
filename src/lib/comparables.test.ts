@@ -39,7 +39,7 @@ describe("sortSales", () => {
   it("puts missing values last in either direction", () => {
     expect(sortSales([a, b, c], "mileage", "asc").map((s) => s.id)).toEqual([a.id, c.id, b.id]);
     expect(sortSales([a, b, c], "mileage", "desc").map((s) => s.id)).toEqual([c.id, a.id, b.id]);
-    expect(sortSales([a, b, c], "year", "desc").at(-1)?.id).toBe(c.id);
+    expect(sortSales([a, b, c], "year", "desc").slice(-1)[0]?.id).toBe(c.id);
   });
 
   it("sorts by date and does not mutate its input", () => {

@@ -50,7 +50,7 @@ describe("index_make_country matches the app's country table", () => {
     .sort()
     .map((f) => readFileSync(path.join(dir, f), "utf8"))
     .filter((text) => text.includes(DEFINES))
-    .at(-1) as string;
+    .slice(-1)[0] as string;
   const view = sql.slice(sql.indexOf(DEFINES));
   const body = view.slice(0, view.indexOf(") as t(make, country)"));
   const pairs = [...body.matchAll(/\('([^']+)','([^']+)'\)/g)].map(([, make, country]) => [make, country]);

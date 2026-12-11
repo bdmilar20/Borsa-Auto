@@ -162,7 +162,7 @@ describe("movers", () => {
   it("never reads past the as-of month", () => {
     const t = truncateTo(model({}), "2026-11-01")!;
     expect(t.priceHistory).toEqual([100, 100, 100, 100]);
-    expect(t.monthLabels.at(-1)).toBe("Nov 2026");
+    expect(t.monthLabels.slice(-1)[0]).toBe("Nov 2026");
     expect(t.sampleSizes).toHaveLength(4);
     expect(truncateTo(model({}), "2019-01-01")).toBeNull();
   });
