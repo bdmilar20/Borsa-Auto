@@ -27,6 +27,7 @@ export const queryKeys = {
   priceModelTerms: () => ["price-model-terms"] as const,
   modelDrivers: (slug: string | undefined) => ["model-drivers", slug] as const,
   modelPhoto: (slug: string | undefined) => ["model-photo", slug] as const,
+  modelPhotos: () => ["model-photos"] as const,
   dataQuality: () => ["data-quality"] as const,
   dataFreshness: () => ["data-freshness"] as const,
 

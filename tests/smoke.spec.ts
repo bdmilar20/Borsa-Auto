@@ -1014,6 +1014,40 @@ test.describe("signed in", () => {
     ).toBeVisible();
   });
 
+  test("model lists show the curated photo, else the make's mark (stubbed)", async ({
+    page,
+  }) => {
+    await page.goto("/brand/porsche");
+    const models = page.getByRole("table");
+    const thumb = models.getByRole("img", { name: "1981 Porsche 911 SC" });
+    await expect(thumb).toBeVisible();
+    // The small Wikimedia width, never a listing photo; credit on hover.
+    await expect(thumb).toHaveAttribute("src", /^https:\/\/upload\.wikimedia\.org\/.+\/500px-Porsche_911_SC\.jpg$/);
+    await expect(thumb.locator("..")).toHaveAttribute("title", "1981 Porsche 911 SC. Photo: Test Author / CC BY-SA 4.0");
+
+    const input = await openPalette(page, "Control+k");
+    await input.fill("911 1980");
+    await expect(
+      page.getByRole("option", { name: /Porsche 911 SC/ }).getByRole("img", { name: "1981 Porsche 911 SC" }),
+    ).toBeVisible();
+    await expect(page.locator('img[src*="bringatrailer.com"]')).toHaveCount(0);
+  });
+
+  test("model lists fall back to the make's mark with no photo (stubbed)", async ({
+    page,
+  }) => {
+    await page.route("**/rest/v1/model_photos**", (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 200, headers: corsHeaders })
+        : route.fulfill({ status: 200, headers: { ...corsHeaders, "content-type": "application/json" }, body: "[]" }),
+    );
+    await page.goto("/brand/porsche");
+    const models = page.getByRole("table");
+    await expect(models.getByRole("link", { name: "911 SC", exact: true })).toBeVisible();
+    await expect(models.getByRole("img", { name: "Porsche" })).toBeVisible();
+    await expect(models.locator("img")).toHaveCount(0);
+  });
+
   test("garage: add, value and remove a car (stubbed)", async ({ page }) => {
     await page.goto("/garage");
     await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();

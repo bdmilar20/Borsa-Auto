@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import MakeMark from "@/components/shared/MakeMark";
+import ModelThumb from "@/components/shared/ModelThumb";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { describe } from "@/lib/carContext";
 import { formatUsd } from "@/lib/marketMetrics";
@@ -90,7 +91,7 @@ const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps
               <CommandGroup heading={q ? "Models" : "Most traded"}>
                 {results.map((car) => (
                   <CommandItem key={car.id} value={car.id} onSelect={() => go(`/car/${car.id}`)} className="gap-3">
-                    <MakeMark make={car.make} size="sm" className="rounded-sm" />
+                    <ModelThumb slug={car.id} make={car.make} className="w-9" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] leading-tight">
                         {car.make} {car.model}

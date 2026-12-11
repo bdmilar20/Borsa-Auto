@@ -32,6 +32,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 - Ingest run health: each scheduled ingest writes a job summary and an `ingest_runs` row,
   and fails (emailing the owner) when the data is stale. The app footer shows
   "Data as of" the newest sale, linked to the freshness table on `/data`.
+- Model photos for 107 more models (291 in all), each checked against the model's
+  generation. The brand page model list, search results and similar-model cards now show
+  the photo as a thumbnail, or the make's monogram where there is none.
 
 ### Security
 

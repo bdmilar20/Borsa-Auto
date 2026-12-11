@@ -10,6 +10,7 @@ import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
 import type { ChartReadout } from "@/components/charts/types";
 import PanelMessage from "@/components/shared/PanelMessage";
 import MakeMark from "@/components/shared/MakeMark";
+import ModelThumb from "@/components/shared/ModelThumb";
 import StatStrip, { type StatTile } from "@/components/shared/StatStrip";
 import PriceModelPanel from "@/components/car/PriceModelPanel";
 import ModelFamily from "@/components/car/ModelFamily";
@@ -458,8 +459,15 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
                 }}
                 className="cursor-pointer rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <p className="mb-1 text-[15px] font-medium text-foreground">{sc.make} {sc.model}</p>
-                <p className="mb-2 text-xs text-muted-foreground">{sc.yearStart}–{sc.yearEnd}</p>
+                {/* A small thumbnail beside the title, like the lists: a full-width
+                    image would leave cards without a photo mostly empty. */}
+                <div className="mb-2 flex items-start gap-3">
+                  <ModelThumb slug={sc.id} make={sc.make} className="w-16 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="mb-1 text-[15px] font-medium text-foreground">{sc.make} {sc.model}</p>
+                    <p className="text-xs text-muted-foreground">{sc.yearStart}–{sc.yearEnd}</p>
+                  </div>
+                </div>
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="text-lg font-semibold tabular-nums text-foreground">{formatUsd(sc.avgPrice)}</p>

@@ -6,6 +6,7 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import Sparkline from "@/components/shared/Sparkline";
 import MakeMark from "@/components/shared/MakeMark";
+import ModelThumb from "@/components/shared/ModelThumb";
 import StatStrip from "@/components/shared/StatStrip";
 import StockChart from "@/components/charts/StockChart";
 import { USD_FORMAT, modelPoints } from "@/components/charts/adapters";
@@ -429,18 +430,23 @@ const BrandPage = () => {
                   className="group cursor-pointer border-b border-border transition-colors hover:bg-surface-hover"
                 >
                   <td className="px-3 py-3 md:py-2">
-                    <Link
-                      to={`/car/${c.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    >
-                      {c.model}
-                    </Link>
-                    <p className="font-mono text-[11px] text-muted-foreground">
-                      {[era, segment === "Other" ? "" : segment]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <ModelThumb slug={c.id} make={c.make} className="w-12" />
+                      <div className="min-w-0">
+                        <Link
+                          to={`/car/${c.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        >
+                          {c.model}
+                        </Link>
+                        <p className="font-mono text-[11px] text-muted-foreground">
+                          {[era, segment === "Other" ? "" : segment]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
                     {formatCount(c.auctionVolume)}

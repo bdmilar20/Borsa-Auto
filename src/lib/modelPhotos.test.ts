@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toModelPhoto, wikimediaThumb, type ModelPhotoRow } from "./modelPhotos";
+import { toModelPhoto, toModelPhotoMap, wikimediaThumb, type ModelPhotoRow } from "./modelPhotos";
 
 const row: ModelPhotoRow = {
   slug: "porsche/993",
@@ -38,5 +38,16 @@ describe("wikimediaThumb", () => {
     expect(wikimediaThumb(row.image_url, 500)).toBe(
       "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Porsche_911_%28993%29.jpg/500px-Porsche_911_%28993%29.jpg",
     );
+  });
+});
+
+describe("toModelPhotoMap", () => {
+  it("keys valid photos by slug and drops any off Wikimedia", () => {
+    const map = toModelPhotoMap([
+      row,
+      { ...row, slug: "porsche/964", image_url: "https://bringatrailer.com/wp-content/uploads/x.jpg" },
+    ]);
+    expect([...map.keys()]).toEqual(["porsche/993"]);
+    expect(map.get("porsche/993")?.depicts).toBe(row.depicts);
   });
 });
