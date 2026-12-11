@@ -13,6 +13,9 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   user data (auctions, sales, research and data-quality queries; preferences, watchlists
   and garage hooks): paging, empty and null rows, errors, local fallback. These files go
   from 0-31% to 69-98% line coverage.
+- Running the app locally without Supabase credentials shows a setup page naming the missing
+  variables instead of a blank screen, and the README's quickstart lists what works on a
+  fresh clone (tests, browser tests, builds) and the one-time Playwright browser install.
 
 ### Changed
 

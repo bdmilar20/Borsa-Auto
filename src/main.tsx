@@ -1,5 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import MissingEnv from "@/components/layout/MissingEnv";
+import { missingSupabaseEnv } from "@/integrations/supabase/client";
 import "./index.css";
 
 // After a deploy, a tab opened on the previous build asks for page chunks whose
@@ -13,4 +15,10 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 window.addEventListener("load", () => sessionStorage.removeItem("borsa.chunkReload"));
 
-createRoot(document.getElementById("root")!).render(<App />);
+if (missingSupabaseEnv.length > 0) {
+  console.error(`Missing ${missingSupabaseEnv.join(", ")}: copy .env.example to .env and set them.`);
+}
+
+createRoot(document.getElementById("root")!).render(
+  missingSupabaseEnv.length > 0 ? <MissingEnv names={missingSupabaseEnv} /> : <App />,
+);
