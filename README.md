@@ -130,11 +130,11 @@ setup, use the [live app](https://borsa-auto.vercel.app).
 | `npm run dev` / `npm run dev:landing` | App (:8080) / landing site (:8081) |
 | `npm run typecheck` | `tsc -b` across all project references |
 | `npm run lint` | ESLint, whole repo |
-| `npm test` | Vitest unit tests (metrics, index, parsers, price model, query hooks) |
+| `npm test` | Vitest unit tests (metrics, index, parsers, price model, query hooks, SQL ↔ TypeScript parity) |
 | `npm run test:coverage` | Unit tests with a coverage report in `coverage/` |
 | `npx playwright test` | Browser smoke and axe accessibility tests; boots Vite and stubs every Supabase call |
 | `npm run check` | typecheck + lint + unit tests |
-| `npm run check:data` | Data contracts on the published views, read through the public API ([ADR 0014](docs/adr/0014-data-contracts-on-the-public-api.md)) |
+| `npm run check:data` | Data contracts on the published views and the `auctions` funnel, read through the public API ([ADR 0014](docs/adr/0014-data-contracts-on-the-public-api.md); measured [source profile](docs/PROJECT.md#source-profile-auctions-measured-2026-12-11)) |
 | `node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
 
 Ingest writes with `SUPABASE_SECRET_KEY` in `.env.local` (gitignored). CI runs typecheck,

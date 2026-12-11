@@ -14,6 +14,14 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   and gaps, and freshness (newest sale under 48 h). It fails the scheduled run with a job
   summary when a contract breaks; `npm run check:data` runs it locally
   ([ADR 0014](docs/adr/0014-data-contracts-on-the-public-api.md)).
+- The data contracts also check the `auctions` table through its daily stage counts: every
+  stage known, the priced flag and exclusion reason agreeing with the classifier, and
+  sell-through between 60% and 90% (78.6% today). A measured profile of the table
+  (duplicates, null rates, price and year bounds, thin models) is in
+  [PROJECT.md](docs/PROJECT.md#source-profile-auctions-measured-2026-12-11).
+- CI fails when a definition kept in both SQL and TypeScript drifts: the index parameters,
+  the collector-car and comparable-sale rules and the `/data` stages are read from the
+  newest migration and compared with the app (`src/lib/sqlParity.test.ts`).
 - Unit tests for the Supabase reads behind prices, the index, research briefs, /data and
   user data (auctions, sales, research and data-quality queries; preferences, watchlists
   and garage hooks): paging, empty and null rows, errors, local fallback. These files go
