@@ -10,36 +10,12 @@ updates:
       prefix: build
       include: scope
     groups:
-      # One PR a week for routine bumps; majors arrive individually so each can be read.
+      # One PR a week for routine bumps.
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # React 19, Vite 6+, Tailwind 4 and ESLint 10 are deliberate migrations, not bumps.
-      - dependency-name: "react"
-        update-types: [version-update:semver-major]
-      - dependency-name: "react-dom"
-        update-types: [version-update:semver-major]
-      - dependency-name: "@types/react*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "vite"
-        update-types: [version-update:semver-major]
-      - dependency-name: "tailwindcss"
-        update-types: [version-update:semver-major]
-      # tailwind-merge 3 targets Tailwind 4 only; it moves with tailwindcss.
-      - dependency-name: "tailwind-merge"
-        update-types: [version-update:semver-major]
-      - dependency-name: "eslint"
-        update-types: [version-update:semver-major]
-      # @eslint/js 10's recommended config needs ESLint 10's rules; it moves with eslint.
-      - dependency-name: "@eslint/js"
-        update-types: [version-update:semver-major]
-      # Vitest 4+ needs Vite 6+, so it moves with vite; coverage-v8 pins the same major.
-      - dependency-name: "vitest"
-        update-types: [version-update:semver-major]
-      - dependency-name: "@vitest/*"
-        update-types: [version-update:semver-major]
-      # v7 turns on the React Compiler rules: 17 errors that need render refactors (PR #24).
-      - dependency-name: "eslint-plugin-react-hooks"
+      # Majors are migrations done by hand on a branch, not weekly bumps (held today: React 19, Vite 6, Tailwind 4, ESLint 10, TypeScript 7).
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
