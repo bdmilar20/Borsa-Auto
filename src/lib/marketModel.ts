@@ -183,6 +183,91 @@ export function quantile(values: number[], q: number): number | null {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-/** The model a page belongs under: itself, or the model it is a variant of. */
-export const familyRoot = (car: MarketModel, models: MarketModel[]): MarketModel =>
-  (car.parentId && models.find((m) => m.id === car.parentId)) || car;
+/**
+ * A model and its variants (ADR 0005): make → model → variant.
+ *
+ * `root` is the model's own priced row, or null when it has none. That happens
+ * when every sold car on a BaT page was filed under a variant (the 300SL page is
+ * all Gullwings and Roadsters), so the page has no price of its own and drops
+ * out of `model_price_stats`; its variants still name it in `parent_slug`.
+ */
+export interface ModelFamily {
+  /** The model's slug, which is also its `/car/:make/:model` route. */
+  id: string;
+  /** Display name: the model's own, or one derived from its variants when it has no row. */
+  name: string;
+  root: MarketModel | null;
+  /** Variants, cheapest first. */
+  variants: MarketModel[];
+}
+
+/**
+ * The family the page `id` belongs to, whether `id` is the model, one of its
+ * variants, or a model with no priced row of its own. Null when `id` is neither
+ * a priced model nor named as any variant's parent.
+ */
+export function familyOf(id: string, models: MarketModel[]): ModelFamily | null {
+  const self = models.find((m) => m.id === id);
+  const familyId = self?.parentId ?? id;
+  const root = models.find((m) => m.id === familyId) ?? null;
+  const variants = models.filter((m) => m.parentId === familyId).sort((a, b) => a.avgPrice - b.avgPrice);
+  if (!root && variants.length === 0) return null;
+  return { id: familyId, name: root?.model ?? familyName(familyId, variants), root, variants };
+}
+
+/**
+ * A name for a model that has no row: the words its variants' names share
+ * ("300SL Gullwing", "300SL Roadster" → "300SL"), else its slug in title case
+ * (`volkswagen/military` → "Military"). Words with digits keep upper case, as
+ * model codes do ("300sl" → "300SL").
+ */
+export function familyName(slug: string, variants: Pick<MarketModel, "model">[]): string {
+  const names = variants.map((v) => v.model.split(/\s+/));
+  const shared: string[] = [];
+  // One variant's name has no "shared" words to go by, so it takes the slug.
+  for (let i = 0; names.length > 1 && names.every((n) => n.length > i + 1 && n[i] === names[0][i]); i++) {
+    shared.push(names[0][i]);
+  }
+  if (shared.length > 0) return shared.join(" ");
+  const tail = slug.slice(slug.indexOf("/") + 1);
+  return tail
+    .split("-")
+    .filter(Boolean)
+    .map((w) => (/\d/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    .join(" ");
+}
+
+/**
+ * A model with a row in `model_price_stats` but no sold month in its five-year
+ * series, so `toMarketModel` drops it from every list (the Schwimmwagen's one
+ * sale was in 2020). Its page says when it last sold instead of "not found".
+ */
+export interface DormantModel {
+  id: string;
+  parentId?: string;
+  make: string;
+  model: string;
+  yearStart: number;
+  yearEnd: number;
+  totalSales: number;
+  lastSaleDate: string | null;
+}
+
+export type DormantModelRow = Pick<
+  ModelStatsRow,
+  "slug" | "make" | "model" | "year_min" | "year_max" | "sales_total" | "last_sale_date" | "parent_slug"
+>;
+
+export const toDormantModel = (row: DormantModelRow | null): DormantModel | null =>
+  row && row.make && row.model
+    ? {
+        id: row.slug,
+        parentId: row.parent_slug ?? undefined,
+        make: row.make,
+        model: row.model,
+        yearStart: row.year_min ?? 0,
+        yearEnd: row.year_max ?? 0,
+        totalSales: row.sales_total,
+        lastSaleDate: row.last_sale_date,
+      }
+    : null;

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  familyRoot,
+  familyName,
+  familyOf,
   fillHistory,
   MIN_ENDPOINT_SALES,
   MIN_SALES_FOR_RANKING,
   quantile,
+  toDormantModel,
   toMarketModel,
   type ModelStatsRow,
 } from "@/lib/marketModel";
@@ -191,19 +193,111 @@ describe("quantile edge cases", () => {
   });
 });
 
-describe("familyRoot", () => {
+describe("familyOf", () => {
   const parent = toMarketModel(row({ slug: "lamborghini/aventador", model: "Aventador" }))!;
-  const variant = toMarketModel(row({ slug: "lamborghini/aventador-svj", parent_slug: "lamborghini/aventador" }))!;
+  const svj = toMarketModel(
+    row({ slug: "lamborghini/aventador-svj", model: "Aventador SVJ", parent_slug: "lamborghini/aventador", monthly_median: [500] }),
+  )!;
+  const sv = toMarketModel(
+    row({ slug: "lamborghini/aventador-sv", model: "Aventador SV", parent_slug: "lamborghini/aventador", monthly_median: [400] }),
+  )!;
+  // The 300SL shape from production: the BaT page has no priced row, only variants naming it.
+  const gullwing = toMarketModel(
+    row({ slug: "mercedes-benz/300sl-gullwing", make: "Mercedes-Benz", model: "300SL Gullwing", parent_slug: "mercedes-benz/300sl", monthly_median: [1_555_500] }),
+  )!;
+  const roadster = toMarketModel(
+    row({ slug: "mercedes-benz/300sl-roadster", make: "Mercedes-Benz", model: "300SL Roadster", parent_slug: "mercedes-benz/300sl", monthly_median: [1_300_000] }),
+  )!;
+  const models = [parent, svj, sv, gullwing, roadster];
 
-  it("files a variant under its model", () => {
-    expect(familyRoot(variant, [parent, variant])).toBe(parent);
+  it("files a variant under its model, with siblings cheapest first", () => {
+    const family = familyOf(svj.id, models)!;
+    expect(family.id).toBe("lamborghini/aventador");
+    expect(family.name).toBe("Aventador");
+    expect(family.root).toBe(parent);
+    expect(family.variants.map((v) => v.id)).toEqual(["lamborghini/aventador-sv", "lamborghini/aventador-svj"]);
   });
 
-  it("is the model itself when it has no parent", () => {
-    expect(familyRoot(parent, [parent, variant])).toBe(parent);
+  it("is the same family from the model's own page", () => {
+    expect(familyOf(parent.id, models)).toEqual(familyOf(svj.id, models));
   });
 
-  it("falls back to the variant when its parent is not loaded", () => {
-    expect(familyRoot(variant, [variant])).toBe(variant);
+  it("keeps a model with no variants as a family of one", () => {
+    const nsx = toMarketModel(row())!;
+    expect(familyOf(nsx.id, [nsx])).toEqual({ id: "acura/nsx", name: "NSX", root: nsx, variants: [] });
+  });
+
+  it("finds a model with no priced row through the variants that name it", () => {
+    const family = familyOf("mercedes-benz/300sl", models)!;
+    expect(family.root).toBeNull();
+    expect(family.name).toBe("300SL");
+    expect(family.variants.map((v) => v.model)).toEqual(["300SL Roadster", "300SL Gullwing"]);
+  });
+
+  it("gives a variant of a model with no row its siblings and the model's page", () => {
+    const family = familyOf(gullwing.id, models)!;
+    expect(family.id).toBe("mercedes-benz/300sl");
+    expect(family.root).toBeNull();
+    expect(family.variants).toHaveLength(2);
+  });
+
+  it("is null for a slug that is neither a model nor any variant's parent", () => {
+    expect(familyOf("jaguar/xj220", models)).toBeNull();
+  });
+});
+
+describe("familyName", () => {
+  it("takes the words every variant name shares", () => {
+    expect(familyName("mercedes-benz/300sl", [{ model: "300SL Gullwing" }, { model: "300SL Roadster" }])).toBe("300SL");
+  });
+
+  it("falls back to the slug in title case when the names share nothing", () => {
+    const vw = [{ model: "Iltis (Type 183)" }, { model: "Kübelwagen (Type 82)" }, { model: "Schwimmwagen (Type 166)" }];
+    expect(familyName("volkswagen/military", vw)).toBe("Military");
+  });
+
+  it("keeps model codes upper case in the slug fallback", () => {
+    expect(familyName("bmw/e30-m3", [])).toBe("E30 M3");
+  });
+
+  it("never takes a whole variant name as the model's", () => {
+    expect(familyName("porsche/911-carrera", [{ model: "Carrera" }, { model: "Carrera RS" }])).toBe("911 Carrera");
+  });
+
+  it("uses the slug when there is a single variant to go by", () => {
+    expect(familyName("volkswagen/military", [{ model: "Iltis (Type 183)" }])).toBe("Military");
+  });
+});
+
+describe("toDormantModel", () => {
+  it("keeps identity and last sale, and no price", () => {
+    const m = toDormantModel({
+      slug: "volkswagen/schwimmwagen",
+      make: "Volkswagen",
+      model: "Schwimmwagen (Type 166)",
+      year_min: 1944,
+      year_max: 1944,
+      sales_total: 1,
+      last_sale_date: "2020-09-16",
+      parent_slug: "volkswagen/military",
+    });
+    expect(m).toEqual({
+      id: "volkswagen/schwimmwagen",
+      parentId: "volkswagen/military",
+      make: "Volkswagen",
+      model: "Schwimmwagen (Type 166)",
+      yearStart: 1944,
+      yearEnd: 1944,
+      totalSales: 1,
+      lastSaleDate: "2020-09-16",
+    });
+    expect(m).not.toHaveProperty("avgPrice");
+  });
+
+  it("is null without a row or a name", () => {
+    expect(toDormantModel(null)).toBeNull();
+    expect(
+      toDormantModel({ slug: "x/y", make: null, model: "Y", year_min: null, year_max: null, sales_total: 0, last_sale_date: null }),
+    ).toBeNull();
   });
 });

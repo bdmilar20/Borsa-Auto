@@ -29,6 +29,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;
+  Volkswagen's military vehicles) no longer reads "Model not found": its page lists the
+  variants with their own medians, and each variant links back to it and to its siblings. A
+  model with no sale in five years (the Schwimmwagen) says when it last sold instead.
 - The dashboard's "top sale, last 12 months" and brand-page top sales took 4-11 s and
   sometimes timed out; two partial indexes on sold prices bring the query to a few
   milliseconds.
