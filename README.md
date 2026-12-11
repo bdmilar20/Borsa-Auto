@@ -98,15 +98,28 @@ flowchart LR
 
 ## Running locally
 
-Requires Node 26 (the ingest scripts run as TypeScript without a build step).
+Requires Node 26 (the ingest scripts run as TypeScript without a build step). Everything
+in the first block works on a fresh clone with no credentials:
 
 ```bash
-npm install
-cp .env.example .env    # add the Supabase publishable (anon) key
+npm ci
+npm test                              # unit tests
+npx playwright install chromium       # once: the browser the tests drive
+npx playwright test                   # boots Vite and stubs every Supabase call
+npm run build && npm run build:landing
+```
+
+The app reads market data from Supabase, so `npm run dev` needs the project URL and its
+publishable (anon) key:
+
+```bash
+cp .env.example .env    # then fill in VITE_SUPABASE_ANON_KEY
 npm run dev             # http://localhost:8080
 ```
 
-Without the key the app renders but data queries fail. The smoke tests need no `.env`.
+Without them the dev server shows a setup page naming what is missing. Every route except
+`/methodology` and `/data` asks you to sign in; to look around without any setup, use the
+[live app](https://borsa-auto.vercel.app).
 
 | Command | |
 | --- | --- |
