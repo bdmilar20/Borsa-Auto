@@ -31,11 +31,12 @@ Borsa Auto is market data for collector cars: every completed Bring a Trailer au
 
 ## Environment variables
 
-Set in Vercel and in a local `.env` (gitignored; copy `.env.example`):
+Set in Vercel and in a local `.env` (gitignored). `.env.example` holds both browser-safe
+values, so `cp .env.example .env` is enough:
 
 ```
 VITE_SUPABASE_URL=https://djriaznvhxxpmguupaui.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon key from Supabase dashboard>
+VITE_SUPABASE_ANON_KEY=<the project's anon (publishable) key>
 ```
 
 Shared client: `src/integrations/supabase/client.ts`.
@@ -63,14 +64,14 @@ Shared client: `src/integrations/supabase/client.ts`.
 | mileage | bigint | nullable |
 | url | text | **UNIQUE — used as upsert key** |
 | photo_url | text | BaT listing thumbnail. **Stored, never rendered**: BaT's terms forbid in-line linking (ADR 0010) |
-| sold_date | date | auction end date |
-| has_reserve | boolean | inverted from BaT's `noReserve` |
+| sold_date | date | auction end date (UTC) |
+| has_reserve | boolean | inverted from BaT's `noreserve` |
 | reserve_met | boolean | |
-| bid_count | bigint | |
-| location | text | countryCode from BaT |
+| bid_count | bigint | null for BaT rows (the feed has no bid count); set by the Cars & Bids importer |
+| location | text | `country_code` from BaT |
 | condition_notes | text | never populated |
 | matching_numbers, original_engine, repainted, modified, high_mileage, full_history_docs | boolean | condition flags; never populated (BaT's feed carries none) |
-| source | text | `bringatrailer`, `bringatrailer-non-vehicle` or `carsandbids` |
+| source | text | `bringatrailer` on every row today; the Cars & Bids importer writes `carsandbids` |
 | currency | text | default `"USD"` |
 | created_at | timestamptz | default now() |
 
@@ -113,7 +114,7 @@ Rebuilt by `20261209140000_model_price_stats_vehicle_lots.sql` (applied 2026-12-
 only lots where `public.is_vehicle_lot(title, slug)` is true. BaT files parts, manuals, signs,
 children's rides, bare trailers, replicas and "300SL-Style" conversions under model pages, and
 the ingest stores them as sales (a $43k trailer under the Ford GT made "+2686%"). The rule is
-title-based and narrow (~900 of ~200k sales); broad price or year heuristics were measured and
+title-based and narrow (494 of 255,657 rows on 2026-12-11); broad price or year heuristics were measured and
 rejected (see the migration header). It also adds `monthly_count` (sales behind each rolling
 median), which the client uses to refuse movers whose endpoints rest on fewer than 5 sales.
 
@@ -195,7 +196,8 @@ on temp files. Defined in `supabase/migrations/20261210120000_research_results.s
 - The app (`borsa-auto.vercel.app`) owns the session; the landing site only links to
   `/login` there (`src/landing/config.ts`, override with `VITE_APP_URL`). OAuth returns to
   `/auth/callback?next=`, which rejects off-site targets.
-- `RequireAuth` gates every app route except `/login`, `/auth/callback`, `/methodology` and `/data`.
+- `RequireAuth` gates every app route except `/login`, `/auth/callback`, `/methodology`,
+  `/data` and `/research` (with its briefs).
   It gates the UI only: market data stays readable with the anon key (public BaT results).
   Per-user tables (`user_preferences`, `user_watchlists`, `user_garage`) are readable only
   by their owner under RLS.
@@ -264,6 +266,7 @@ The migration files here extend an existing hosted database; they are not a comp
 | 07:10 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
 | 07:25 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
 | 07:40 daily | pg_cron `refresh-data-quality` | `/data` views |
+| 07:50 daily | GitHub Actions | `npm run check:data`: data contracts on the published views ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)) |
 | :23, :53 | pg_cron `ingest-watchdog` | opens an alert when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
 
 On insert, triggers resolve each row to a model (`model_slug`) and flag whether it is
@@ -286,7 +289,7 @@ against trimmed BaT payloads in `scripts/ingest/fixtures/`.
 | --- | --- | --- |
 | Backfill all history (resumable, hours) | `backfill.ts` (+ `load.ts` for `--dry-run` files) | manual |
 | New results from the last few days | `daily.ts` | `.github/workflows/ingest.yml`, daily 06:17 UTC |
-| Running auctions | `live.ts` → `live_auctions` | `.github/workflows/live-auctions.yml`, hourly ([ADR 0009](adr/0009-hourly-live-auction-sync.md)) |
+| Running auctions | `live.ts` → `live_auctions` | `.github/workflows/live-auctions.yml`, hourly, best effort ([ADR 0009](adr/0009-hourly-live-auction-sync.md), [0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
 | Cars & Bids authorized export | `cars-and-bids.ts` | manual |
 
 Workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily run also
@@ -317,6 +320,11 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   job `ingest-watchdog` (:23 and :53) runs `ingest_watchdog()`, which opens a row in
   `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, and resolves
   it when output arrives. `/data` lists the latest alerts.
+- **Data contracts** ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)).
+  `.github/workflows/data-contracts.yml` runs `npm run check:data` (`scripts/checks/`) at
+  07:50 UTC, after the daily refreshes. It reads the index, segment and model-price views
+  through the public API, as the app does, and fails the job on a broken contract (gaps,
+  duplicates, a missing segment, a stale month, a revoked grant).
 - **Restarts need a token.** If Vault holds `github_actions_token` (a fine-grained PAT on
   this repo only, Actions: read and write), the watchdog starts the overdue workflow
   through `workflow_dispatch`: the live sync at most hourly, the daily ingest at most every
@@ -327,31 +335,33 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
 
 Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`.
 
-- Body: `{"page":n,"per_page":36,"get_items":1,"get_stats":0,"sort":"td","base_filter":{...},"filter":{"keyword_pages":[]}}`.
+- Body: `{"page":n,"per_page":60,"get_items":1,"get_stats":0,"sort":"td","base_filter":{...},"filter":{"keyword_pages":[]}}`.
   `base_filter.keyword_pages` is a list of BaT page IDs, copied from the `base_filter` JSON
   embedded in a make/model page such as `https://bringatrailer.com/porsche/911/`.
-- **Every query caps at ~10,000 items (277 pages); later pages return empty.** An unfiltered
+- **Every query caps at ~10,000 items (167 pages of 60); later pages return empty.** An unfiltered
   query only reaches ~2 months back, so the backfill walks model pages and splits any model
   with more than 10k results (911 has ~21k) into its sub-model pages.
 - `per_page` above 60 is rejected, and very small values return HTTP 400; `sort` accepts
   only a short allowlist (`td` works).
 - Items carry title, url, `timestamp_end`, `current_bid`, `sold_text` ("Sold for" vs
   "Bid to" = reserve not met), `noreserve`, `country_code`, `thumbnail_url`, `year`.
+  `year` is null on every item as of 2026-12-11; the insert trigger reads it from the URL.
   No mileage or VIN fields.
 
 The retired Apify → Make.com pipeline (Make scenario `5342118`, deleted 2026-12-08) wrote
 the first rows; all 286 were deleted before the backfill.
 
 Still live in the database: the `trg_auctions_before_insert` trigger derives year/make/model from
-the URL slug (`/listing/{year}-{make}-{model}-{instance}/`) and tags rows without a leading
-year as `source = 'bringatrailer-non-vehicle'`; the frontend filters those out.
+the URL slug (`/listing/{year}-{make}-{model}-{instance}/`) and silently drops a row with no
+year in either (a sign, a lamp), so `auctions` holds no yearless listings. The daily
+ingest's "inserted" count includes those dropped rows.
 
 ### Known data quirks
 
 - `has_reserve` is the inverse of BaT's `noreserve` flag (`scripts/ingest/bat.ts`).
 - `sold_date` is the UTC date of the auction's end, so one ending after 7 pm US Eastern is
   dated the next day.
-- Null make/model on a non-vehicle listing is correct behavior, not a bug
+- Null make/model on a non-vehicle listing is correct behavior, not a bug.
 - The URL-slug parse splits some names wrongly ("Mercedes Benz Sl550"). It only affects
   the slug-derived `make` / `model` columns: pricing keys on `model_slug`, which comes from
   BaT's model page.
@@ -392,7 +402,7 @@ build under 4x CPU throttling with Playwright and the CDP Profiler.
 **Scores** (PSI performance score; before = 2026-12-10 after route splitting, #28; after
 = 2026-12-11 on production with #45, #46 and #47):
 
-| Page | Mobile before | Mobile after | Desktop before | Mobile after, notes |
+| Page | Mobile before | Mobile after | Desktop before | Notes (mobile after) |
 |---|---|---|---|---|
 | Landing (`borsaauto.com`) | 88 | 89 | 99 | LCP 3.7 s (hero paragraph), TBT 70 → 10 ms |
 | `/login` | 99 | 100 | 100 | |
@@ -424,10 +434,11 @@ instead of an `@import` in the CSS.
   Removing it means a lighter chart or a PostgREST-only client beside the shared one;
   not done.
 - LCP on the landing page (3.7 s) and `/methodology` (4.2 s): the LCP text paints only
-  after the route's JS chunk loads. The search palette's
-model list (~357 KB) is fetched on search intent (hover, focus or open), no longer on
-every page (#47). Lighthouse CLI (`npx lighthouse`) was not
-used: it is not a dependency and fetching it ad hoc was declined.
+  after the route's JS chunk loads.
+
+The search palette's model list (~357 KB) is fetched on search intent (hover, focus or
+open), no longer on every page (#47). Lighthouse CLI (`npx lighthouse`) was not used: it is
+not a dependency and fetching it ad hoc was declined.
 
 ## Vercel
 
