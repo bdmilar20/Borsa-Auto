@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
 import {
+  toCoverageTotals,
   toDataAsOf,
   toFreshness,
   toIngestAlerts,
@@ -9,6 +10,7 @@ import {
   toMakeCoverage,
   toMetrics,
   toYearCoverage,
+  type CoverageTotals,
   type FreshnessRow,
   type DataAsOf,
   type FreshnessSource,
@@ -87,5 +89,21 @@ export const useDataAsOf = () =>
     queryKey: queryKeys.dataFreshness(),
     queryFn: async (): Promise<DataAsOf | null> =>
       toDataAsOf(toFreshness((must(await supabase.rpc("data_freshness")) ?? []) as FreshnessRow[])),
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * Results ingested and priced since coverage began: the landing page's coverage
+ * figures. One small read of the per-year view behind /data.
+ */
+export const useCoverageTotals = () =>
+  useQuery({
+    queryKey: queryKeys.dataCoverage(),
+    queryFn: async (): Promise<CoverageTotals> =>
+      toCoverageTotals(
+        toYearCoverage(
+          must(await supabase.from("data_quality_by_year").select("sale_year, results, sold, priced, indexed")) as YearRow[],
+        ),
+      ),
     staleTime: 5 * 60_000,
   });

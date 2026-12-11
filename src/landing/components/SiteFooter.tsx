@@ -4,10 +4,12 @@ import {
   CONTACT_EMAIL,
   DASHBOARD_URL,
   DATA_SOURCE_NAME,
+  DATA_QUALITY_URL,
   DATA_SOURCE_URL,
   FOUNDED_YEAR,
   LEGAL_ENTITY,
   METHODOLOGY_URL,
+  RESEARCH_URL,
 } from "../config";
 
 const linkClass = "inline-flex min-h-10 items-center text-muted-foreground md:min-h-0 transition-colors hover:text-foreground";
@@ -28,11 +30,11 @@ const SiteFooter = () => (
         <div className="lg:col-span-4">
           <BrandLogo />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Price data and a live index for the collector car market, built from public auction results.
+            Price data, indexes and research briefs for the collector car market, built from public auction results.
           </p>
           <p className="mt-6 inline-flex items-center gap-2.5 border border-border px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-            <span aria-hidden className="h-1.5 w-1.5 animate-pulse-dot bg-foreground" />
-            Index refreshed hourly
+            <span aria-hidden className="h-1.5 w-1.5 bg-foreground" />
+            Results ingested daily
           </p>
         </div>
 
@@ -41,9 +43,11 @@ const SiteFooter = () => (
             <li><a href={DASHBOARD_URL} className={linkClass}>Dashboard</a></li>
             <li><a href={`${DASHBOARD_URL}#screener-heading`} className={linkClass}>Car pages</a></li>
             <li><a href={`${DASHBOARD_URL}#indexes-heading`} className={linkClass}>Indexes</a></li>
+            <li><a href={RESEARCH_URL} className={linkClass}>Research briefs</a></li>
           </Column>
           <Column title="Resources">
             <li><a href={METHODOLOGY_URL} className={linkClass}>How the index works</a></li>
+            <li><a href={DATA_QUALITY_URL} className={linkClass}>Data quality</a></li>
             <li>
               <a href={DATA_SOURCE_URL} target="_blank" rel="noreferrer" className={linkClass}>
                 Data: {DATA_SOURCE_NAME}
@@ -65,7 +69,7 @@ const SiteFooter = () => (
           &copy; {FOUNDED_YEAR} {LEGAL_ENTITY}. All rights reserved.
         </p>
         <div className="space-y-1 md:text-right">
-          <p>Data: {DATA_SOURCE_NAME} sold results, refreshed hourly.</p>
+          <p>Data: {DATA_SOURCE_NAME} results, ingested daily; prices and indexes recomputed hourly.</p>
           <p>Borsa Auto is market data, not an appraisal or investment advice.</p>
         </div>
       </div>

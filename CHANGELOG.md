@@ -51,9 +51,13 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Changed
 
+- Landing page brought up to date with the app: the hero shows the real "sales through"
+  date and daily cadence instead of "live", five product panels cropped from real captures
+  (index, movers, car page, research brief, data quality), coverage counts from the data
+  quality views, links to the public research briefs and data quality report, and a share
+  image for link previews.
 - Landing page and README screenshots recaptured from the current app (tiling dashboard,
-  research briefs, data quality, car photos); the landing's third panel now shows the
-  watchlist.
+  research briefs, data quality, car photos).
 - Repository cleanup: removed vendored agent skills, scaffold leftovers, 33 unused UI
   components and 30 unused dependencies. `npm run lint` now covers the whole repo and runs
   in CI, which also builds the landing site. Added a license, Dependabot, ADRs and this
@@ -66,6 +70,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- The landing page's Coverage section never appeared: its reveal animation started
+  watching before the figures loaded, so the section stayed transparent.
 - Content no longer jumps while the dashboard's index chart and the methodology page's
   chart load: both hold the space the loaded chart takes.
 - Screen readers now hear the screener as a table: each row keeps its cells and the model

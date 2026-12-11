@@ -30,6 +30,7 @@ export const queryKeys = {
   modelPhotos: () => ["model-photos"] as const,
   dataQuality: () => ["data-quality"] as const,
   dataFreshness: () => ["data-freshness"] as const,
+  dataCoverage: () => ["data-coverage"] as const,
 
   // Research briefs (/research)
   research: {

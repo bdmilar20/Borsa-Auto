@@ -8,7 +8,8 @@
  * them). Signed-in pages get a stub session; every data request is re-sent with the
  * public anon key, so nothing user-specific is read and nothing is written.
  * PNGs land in scripts/screenshots/out/ (gitignored). Convert to WebP at quality 82,
- * e.g. `cwebp -q 82 in.png -o out.webp`, into docs/images/ and public/product-preview.webp.
+ * e.g. `cwebp -q 82 in.png -o out.webp`, into docs/images/ and public/landing/ (product-preview
+ * becomes public/landing/dashboard.webp; the others are copies of the README images).
  * If the dashboard layout moves, update the crop boxes in
  * src/landing/components/Product.tsx from the BOXES line this prints.
  */

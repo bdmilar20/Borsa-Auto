@@ -6,7 +6,7 @@ const STEPS = [
   {
     n: "1",
     title: "Collect",
-    body: `Every completed ${DATA_SOURCE_NAME} auction that sold. The price is the winning bid in US dollars; reserve-not-met results are left out, because their last figure is a bid the seller refused.`,
+    body: `Every completed ${DATA_SOURCE_NAME} auction that sold. The price is the winning bid in US dollars; reserve-not-met results are left out, because their last figure is a bid the seller refused. Lots that are not a stock car, such as parts, replicas and engine swaps, are set aside too.`,
   },
   {
     n: "2",
