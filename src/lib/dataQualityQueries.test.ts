@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { supabaseFake, type Call, type Reply } from "@/test/supabaseFake";
+import { renderHook, waitFor } from "@/test/renderHook";
+
+vi.mock("@/integrations/supabase/client", async () => ({
+  supabase: (await import("@/test/supabaseFake")).supabaseFake.client,
+}));
+
+import { fetchDataQuality, useCoverageTotals, useDataAsOf } from "@/lib/dataQualityQueries";
+
+const NOW = new Date("2026-12-11T12:00:00Z");
+const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+
+// A report that reconciles: 1,000 results, 800 sold, 700 priced, 600 in the index.
+const TABLES: Record<string, Reply> = {
+  data_quality_funnel: {
+    data: [
+      ["reserve_not_met", 200],
+      ["non_usd", 20],
+      ["not_vehicle", 5],
+      ["modified", 75],
+      ["priced_other", 100],
+      ["index", 600],
+    ].map(([stage, n]) => ({ stage, n, priced_flag_disagrees: 0, reason_disagrees: 0 })),
+  },
+  data_quality_by_year: {
+    data: [
+      { sale_year: 2026, results: "600", sold: 480, priced: 420, indexed: 360 },
+      { sale_year: 2025, results: 400, sold: 320, priced: 280, indexed: 240 },
+    ],
+  },
+  data_quality_by_make: { data: [{ make: "Porsche", results: 1000, sold: 800, priced: 700, rule_matched: 70, first_year: 2014, last_year: 2026 }] },
+  data_quality_currencies: { data: [{ currency: "EUR", n: "15" }, { currency: null, n: 5 }] },
+  data_quality_metrics: { data: [{ key: "outlier:links_dropped", value: "3" }] },
+  "rpc:data_freshness": {
+    data: [
+      { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
+      { source: "latest_result", last_at: "2026-12-10T00:00:00+00:00", expected_every: "2 days" },
+    ],
+  },
+  ingest_alerts: { data: [{ id: 1, job: "live", opened_at: hoursAgo(1), resolved_at: null, last_output_at: hoursAgo(3), dispatches: 1, last_dispatch_status: 204 }] },
+};
+
+const answer = (overrides: Record<string, Reply> = {}) => (call: Call) => overrides[call.table] ?? TABLES[call.table] ?? { data: [] };
+
+beforeEach(() => {
+  supabaseFake.reset();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterEach(() => vi.useRealTimers());
+
+describe("fetchDataQuality", () => {
+  it("assembles every section of the report from its own view", async () => {
+    supabaseFake.respond(answer());
+    const report = await fetchDataQuality();
+    expect(report.funnel).toMatchObject({ results: 1000, sold: 800, priced: 700, indexed: 600, unknown: 0 });
+    expect(report.years.map((y) => y.year)).toEqual([2025, 2026]);
+    expect(report.years[1].results).toBe(600);
+    expect(report.makes.top[0].make).toBe("Porsche");
+    expect(report.metrics.linksDropped).toBe(3);
+    expect(report.freshness.map((f) => f.source).sort()).toEqual(["latest_result", "results_ingest"]);
+    expect(report.alerts).toHaveLength(1);
+  });
+
+  it("names an unknown currency and reads counts that arrive as strings", async () => {
+    supabaseFake.respond(answer());
+    expect((await fetchDataQuality()).currencies).toEqual([
+      { currency: "EUR", n: 15 },
+      { currency: "Unknown", n: 5 },
+    ]);
+  });
+
+  it("still returns the report when only the alerts read fails", async () => {
+    supabaseFake.respond(answer({ ingest_alerts: { error: { code: "42501" } } }));
+    const report = await fetchDataQuality();
+    expect(report.alerts).toEqual([]);
+    expect(report.funnel.results).toBe(1000);
+  });
+
+  it("fails when a core view fails", async () => {
+    const error = { code: "57014" };
+    supabaseFake.respond(answer({ data_quality_funnel: { error } }));
+    await expect(fetchDataQuality()).rejects.toBe(error);
+  });
+
+  it("treats a null freshness or currency answer as empty", async () => {
+    supabaseFake.respond(answer({ "rpc:data_freshness": { data: null }, data_quality_currencies: { data: null } }));
+    const report = await fetchDataQuality();
+    expect(report.freshness).toEqual([]);
+    expect(report.currencies).toEqual([]);
+  });
+});
+
+describe("useDataAsOf", () => {
+  it("dates the data by the newest sale", async () => {
+    supabaseFake.respond(answer());
+    const { result, unmount } = renderHook(() => useDataAsOf());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.date).toBe("Dec 10, 2026");
+    expect(result.current.data?.delayed).toBe(false);
+    unmount();
+  });
+
+  it("has no date when the function reports no latest result", async () => {
+    supabaseFake.respond(answer({ "rpc:data_freshness": { data: [] } }));
+    const { result, unmount } = renderHook(() => useDataAsOf());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+    unmount();
+  });
+});
+
+describe("useCoverageTotals", () => {
+  it("sums results and priced sales across years and names the first year", async () => {
+    supabaseFake.respond(answer());
+    const { result, unmount } = renderHook(() => useCoverageTotals());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ results: 1000, priced: 700, firstYear: 2025 });
+    unmount();
+  });
+});
