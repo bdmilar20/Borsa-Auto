@@ -94,7 +94,7 @@ describe("fetchMarketModels", () => {
     const models = await fetchMarketModels();
     expect(models.map((m) => m.id)).toEqual(["make/model-0001"]);
     expect(models[0].avgPrice).toBe(12_000);
-    expect(models[0].priceHistory.at(-1)).toBe(models[0].avgPrice);
+    expect(models[0].priceHistory.slice(-1)[0]).toBe(models[0].avgPrice);
   });
 
   it("treats a null page as the end", async () => {
