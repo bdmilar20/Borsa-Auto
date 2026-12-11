@@ -1,0 +1,38 @@
+name: Data contracts
+
+# Checks the published views the way a signed-out visitor reads them: not-null,
+# uniqueness, accepted ranges, index base and gaps, and freshness. See
+# scripts/checks/contracts.ts and ADR 0014. A failed run is the alert: GitHub
+# emails the owner and the job summary lists each failing check.
+on:
+  schedule:
+    - cron: "50 7 * * *" # daily, after the 07:25 research and 07:40 data-quality refreshes
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/checks/**
+      - scripts/ingest/http.ts
+      - .github/workflows/data-contracts.yml
+
+concurrency:
+  group: data-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+# Reads the repo and the public API only. No secrets: the anon key is the one in
+# .env.example, which the deployed app also ships.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      # The checks use only the Node standard library, so no npm install.
+      - run: npm run check:data
