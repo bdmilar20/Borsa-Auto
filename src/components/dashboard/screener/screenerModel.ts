@@ -72,6 +72,8 @@ export const filterRows = (
   });
 };
 
+const rankOf = (rank: Map<string, number>, id: string): number => rank.get(id) ?? rank.size;
+
 /** A sorted copy; `relevanceRank` maps model id to its position in relevance order. */
 export const sortRows = (
   rows: ScreenerRow[],
@@ -84,7 +86,9 @@ export const sortRows = (
     switch (sortKey) {
       case "relevance":
         // Rank 0 is best, so "descending" (the default) means ascending rank.
-        return -dir * ((relevanceRank.get(a.car.id) ?? 0) - (relevanceRank.get(b.car.id) ?? 0));
+        // Models the ranking leaves out (motorcycles, trailers: `keep` in
+        // relevance.ts) rank after every ranked one, not level with the best.
+        return -dir * (rankOf(relevanceRank, a.car.id) - rankOf(relevanceRank, b.car.id));
       case "name":
         return dir * `${a.car.make} ${a.car.model}`.localeCompare(`${b.car.make} ${b.car.model}`);
       case "avgPrice":

@@ -82,3 +82,15 @@ describe("unquoted changes", () => {
     expect(ids(sortRows(withThin, "change", false, rank)).slice(0, 3)).toEqual(["porsche/911", "mazda/mx5", "bmw/m3"]);
   });
 });
+
+describe("relevance order", () => {
+  it("puts models the ranking leaves out after every ranked model", () => {
+    const moto: ScreenerRow = { car: car("aprilia/rs", "Aprilia", "RS", 18_000, 11), change: null };
+    const rank = new Map([
+      ["porsche/911", 0],
+      ["bmw/m3", 1],
+      ["mazda/mx5", 2],
+    ]);
+    expect(ids(sortRows([moto, ...rows], "relevance", false, rank))).toEqual(["porsche/911", "bmw/m3", "mazda/mx5", "aprilia/rs"]);
+  });
+});
