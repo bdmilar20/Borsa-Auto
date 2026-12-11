@@ -351,15 +351,16 @@ quota runs out quickly) against the live sites. The dashboard and other app rout
 session, so PSI only reaches the public pages; for those, profile a local `vite preview`
 build under 4x CPU throttling with Playwright and the CDP Profiler.
 
-**Baseline, 2026-12-10** (after route splitting, #28; mobile / desktop performance score):
+**Scores** (PSI performance score; before = 2026-12-10 after route splitting, #28; after
+= 2026-12-11 on production with #45, #46 and #47):
 
-| Page | Mobile | Desktop | Notes |
-|---|---|---|---|
-| Landing (`borsaauto.com`) | 88 | 99 | LCP 3.7 s mobile; fonts CSS chained behind the app CSS (~750 ms render-blocking) |
-| `/login` | 99 | 100 | |
-| `/methodology` | 54 | 61 | TBT 10.5 s |
-| `/data` | 62 | 70 | TBT 10.1 s |
-| `/research` | 48 | n/a | TBT 10.7 s, CLS 0.26 (fixed separately in #45) |
+| Page | Mobile before | Mobile after | Desktop before | Mobile after, notes |
+|---|---|---|---|---|
+| Landing (`borsaauto.com`) | 88 | 89 | 99 | LCP 3.7 s (hero paragraph), TBT 70 → 10 ms |
+| `/login` | 99 | 100 | 100 | |
+| `/methodology` | 54 | 85 | 61 | TBT 10.5 s → 20 ms; LCP 4.2 s, text in the lazily loaded route chunk |
+| `/data` | 62 | 93 | 70 | TBT 10.1 s → 0 ms |
+| `/research` | 48 | 92 | n/a | TBT 10.7 s → 0 ms, CLS 0.26 → 0.04 |
 
 Every app page lost ~10 s to one long task: the search palette's model list (loaded on
 idle on every page) built a new `Intl.DateTimeFormat` per month label, over every model's
@@ -376,9 +377,16 @@ Local build, 4x CPU, total blocking time before and after:
 The Geist stylesheet now loads from `<link>` tags with preconnects in both HTML files
 instead of an `@import` in the CSS.
 
-**Open opportunities** (by Lighthouse's estimate): unused JS on the landing page
-(vendor-charts 59 KiB, supabase 48 KiB loaded for the hero chart and sign-in check); the
-hero paragraph is the landing LCP element and waits on font swap. The search palette's
+**Open opportunities** (by Lighthouse's estimate):
+
+- Unused JS on the landing page: vendor-charts (59 KiB unexecuted) and vendor-supabase
+  (48 KiB). Both are used: recharts draws the hero chart (already a lazy chunk, not
+  preloaded) and the shared Supabase client reads the hero and coverage figures. The
+  unexecuted part is recharts internals and supabase-js auth, realtime and storage code.
+  Removing it means a lighter chart or a PostgREST-only client beside the shared one;
+  not done.
+- LCP on the landing page (3.7 s) and `/methodology` (4.2 s): the LCP text paints only
+  after the route's JS chunk loads. The search palette's
 model list (~357 KB) is fetched on search intent (hover, focus or open), no longer on
 every page (#47). Lighthouse CLI (`npx lighthouse`) was not
 used: it is not a dependency and fetching it ad hoc was declined.
