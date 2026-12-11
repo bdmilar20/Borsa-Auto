@@ -6,6 +6,7 @@ import { usePanelFrame } from "@/components/dashboard/panelFrame";
 import MarketSnapshot from "@/components/dashboard/MarketSnapshot";
 import DeltaBadge from "@/components/shared/DeltaBadge";
 import PanelMessage from "@/components/shared/PanelMessage";
+import { cn } from "@/lib/utils";
 import StockChart from "@/components/charts/StockChart";
 import { INDEX_FORMAT } from "@/components/charts/adapters";
 import type { ChartPoint, ChartReadout } from "@/components/charts/types";
@@ -90,7 +91,16 @@ const HeadlineIndex = ({
 
   if (isLoading || isError || !index || points.length < 2) {
     return (
-      <Panel id="headline-index-heading" title={title} meta={meta} titleAdornment={<IndexInfo />} className={className}>
+      <Panel
+        id="headline-index-heading"
+        title={title}
+        meta={meta}
+        titleAdornment={<IndexInfo />}
+        // In the one-column layout nothing sizes the panel but its content, so
+        // the loading state holds the loaded panel's height (measured at 412px
+        // and 768px wide) and the panels below do not jump when the chart lands.
+        className={cn(!fills && isLoading && "h-[627px] sm:h-[576px]", className)}
+      >
         <PanelMessage busy={isLoading} className="m-4 flex h-[240px] items-center justify-center border-0">
           {isLoading
             ? "Loading the index…"

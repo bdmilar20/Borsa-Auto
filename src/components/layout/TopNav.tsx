@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
-import { useEffect, useRef, useState } from "react";
-import CommandPalette from "@/components/command/CommandPalette";
+import { useCallback, useEffect, useRef, useState } from "react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +21,22 @@ const navItems = [
   { label: "Live Auctions", short: "Live", path: "/auctions" },
   { label: "Research", short: "Research", path: "/research" },
 ];
+
+// Kept out of the entry chunk: the palette brings cmdk, the dialog and the full
+// model list query, none of which a page needs to paint. The chunk is fetched
+// when the browser is idle and the palette mounts closed as soon as it lands,
+// as it did when it was bundled: Radix's focus return depends on the dialog
+// mounting closed and opening later, not mounting open.
+type PaletteComponent = (typeof import("@/components/command/CommandPalette"))["default"];
+let palette: Promise<PaletteComponent> | null = null;
+const loadPalette = () =>
+  (palette ??= import("@/components/command/CommandPalette").then(
+    (module) => module.default,
+    (error) => {
+      palette = null;
+      throw error;
+    },
+  ));
 
 const TopNav = () => {
   const location = useLocation();
@@ -34,6 +49,43 @@ const TopNav = () => {
   useEffect(() => {
     searchOpenRef.current = searchOpen;
   }, [searchOpen]);
+  const [Palette, setPalette] = useState<PaletteComponent | null>(null);
+  useEffect(() => {
+    let live = true;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+    idle(() =>
+      loadPalette().then(
+        (component) => live && setPalette(() => component),
+        () => {},
+      ),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Opens search, first waiting for the palette's chunk if it has not landed.
+  // Presses while it loads are ignored: the shortcut toggles, and a second
+  // press must not close a palette the user has not yet seen open.
+  const loading = useRef(false);
+  const paletteRef = useRef<PaletteComponent | null>(null);
+  paletteRef.current = Palette;
+  const openSearch = useCallback((from: HTMLElement | null) => {
+    returnFocus.current = from;
+    if (paletteRef.current) return setSearchOpen(true);
+    if (loading.current) return;
+    loading.current = true;
+    loadPalette()
+      .then((component) => {
+        setPalette(() => component);
+        // Open on the next frame, after the dialog has mounted closed.
+        requestAnimationFrame(() => setSearchOpen(true));
+      })
+      .catch(() => {})
+      .finally(() => {
+        loading.current = false;
+      });
+  }, []);
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -46,14 +98,14 @@ const TopNav = () => {
       const isK = event.key?.toLowerCase() === "k" || event.code === "KeyK";
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && isK) {
         event.preventDefault();
-        if (event.repeat) return;
-        if (!searchOpenRef.current) returnFocus.current = document.activeElement as HTMLElement | null;
-        setSearchOpen((open) => !open);
+        if (event.repeat || loading.current) return;
+        if (searchOpenRef.current) setSearchOpen(false);
+        else openSearch(document.activeElement as HTMLElement | null);
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, []);
+  }, [openSearch]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -98,10 +150,7 @@ const TopNav = () => {
           {/* A command field, not a button: Bloomberg's command line, reached with ⌘K. */}
           <button
             type="button"
-            onClick={(e) => {
-              returnFocus.current = e.currentTarget;
-              setSearchOpen(true);
-            }}
+            onClick={(e) => openSearch(e.currentTarget)}
             // Named by its text, not an aria-label: the label must contain what
             // sighted users read (WCAG 2.5.3). Below md only the icon shows, so
             // the sr-only span names it there.
@@ -145,7 +194,7 @@ const TopNav = () => {
           )}
         </div>
       </header>
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />
+      {Palette && <Palette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />}
     </>
   );
 };
