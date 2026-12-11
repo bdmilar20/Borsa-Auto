@@ -604,6 +604,24 @@ test.describe("signed in", () => {
     }).toPass({ timeout: 5_000 });
   });
 
+  test("search fetches the model list only when it is used (stubbed)", async ({ page }) => {
+    let fetches = 0;
+    page.on("request", (request) => {
+      if (request.url().includes("/rest/v1/model_price_stats")) fetches += 1;
+    });
+    // Auctions shows no model data of its own, so only search could ask for it.
+    await page.goto("/auctions");
+    await expect(page.getByRole("heading", { level: 1, name: "Auctions" })).toBeVisible();
+    // Give the idle-time palette prefetch time to land and mount the palette.
+    await page.waitForTimeout(2500);
+    expect(fetches).toBe(0);
+
+    const input = await openPalette(page, "Control+k");
+    await input.fill("911");
+    await expect(page.getByRole("option", { name: /Porsche 911 SC/ })).toBeVisible();
+    expect(fetches).toBeGreaterThan(0);
+  });
+
   test("customize hides a panel and the choice survives a reload (stubbed)", async ({
     page,
   }) => {

@@ -7,6 +7,11 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ## 2026-12-11
 
+### Changed
+
+- Search downloads the model list (~360 KB) when you hover, focus or open it, rather than
+  on every page load; pages that show no model data no longer fetch it.
+
 ### Fixed
 
 - Every app page was unresponsive for several seconds on phones while search loaded its

@@ -31,7 +31,10 @@ interface CommandPaletteProps {
 const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const { data: models = [] } = useMarketModels();
+  // The palette mounts closed on every page, so it fetches the model list only
+  // once opened (TopNav prefetches it on hover or focus of the search field).
+  // After that the cached list serves every later open.
+  const { data: models = [], isPending } = useMarketModels({ enabled: open });
   const { preferences } = usePreferences();
 
   const ranked = useMemo(() => rankByRelevance(models, toInterests(preferences)), [models, preferences]);
@@ -76,7 +79,7 @@ const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps
         <Command shouldFilter={false} className="rounded-none">
           <CommandInput value={query} onValueChange={setQuery} placeholder="Search models, makes or years…" />
           <CommandList className="max-h-[min(60vh,420px)]">
-            <CommandEmpty>No model or make matches that.</CommandEmpty>
+            <CommandEmpty>{isPending ? "Loading models…" : "No model or make matches that."}</CommandEmpty>
             {makes.length > 0 && (
               <CommandGroup heading="Makes">
                 {makes.map((make) => (
