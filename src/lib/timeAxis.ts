@@ -144,3 +144,23 @@ export const tickAnchor = (
   right: number,
   half = 24,
 ): "start" | "middle" | "end" => (x - left < half ? "start" : right - x < half ? "end" : "middle");
+
+/**
+ * Whether an x-axis label, once anchored by `tickAnchor`, would overlap its
+ * neighbour's centred label. Only edge labels shift, so only they can collide:
+ * a left-aligned label grows rightward into the next tick's label, and a
+ * right-aligned one leftward into the previous. A colliding edge label is
+ * dropped; the axis still reads from the ticks either side of it.
+ */
+export const tickCollides = (
+  x: number,
+  anchor: "start" | "middle" | "end",
+  neighbour: number | undefined,
+  half = 24,
+  gap = 4,
+): boolean => {
+  if (neighbour == null || anchor === "middle") return false;
+  return anchor === "start"
+    ? x + 2 * half + gap > neighbour - half
+    : x - 2 * half - gap < neighbour + half;
+};

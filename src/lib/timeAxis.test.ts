@@ -8,6 +8,7 @@ import {
   monthSpan,
   msToIsoMonth,
   tickAnchor,
+  tickCollides,
   timeTicks,
 } from "./timeAxis";
 
@@ -103,5 +104,18 @@ describe("tickAnchor", () => {
     expect(tickAnchor(20, 6, 600)).toBe("start");
     expect(tickAnchor(300, 6, 600)).toBe("middle");
     expect(tickAnchor(590, 6, 600)).toBe("end");
+  });
+});
+
+describe("tickCollides", () => {
+  it("drops an edge label only when it would run into its neighbour", () => {
+    // Phone width: a left-aligned label at 65px runs to 113px; the next tick's
+    // centred label starts at 122 - 24 = 98px.
+    expect(tickCollides(65, "start", 122)).toBe(true);
+    expect(tickCollides(65, "start", 200)).toBe(false);
+    expect(tickCollides(590, "end", 540)).toBe(true);
+    expect(tickCollides(590, "end", 450)).toBe(false);
+    expect(tickCollides(300, "middle", 320)).toBe(false);
+    expect(tickCollides(6, "start", undefined)).toBe(false);
   });
 });

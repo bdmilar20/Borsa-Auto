@@ -57,6 +57,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   the heat map's small sales line is readable (4.5:1).
 - Research briefs no longer repeat the make in top sales ("2006 Ford GT", not "Ford Ford
   GT"), label the listing link "On BaT", and give /research and each brief its own tab title.
+- On phones, the car page's tabs scroll in their own row instead of widening the page
+  and pushing Sign in off screen, and chart month labels no longer print over each other.
 
 ## 2026-12-09
 
