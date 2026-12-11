@@ -21,6 +21,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- Sorting the market screener from the keyboard keeps focus on the column header instead
+  of dropping it to the top of the page.
 - A request for a build file that no longer exists (a tab left open across a deploy) now
   gets a 404 instead of the app's HTML, so it fails as a missing file rather than a
   MIME-type error.
