@@ -9,6 +9,12 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- Every app page was unresponsive for several seconds on phones while search loaded its
+  model list: month labels and car classification were recomputed per point. Lighthouse
+  blocking time on /methodology and /data fell from ~10 s to under 0.1 s in a throttled
+  local build.
+- Fonts start loading with the page instead of after the stylesheet, on the app and the
+  landing page.
 - Research pages no longer jump while they load: the brief list, summary, chart, top sales,
   price distribution and movers hold their loaded height (layout shift on /research 0.26 to
   0.00, on a brief 0.12–0.26 to 0.05 or less).

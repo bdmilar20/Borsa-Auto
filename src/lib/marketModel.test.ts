@@ -102,6 +102,12 @@ describe("fillHistory edge cases", () => {
     expect(monthLabels).toEqual(["Nov 2022", "Dec 2022", "Jan 2023", "Feb 2023"]);
   });
 
+  it("labels months the same way once the label cache is warm", () => {
+    fillHistory([1, 1, 1], "2022-10-01");
+    const { monthLabels } = fillHistory([1, 1, 1, 1], "2022-09-01");
+    expect(monthLabels).toEqual(["Sep 2022", "Oct 2022", "Nov 2022", "Dec 2022"]);
+  });
+
   it("drops sample sizes whose length does not line up with the medians", () => {
     expect(fillHistory([100, 110], "2024-01-01", [5]).sampleSizes).toBeUndefined();
     expect(fillHistory([100, 110], "2024-01-01", null).sampleSizes).toBeUndefined();

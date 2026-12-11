@@ -58,9 +58,20 @@ export const SEGMENTS = [
 ] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
+// One compiled alternation per word list. Building a RegExp per pattern per
+// call cost ~0.5 s of main thread on a throttled phone, since every model in
+// the market list is classified on load (Lighthouse, 2026-12-10).
+const compiled = new WeakMap<readonly string[], RegExp>();
+
 /** Whole-word, case-insensitive match of any pattern (regex source) against `haystack`. */
-const hasAny = (haystack: string, patterns: string[]) =>
-  patterns.some((p) => new RegExp(`(^|[^a-z0-9])(${p})([^a-z0-9]|$)`, "i").test(haystack));
+const hasAny = (haystack: string, patterns: readonly string[]) => {
+  let re = compiled.get(patterns);
+  if (!re) {
+    re = new RegExp(`(^|[^a-z0-9])(${patterns.map((p) => `(?:${p})`).join("|")})([^a-z0-9]|$)`, "i");
+    compiled.set(patterns, re);
+  }
+  return patterns.length > 0 && re.test(haystack);
+};
 
 const SUV_WORDS = [
   "land rover", "range rover", "defender", "discovery", "jeep", "wrangler", "cherokee",
