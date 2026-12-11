@@ -35,6 +35,12 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   cars, and models with no recent sales read "+0.0%".
 - The screener's default Relevance order no longer opens with motorcycles and trailers:
   models the ranking leaves out tied with the top model and sorted to the front.
+- The app footer no longer says results refresh hourly: it reads "loaded daily; prices and
+  indexes recalculated hourly" and shows the newest sale date and an as-of time in UTC.
+- The market snapshot's top sale leads with the car and its sale date; a milestone title
+  such as "Lot #250,000" no longer reads like a price when cut short.
+- On /research the index column says it is loading until the indexes arrive, instead of
+  briefly telling screen readers every basket is too thin to quote.
 - On a tablet (768-1023px) the header's account button sat off screen; the search field
   now widens from 1024px. Research's earlier-month links are 24px tap targets on a phone.
 - A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;

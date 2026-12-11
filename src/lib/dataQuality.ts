@@ -368,6 +368,15 @@ export interface DataAsOf {
   delayed: boolean;
   /** When the results ingest last succeeded, for the tooltip. */
   ingestAt: Date | null;
+  /** When model prices were last recalculated: the as-of time of the figures on screen. */
+  pricesAt: Date | null;
+}
+
+/** "Dec 11, 2026 14:05 UTC": an as-of stamp with its time zone, as market data shows one. */
+export function formatUtcStamp(d: Date): string {
+  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
 }
 
 export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
@@ -378,6 +387,7 @@ export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
     date: latest.lastAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
     delayed: latest.status !== "On time" || (ingest !== undefined && ingest.status !== "On time"),
     ingestAt: ingest?.lastAt ?? null,
+    pricesAt: sources.find((s) => s.source === "model_prices")?.lastAt ?? null,
   };
 }
 

@@ -41,8 +41,12 @@ interface Row {
   index: IndexPoint[];
 }
 
-/** One line per brief: what sold, at what price, and the index if it can be quoted. */
-function BriefTable({ rows, asOf, label }: { rows: Row[]; asOf: string; label: string }) {
+/**
+ * One line per brief: what sold, at what price, and the index if it can be quoted.
+ * The indexes load apart from the stats, so until they land the index cell says
+ * it is loading rather than claiming the basket is too thin.
+ */
+function BriefTable({ rows, asOf, label, indexLoading }: { rows: Row[]; asOf: string; label: string; indexLoading: boolean }) {
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full min-w-[640px] border-t border-border text-sm" aria-label={label}>
@@ -86,8 +90,15 @@ function BriefTable({ rows, asOf, label }: { rows: Row[]; asOf: string; label: s
                 <td className="py-2 text-right font-mono">
                   {trend?.change1y != null ? (
                     <DeltaBadge value={trend.change1y} showArrow={false} />
+                  ) : indexLoading ? (
+                    <span className="inline-block h-3 w-10 animate-pulse bg-muted align-middle motion-reduce:animate-none">
+                      <span className="sr-only">Loading</span>
+                    </span>
                   ) : (
-                    <span className="text-muted-foreground" title="Basket too thin to quote an index">—</span>
+                    <span className="text-muted-foreground" title="Basket too thin to quote an index">
+                      <span aria-hidden>—</span>
+                      <span className="sr-only">Not quoted: basket too thin</span>
+                    </span>
                   )}
                 </td>
               </tr>
@@ -242,7 +253,7 @@ const Research = () => {
             ) : summary.isError ? (
               <PanelMessage>Briefs could not be loaded.</PanelMessage>
             ) : asOf ? (
-              <BriefTable rows={shownMakes} asOf={asOf} label="Make briefs" />
+              <BriefTable rows={shownMakes} asOf={asOf} label="Make briefs" indexLoading={makeIndex.isLoading} />
             ) : null}
             {makeRows.length > TOP_MAKES && (
               <button
@@ -268,7 +279,7 @@ const Research = () => {
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
             ) : asOf ? (
-              <BriefTable rows={segmentRows} asOf={asOf} label="Segment briefs" />
+              <BriefTable rows={segmentRows} asOf={asOf} label="Segment briefs" indexLoading={segments.isLoading} />
             ) : null}
           </div>
         </section>

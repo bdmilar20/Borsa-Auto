@@ -81,7 +81,7 @@ export const useDataQuality = () =>
   useQuery({ queryKey: queryKeys.dataQuality(), queryFn: fetchDataQuality, staleTime: 5 * 60_000 });
 
 /**
- * The footer's "Data as of" line. Same live function as the /data page's
+ * The footer's "Sales through … · as of … UTC" line. Same live function as the /data page's
  * freshness table, read on its own so the footer never waits on the heavier views.
  */
 export const useDataAsOf = () =>

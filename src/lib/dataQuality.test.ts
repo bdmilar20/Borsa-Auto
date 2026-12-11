@@ -8,6 +8,7 @@ import {
   freshnessStatus,
   parseInterval,
   toCoverageTotals,
+  formatUtcStamp,
   toDataAsOf,
   toFreshness,
   toFunnel,
@@ -183,18 +184,24 @@ describe("formatting", () => {
 
 describe("toDataAsOf", () => {
   const now = new Date("2026-12-10T12:00:00Z");
-  const rows = (latest: string | null, ingest: string | null) =>
+  const rows = (latest: string | null, ingest: string | null, prices: string | null = null) =>
     toFreshness(
       [
         { source: "latest_result", last_at: latest, expected_every: "2 days" },
         { source: "results_ingest", last_at: ingest, expected_every: "1 day" },
+        { source: "model_prices", last_at: prices, expected_every: "1 hour" },
       ],
       now,
     );
 
   it("reads the newest sale as a UTC calendar date", () => {
     const asOf = toDataAsOf(rows("2026-12-09T00:00:00+00:00", "2026-12-10T06:44:00Z"));
-    expect(asOf).toEqual({ date: "Dec 9, 2026", delayed: false, ingestAt: new Date("2026-12-10T06:44:00Z") });
+    expect(asOf).toEqual({ date: "Dec 9, 2026", delayed: false, ingestAt: new Date("2026-12-10T06:44:00Z"), pricesAt: null });
+  });
+
+  it("carries the last price recalculation as the as-of time", () => {
+    const asOf = toDataAsOf(rows("2026-12-09T00:00:00+00:00", "2026-12-10T06:44:00Z", "2026-12-10T11:05:00Z"));
+    expect(asOf?.pricesAt).toEqual(new Date("2026-12-10T11:05:00Z"));
   });
 
   it("marks the line delayed when the newest sale or the ingest is late", () => {
@@ -205,6 +212,13 @@ describe("toDataAsOf", () => {
   it("shows nothing until the newest sale is known", () => {
     expect(toDataAsOf(rows(null, "2026-12-10T06:44:00Z"))).toBeNull();
     expect(toDataAsOf([])).toBeNull();
+  });
+});
+
+describe("formatUtcStamp", () => {
+  it("prints the date and a 24-hour UTC time, whatever the reader's zone", () => {
+    expect(formatUtcStamp(new Date("2026-12-11T04:07:00Z"))).toBe("Dec 11, 2026 04:07 UTC");
+    expect(formatUtcStamp(new Date("2026-12-31T23:59:59Z"))).toBe("Dec 31, 2026 23:59 UTC");
   });
 });
 
