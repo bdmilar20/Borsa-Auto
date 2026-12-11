@@ -27,6 +27,14 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "eslint"
         update-types: [version-update:semver-major]
+      # @eslint/js 10's recommended config needs ESLint 10's rules; it moves with eslint.
+      - dependency-name: "@eslint/js"
+        update-types: [version-update:semver-major]
+      # Vitest 4+ needs Vite 6+, so it moves with vite; coverage-v8 pins the same major.
+      - dependency-name: "vitest"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@vitest/*"
+        update-types: [version-update:semver-major]
       # v7 turns on the React Compiler rules: 17 errors that need render refactors (PR #24).
       - dependency-name: "eslint-plugin-react-hooks"
         update-types: [version-update:semver-major]
