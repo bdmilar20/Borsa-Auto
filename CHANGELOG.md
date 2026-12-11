@@ -14,6 +14,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- Brand pages no longer scroll sideways on phones: the model table scrolls inside its own
+  box, and thumbnails are smaller below 640px.
 - Every app page was unresponsive for several seconds on phones while search loaded its
   model list: month labels and car classification were recomputed per point. Lighthouse
   blocking time on /methodology and /data fell from ~10 s to under 0.1 s in a throttled

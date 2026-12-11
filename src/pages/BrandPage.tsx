@@ -375,112 +375,115 @@ const BrandPage = () => {
             {sortKey === "relevance" && " · ranked by liquidity"}
           </span>
         </div>
-        <table className="w-full border-t border-border text-sm">
-          <thead>
-            <tr className="border-b border-border">
-              {COLUMNS.map((col) => {
-                const active = sortKey === col.key;
-                return (
-                  <th
-                    key={col.key}
-                    scope="col"
-                    aria-sort={
-                      active ? (sortDesc ? "descending" : "ascending") : "none"
-                    }
-                    className={cn(
-                      "h-9 px-3 font-mono text-[11px] font-normal uppercase tracking-[0.1em]",
-                      col.align === "right" ? "text-right" : "text-left",
-                      col.hide,
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => sortBy(col.key)}
+        {/* `relative` keeps the visually hidden header inside the scroller on phones. */}
+        <div className="relative overflow-x-auto">
+          <table className="w-full border-t border-border text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                {COLUMNS.map((col) => {
+                  const active = sortKey === col.key;
+                  return (
+                    <th
+                      key={col.key}
+                      scope="col"
+                      aria-sort={
+                        active ? (sortDesc ? "descending" : "ascending") : "none"
+                      }
                       className={cn(
-                        "uppercase transition-colors hover:text-foreground max-md:min-h-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                        active ? "text-foreground" : "text-muted-foreground",
+                        "h-9 px-3 font-mono text-[11px] font-normal uppercase tracking-[0.1em]",
+                        col.align === "right" ? "text-right" : "text-left",
+                        col.hide,
                       )}
                     >
-                      {col.label}
-                      {active && (
-                        <span aria-hidden> {sortDesc ? "↓" : "↑"}</span>
-                      )}
-                    </button>
-                  </th>
+                      <button
+                        type="button"
+                        onClick={() => sortBy(col.key)}
+                        className={cn(
+                          "uppercase transition-colors hover:text-foreground max-md:min-h-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                          active ? "text-foreground" : "text-muted-foreground",
+                        )}
+                      >
+                        {col.label}
+                        {active && (
+                          <span aria-hidden> {sortDesc ? "↓" : "↑"}</span>
+                        )}
+                      </button>
+                    </th>
+                  );
+                })}
+                <th
+                  scope="col"
+                  className="hidden h-9 w-24 px-3 text-right font-mono text-[11px] font-normal uppercase tracking-[0.1em] text-muted-foreground sm:table-cell"
+                >
+                  Trend
+                </th>
+                <th scope="col" className="h-9 w-8 px-1">
+                  <span className="sr-only">Watch</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(showAll ? rows : rows.slice(0, MODEL_PAGE)).map((c) => {
+                const change = changes.get(c.id) ?? 0;
+                const era = eraOf(c).label;
+                const segment = segmentOf(c);
+                return (
+                  <tr
+                    key={c.id}
+                    onClick={() => navigate(`/car/${c.id}`)}
+                    className="group cursor-pointer border-b border-border transition-colors hover:bg-surface-hover"
+                  >
+                    <td className="px-3 py-3 md:py-2">
+                      <div className="flex items-center gap-3">
+                        <ModelThumb slug={c.id} make={c.make} className="w-12 shrink-0 max-sm:w-9" />
+                        <div className="min-w-0">
+                          <Link
+                            to={`/car/${c.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          >
+                            {c.model}
+                          </Link>
+                          <p className="font-mono text-[11px] text-muted-foreground">
+                            {[era, segment === "Other" ? "" : segment]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
+                      {formatCount(c.auctionVolume)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-foreground">
+                      {formatUsd(c.avgPrice)}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono">
+                      <DeltaBadge value={change} className="text-[13px]" />
+                    </td>
+                    <td className="hidden px-3 py-1 sm:table-cell">
+                      <div className="ml-auto w-[72px]">
+                        <Sparkline
+                          data={toPercentChange(windowOf(c.priceHistory, months))}
+                          positive={change >= 0}
+                          width={72}
+                          height={22}
+                        />
+                      </div>
+                    </td>
+                    <td className="px-0 py-2 text-center md:px-1">
+                      <WatchStar
+                        carId={c.id}
+                        label={`${c.make} ${c.model}`}
+                        revealOnHover
+                      />
+                    </td>
+                  </tr>
                 );
               })}
-              <th
-                scope="col"
-                className="hidden h-9 w-24 px-3 text-right font-mono text-[11px] font-normal uppercase tracking-[0.1em] text-muted-foreground sm:table-cell"
-              >
-                Trend
-              </th>
-              <th scope="col" className="h-9 w-8 px-1">
-                <span className="sr-only">Watch</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {(showAll ? rows : rows.slice(0, MODEL_PAGE)).map((c) => {
-              const change = changes.get(c.id) ?? 0;
-              const era = eraOf(c).label;
-              const segment = segmentOf(c);
-              return (
-                <tr
-                  key={c.id}
-                  onClick={() => navigate(`/car/${c.id}`)}
-                  className="group cursor-pointer border-b border-border transition-colors hover:bg-surface-hover"
-                >
-                  <td className="px-3 py-3 md:py-2">
-                    <div className="flex items-center gap-3">
-                      <ModelThumb slug={c.id} make={c.make} className="w-12" />
-                      <div className="min-w-0">
-                        <Link
-                          to={`/car/${c.id}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                          {c.model}
-                        </Link>
-                        <p className="font-mono text-[11px] text-muted-foreground">
-                          {[era, segment === "Other" ? "" : segment]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="hidden px-3 py-2 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
-                    {formatCount(c.auctionVolume)}
-                  </td>
-                  <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-foreground">
-                    {formatUsd(c.avgPrice)}
-                  </td>
-                  <td className="px-3 py-2 text-right font-mono">
-                    <DeltaBadge value={change} className="text-[13px]" />
-                  </td>
-                  <td className="hidden px-3 py-1 sm:table-cell">
-                    <div className="ml-auto w-[72px]">
-                      <Sparkline
-                        data={toPercentChange(windowOf(c.priceHistory, months))}
-                        positive={change >= 0}
-                        width={72}
-                        height={22}
-                      />
-                    </div>
-                  </td>
-                  <td className="px-0 py-2 text-center md:px-1">
-                    <WatchStar
-                      carId={c.id}
-                      label={`${c.make} ${c.model}`}
-                      revealOnHover
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
         {!showAll && rows.length > MODEL_PAGE && (
           <button
             type="button"
