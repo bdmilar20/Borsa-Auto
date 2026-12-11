@@ -12,10 +12,14 @@ export interface ScreenerPrefs {
   direction: Direction;
 }
 
-/** A model with its change over the selected window, computed once per range. */
+/**
+ * A model with its change over the selected window, computed once per range;
+ * null when the window's endpoints rest on too few sales to quote one
+ * (`isChangeMeasurable`).
+ */
 export interface ScreenerRow {
   car: MarketModel;
-  change: number;
+  change: number | null;
 }
 
 export const DEFAULT_PREFS: ScreenerPrefs = {
@@ -61,8 +65,9 @@ export const filterRows = (
     if (q && !`${car.make} ${car.model}`.toLowerCase().includes(q)) return false;
     if (prefs.makes.length > 0 && !prefs.makes.includes(car.make)) return false;
     if (!band.test(car.avgPrice)) return false;
-    if (prefs.direction === "up" && change < 0) return false;
-    if (prefs.direction === "down" && change >= 0) return false;
+    // A change too thin to quote is neither a gain nor a decline.
+    if (prefs.direction === "up" && (change === null || change < 0)) return false;
+    if (prefs.direction === "down" && (change === null || change >= 0)) return false;
     return true;
   });
 };
@@ -87,6 +92,8 @@ export const sortRows = (
       case "volume":
         return dir * (a.car.auctionVolume - b.car.auctionVolume);
       default:
+        // Unquoted changes sort last in either direction.
+        if (a.change === null || b.change === null) return (a.change === null ? 1 : 0) - (b.change === null ? 1 : 0);
         return dir * (a.change - b.change);
     }
   });

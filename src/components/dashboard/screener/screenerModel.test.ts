@@ -64,3 +64,21 @@ describe("sortPatch", () => {
     expect(sortPatch(DEFAULT_PREFS, "name")).toEqual({ sortKey: "name", sortAsc: true });
   });
 });
+
+describe("unquoted changes", () => {
+  const thin: ScreenerRow = { car: car("aprilia/rs", "Aprilia", "RS", 18_000, 11), change: null };
+  const withThin = [...rows, thin];
+
+  it("are neither gainers nor decliners", () => {
+    expect(ids(filterRows(withThin, "", { ...DEFAULT_PREFS, direction: "up" }))).not.toContain("aprilia/rs");
+    expect(ids(filterRows(withThin, "", { ...DEFAULT_PREFS, direction: "down" }))).not.toContain("aprilia/rs");
+    expect(ids(filterRows(withThin, "", DEFAULT_PREFS))).toContain("aprilia/rs");
+  });
+
+  it("sort last whichever way the change column is sorted", () => {
+    const rank = new Map<string, number>();
+    expect(ids(sortRows(withThin, "change", false, rank)).slice(-1)[0]).toBe("aprilia/rs");
+    expect(ids(sortRows(withThin, "change", true, rank)).slice(-1)[0]).toBe("aprilia/rs");
+    expect(ids(sortRows(withThin, "change", false, rank)).slice(0, 3)).toEqual(["porsche/911", "mazda/mx5", "bmw/m3"]);
+  });
+});

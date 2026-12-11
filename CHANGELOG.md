@@ -29,6 +29,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- The market screener and the dashboard watchlist show a dash instead of a change when
+  either end of the window rests on fewer than 5 sales, the rule the movers list and
+  variant table already used. Thin models quoted moves like "+836%" from a handful of
+  cars, and models with no recent sales read "+0.0%".
 - On a tablet (768-1023px) the header's account button sat off screen; the search field
   now widens from 1024px. Research's earlier-month links are 24px tap targets on a phone.
 - A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;
