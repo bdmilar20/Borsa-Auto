@@ -26,7 +26,8 @@ Borsa Auto is market data for collector cars: every completed Bring a Trailer au
   React Router v7, TanStack React Query (use for ALL Supabase queries)
 - **Backend/infra:** Supabase (Postgres, auth, RLS, pg_cron), Vercel (hosting, auto-deploy
   on push to `main`), GitHub Actions (CI and scheduled ingest)
-- **Testing:** Vitest unit tests (`npm test`); Playwright smoke tests (`npx playwright test`)
+- **Testing:** Vitest unit tests (`npm test`), including SQL ↔ TypeScript parity tests that
+  read the migrations (see Operational gotchas); Playwright smoke tests (`npx playwright test`)
   boot Vite with dummy env vars and stub every Supabase request
 
 ## Environment variables
@@ -366,7 +367,9 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   `.github/workflows/data-contracts.yml` runs `npm run check:data` (`scripts/checks/`) at
   07:50 UTC, after the daily refreshes. It reads the index, segment and model-price views
   through the public API, as the app does, and fails the job on a broken contract (gaps,
-  duplicates, a missing segment, a stale month, a revoked grant).
+  duplicates, a missing segment, a stale month, a revoked grant). It checks `auctions`
+  through `data_quality_funnel`; what it cannot reach is listed under
+  [Source profile](#source-profile-auctions-measured-2026-12-11).
 - **Restarts need a token.** If Vault holds `github_actions_token` (a fine-grained PAT on
   this repo only, Actions: read and write), the watchdog starts the overdue workflow
   through `workflow_dispatch`: the live sync at most hourly, the daily ingest at most every
@@ -571,8 +574,11 @@ Things that have cost a debugging round before.
   `src/lib/sqlParity.test.ts` and `marketIndexes.test.ts` fail CI when any other pair drifts.
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
-- **Statement timeouts.** Anon and MCP requests time out at about two minutes, so heavy
-  recomputes (`apply_model_slug_rules`) run in ~40k-id batches.
+- **Statement timeouts.** The API roles are short: `anon` 3 s and `authenticated` 8 s
+  (`statement_timeout` role settings), so any public read must hit an index or a
+  materialized view; a filtered count over `auctions` fails with HTTP 500. MCP requests
+  time out at about two minutes, so heavy recomputes (`apply_model_slug_rules`) run in
+  ~40k-id batches.
 - **Migrations extend an existing hosted database**; the folder is not a complete baseline.
   A few were applied in pieces (noted in each file); the file is the live definition.
 - **Two Vercel projects build from this repo** (`borsa-auto` → `dist`, `borsa-auto-landing-page`
