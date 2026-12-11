@@ -43,7 +43,7 @@ interface Row {
 /** One line per brief: what sold, at what price, and the index if it can be quoted. */
 function BriefTable({ rows, asOf, label }: { rows: Row[]; asOf: string; label: string }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full min-w-[640px] border-t border-border text-sm" aria-label={label}>
         <thead>
           <tr className="border-b border-border font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">

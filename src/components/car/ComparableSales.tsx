@@ -125,7 +125,7 @@ const ComparableSales = ({
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="relative overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[640px] text-sm">
           <caption className="sr-only">Comparable sales for {fallbackName}, sortable by column</caption>
           <thead>

@@ -31,6 +31,7 @@ import { toggleWatch, useWatchlist } from "@/lib/watchlist";
 import { RangeKey, formatCount, formatUsd, monthsIn } from "@/lib/marketMetrics";
 import { valueBand } from "@/lib/valueBand";
 import { formatDay } from "@/lib/timeAxis";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANALYSIS"];
 
@@ -40,6 +41,7 @@ const CarDetail = () => {
   const id = `${make}/${model}`;
   const { data: models, isLoading, isError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
+  useDocumentTitle(car ? `${car.make} ${car.model}` : isLoading ? null : "Model not found");
 
   if (car && models) return <CarDetailView key={car.id} car={car} models={models} />;
 

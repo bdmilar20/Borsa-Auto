@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import LiveBadge from "@/components/shared/LiveBadge";
+import LiveDot from "@/components/shared/LiveDot";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { useAuctionResults, useLiveAuctions, type AuctionResult } from "@/lib/auctionsQueries";
 import {
@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { formatCount, formatUsd } from "@/lib/marketMetrics";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 type TabFilter = "live" | "ending-soon" | "results";
 
@@ -37,29 +38,28 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
       className="group flex flex-col border border-border bg-background transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       {/* No listing photo: BaT's terms forbid in-line links to its images
-          (docs/adr/0010-licensed-model-photos.md). The card links out instead. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        {auction.noReserve ? (
-          <span className="border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
-            No reserve
-          </span>
-        ) : (
-          <span />
-        )}
-        <LiveBadge fast={urgent} />
-      </div>
+          (docs/adr/0010-licensed-model-photos.md), so the card is text only and
+          links out. Every card on this tab is live, so "live" is the pulsing
+          dot by the clock rather than a header band of its own. */}
       <div className="flex flex-1 flex-col p-3">
         <p className="line-clamp-2 text-[13px] leading-snug text-foreground">{auction.title}</p>
+        {auction.noReserve && (
+          <span className="mt-2 self-start border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground">
+            No reserve
+          </span>
+        )}
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <span className="font-mono text-[17px] font-medium tabular-nums text-foreground">
             {formatBid(auction.currentBid, auction.currency)}
           </span>
           <span
             className={cn(
-              "font-mono text-[12px] tabular-nums",
+              "inline-flex items-center gap-1.5 font-mono text-[12px] tabular-nums",
               urgent ? "text-highlight" : "text-muted-foreground",
             )}
           >
+            <LiveDot fast={urgent} />
+            <span className="sr-only">Live, ends in </span>
             {timeLeft(auction.endsAt, now)}
           </span>
         </div>
@@ -193,6 +193,7 @@ function useNow(intervalMs = 1000): number {
 }
 
 const LiveAuctions = () => {
+  useDocumentTitle("Auctions");
   const [tab, setTab] = useState<TabFilter>("live");
   const [selectedSold, setSelectedSold] = useState<AuctionResult | null>(null);
   const now = useNow();

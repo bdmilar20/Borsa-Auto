@@ -54,6 +54,14 @@ describe("buildView", () => {
     expect(v.yDomain[1]).toBeGreaterThanOrEqual(120);
   });
 
+  it("with volume bars and no sale dots, drops the floor for the bars but adds no headroom", () => {
+    const v = view({ hasVolume: true })!;
+    // Line 90-120 (span 30); bars take 0.18 x 1.5 of the span below it.
+    expect(v.yDomain[0]).toBeLessThanOrEqual(90 - 30 * 0.18 * 1.5);
+    expect(v.yDomain[0]).toBeGreaterThanOrEqual(70);
+    expect(v.yDomain[1]).toBeLessThanOrEqual(130);
+  });
+
   it("plots percent change from the window's start", () => {
     const v = view({ percent: true, isMulti: true })!;
     expect(v.rows[0].plotted[0]).toBe(0);

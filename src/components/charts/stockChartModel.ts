@@ -117,9 +117,13 @@ export function buildView({
       if (m.v < floor || m.v > ceil) continue;
       dots.push({ ...m, ms: Math.min(m.ms, to) });
     }
-    if (dots.length > 0 || hasVolume) {
+    if (dots.length > 0) {
       lo = floor;
       hi = ceil;
+    } else if (hasVolume) {
+      // No dots to make room for: only the bars need space, at the bottom.
+      // The dots' headroom here stretched a 90-135 index across 0-200.
+      lo -= span * VOLUME_SHARE * 1.5;
     }
   }
   const yTicks = niceTicks(lo, hi, compact ? 4 : 5);

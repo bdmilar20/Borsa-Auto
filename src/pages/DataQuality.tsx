@@ -55,7 +55,7 @@ const td = "px-3 py-2.5 align-top";
 const tdNum = cn(td, "text-right font-mono tabular-nums text-foreground");
 
 const Table = ({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) => (
-  <div className="mb-6 overflow-x-auto border border-border">
+  <div className="relative mb-6 overflow-x-auto border border-border">
     <table className="w-full min-w-[520px] border-collapse text-sm">
       <caption className="sr-only">{caption}</caption>
       <thead className="border-b border-border bg-surface">
