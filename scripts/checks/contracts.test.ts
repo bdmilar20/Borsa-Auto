@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
+import { STAGES } from "@/lib/dataQuality";
 import {
   FRESHNESS_HOURS,
+  FUNNEL_STAGES,
   INDEX_BASE_LEVEL,
   INDEX_BASE_MONTH,
   MEDIAN_POINTS,
   SEGMENT_KEYS,
   freshnessChecks,
+  funnelChecks,
   indexChecks,
   modelPriceChecks,
   monthGaps,
@@ -15,6 +18,7 @@ import {
   summarize,
   toMarkdown,
   type CheckResult,
+  type FunnelRow,
   type IndexRow,
   type ModelPriceRow,
   type SegmentRow,
@@ -199,6 +203,44 @@ describe("modelPriceChecks", () => {
     expect(failed(modelPriceChecks([model({ slug: "vw/iltis", parent_slug: "vw/military" })], NOW))).toEqual([
       "warn: relationships(parent_slug -> slug)",
     ]);
+  });
+});
+
+describe("funnelChecks", () => {
+  const funnel = (over: Partial<Record<string, Partial<FunnelRow>>> = {}): FunnelRow[] =>
+    [
+      ["reserve_not_met", 54684],
+      ["index", 168731],
+      ["priced_other", 10459],
+      ["modified", 16203],
+      ["non_usd", 231],
+    ].map(([stage, n]) => ({ stage: String(stage), n, priced_flag_disagrees: 0, reason_disagrees: 0, ...over[String(stage)] }));
+
+  it("mirrors the stages the /data page knows", () => {
+    expect([...FUNNEL_STAGES]).toEqual(STAGES.map((s) => s.stage));
+  });
+
+  it("passes the measured funnel and reports sell-through", () => {
+    const results = funnelChecks(funnel());
+    expect(failed(results)).toEqual([]);
+    expect(results.find((r) => r.check.startsWith("sell-through"))?.detail).toBe("78.2% (195624 of 250308)");
+  });
+
+  it("fails when the priced flag or the exclusion reason disagrees", () => {
+    const results = funnelChecks(funnel({ index: { priced_flag_disagrees: 3 }, modified: { reason_disagrees: "2" } }));
+    expect(failed(results)).toEqual([
+      "error: is_priced agrees with the stage",
+      "error: exclusion reason agrees with is_comparable_sale",
+    ]);
+  });
+
+  it("fails on an unknown stage and an empty view, warns on implausible sell-through", () => {
+    expect(failed(funnelChecks([{ stage: "mystery", n: 1, priced_flag_disagrees: 0, reason_disagrees: 0 }]))).toEqual([
+      "error: accepted_values(stage)",
+      "warn: sell-through between 60% and 90%",
+    ]);
+    expect(failed(funnelChecks([]))).toContain("error: results > 0");
+    expect(failed(funnelChecks(funnel({ reserve_not_met: { n: 1 } })))).toEqual(["warn: sell-through between 60% and 90%"]);
   });
 });
 

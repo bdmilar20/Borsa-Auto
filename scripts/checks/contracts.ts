@@ -345,6 +345,70 @@ export function modelPriceChecks(rows: ModelPriceRow[], now: Date): CheckResult[
   return out;
 }
 
+// ---------- auctions, via the data-quality funnel ----------
+
+/**
+ * The anon role has a 3 s statement timeout, and a filtered count over the
+ * 255k-row `auctions` table takes longer, so the source table is checked through
+ * `data_quality_funnel`: one row per stage, rebuilt daily at 07:40 UTC from every
+ * `auctions` row. Measured bounds and the full profile: docs/PROJECT.md, Data
+ * quality → Source profile.
+ */
+export interface FunnelRow {
+  stage: string | null;
+  n: number | string | null;
+  priced_flag_disagrees: number | string | null;
+  reason_disagrees: number | string | null;
+}
+
+/** Mirrors STAGES in src/lib/dataQuality.ts; contracts.test.ts fails if they drift. */
+export const FUNNEL_STAGES = [
+  "reserve_not_met",
+  "no_result",
+  "non_usd",
+  "unmapped",
+  "not_vehicle",
+  "replica",
+  "project",
+  "modified",
+  "race",
+  "priced_other",
+  "index",
+] as const;
+
+/**
+ * Sold share of all results (everything but `reserve_not_met`): 78.6% on
+ * 2026-12-11. A move outside this band means outcomes are being misparsed.
+ */
+export const SELL_THROUGH = [0.6, 0.9] as const;
+
+export function funnelChecks(rows: FunnelRow[]): CheckResult[] {
+  const ds = "data_quality_funnel";
+  const known = new Set<string>(FUNNEL_STAGES);
+  const n = (v: number | string | null) => toNumber(v) ?? 0;
+  const total = rows.reduce((s, r) => s + n(r.n), 0);
+  const unsold = rows.filter((r) => r.stage === "reserve_not_met").reduce((s, r) => s + n(r.n), 0);
+  const share = total > 0 ? (total - unsold) / total : 0;
+  const disagree = (col: "priced_flag_disagrees" | "reason_disagrees") =>
+    rows.filter((r) => n(r[col]) !== 0).map((r) => `${r.stage}: ${n(r[col])}`);
+  return [
+    { dataset: ds, check: "results > 0", severity: "error", ok: total > 0, detail: `${total} results` },
+    unique(ds, rows, "stage", (r) => String(r.stage)),
+    result(ds, "accepted_values(stage)", "error", rows.map((r) => String(r.stage)).filter((s) => !known.has(s)), `${rows.length} stages`, "unknown stages"),
+    // auctions.is_priced (kept by the ingest trigger) must match the classifier.
+    result(ds, "is_priced agrees with the stage", "error", disagree("priced_flag_disagrees"), "0 rows disagree", "stages"),
+    // comparable_exclusion_reason() must use the same patterns as is_comparable_sale().
+    result(ds, "exclusion reason agrees with is_comparable_sale", "error", disagree("reason_disagrees"), "0 rows disagree", "stages"),
+    {
+      dataset: ds,
+      check: `sell-through between ${SELL_THROUGH[0] * 100}% and ${SELL_THROUGH[1] * 100}%`,
+      severity: "warn",
+      ok: share >= SELL_THROUGH[0] && share <= SELL_THROUGH[1],
+      detail: `${(share * 100).toFixed(1)}% (${total - unsold} of ${total})`,
+    },
+  ];
+}
+
 // ---------- freshness ----------
 
 export function freshnessChecks(rows: FreshnessRow[], now: Date): CheckResult[] {
