@@ -152,6 +152,35 @@ for the anon role and returns timestamps. `comparable_exclusion_reason(title)` m
 same patterns as `is_comparable_sale`; the page's self-check counts any row where they disagree.
 Defined in `supabase/migrations/20261210070000_data_quality.sql`.
 
+##### Source profile (`auctions`, measured 2026-12-11)
+
+A read-only profile of all 255,657 rows. It follows the dbt / Great Expectations vocabulary:
+null rate, uniqueness, accepted values and ranges, and freshness. The rule column says
+what enforces each result today.
+
+| Check | Measured | Rule and where it lives |
+|---|---|---|
+| Duplicate listings | 0 duplicate `url`, 0 duplicate `bat_listing_id`; also 0 after lower-casing and dropping the trailing slash and scheme | `UNIQUE (url)` constraint (the upsert key) |
+| Near-duplicates | 147 pairs of sold lots with the same title and price within 30 days. All have distinct listing ids and consecutive URL numbers, so they are treated as separate cars; none were on the same day | None; not confirmed as duplicates |
+| Nulls in `year`, `make`, `model`, `url`, `sold_date`, `outcome`, `sold_price`, `currency`, `bat_listing_id` | 0 each | The ingest trigger drops yearless rows ([quirks](#known-data-quirks)) |
+| Null `model_slug` | 20 rows (no BaT model page) | Unpriced: the `unmapped` stage of the funnel |
+| Null `sold_price_usd` | 588 rows, all `EUR` or `GBP` | By design: non-USD lots are kept and never priced (`non_usd` stage) |
+| Outcome values | `sold` 200,973, `bid_to` 54,684: sell-through **78.6%** | `CHECK` constraint on the values; contract warns outside 60–90% |
+| `is_priced` and the exclusion reason agree with the classifier | 0 disagreements each | Contract errors on any (`data_quality_funnel`) |
+| Year range | 1886–2027; 0 above sale year + 1 | Contract on `model_price_stats` years (1885 to next year) |
+| Sale dates | 2014-07-30 to 2026-12-10; 0 in the future | Contract on `model_price_stats.last_sale_date`; freshness contract on the newest sale |
+| Price under $500 | 12 rows, 11 unpriced (project and parts cars). **1 priced**: a $475 Porsche whale-tail spoiler that `is_vehicle_lot` misses | None yet (see below) |
+| Price over $20M | 0; the two over $5M are a $6.825M 288 GTO and a $5.36M LaFerrari Aperta, both real | None yet (see below) |
+| USD rows where `sold_price_usd` differs from `sold_price` | 0 | None |
+| URLs outside `bringatrailer.com/listing/<slug>` | 0 (58 slugs carry percent-encoded Unicode, which is valid) | `CHECK (url ~ '^https://')` |
+| Models with too few lots | Of 2,674 models, the median has 23 lifetime sales. 400 have under 5 (965 sales, 0.5% of sold volume) and 338 have none in the last year. Of the 1,642 with a current-month median, 1,142 rest on 1–4 sales | The index needs 5+ in both windows ([ADR 0003](adr/0003-chained-index-in-postgres.md)); a change (movers, variant table) needs 5+ sales at each end. A model's headline price has no minimum and does not show its sample size |
+
+The data contracts read with the anon key, and the anon role has a 3 s
+`statement_timeout`. A filtered count over `auctions` takes longer than that, so the table
+itself cannot be profiled from the Action. The contract reads the daily
+`data_quality_funnel` instead. Column-level checks such as nulls, price bounds and priced
+lots under $500 need those counts added to `data_quality_metrics`, which is a migration.
+
 Not to be confused with `model_market_stats`, a plain view from the August taxonomy work that
 aggregates by `auctions.model_id`. The BaT ingest never sets `model_id`, so each of its
 466 taxonomy rows has a sample size of 0.
@@ -374,7 +403,8 @@ ingest's "inserted" count includes those dropped rows.
 - `has_reserve` is the inverse of BaT's `noreserve` flag (`scripts/ingest/bat.ts`).
 - `sold_date` is the UTC date of the auction's end, so one ending after 7 pm US Eastern is
   dated the next day.
-- Null make/model on a non-vehicle listing is correct behavior, not a bug.
+- Every row has a make, model and year (0 nulls on 2026-12-11), non-vehicle lots included:
+  make and model come from the URL slug, and the trigger drops a row without a year.
 - The URL-slug parse splits some names wrongly ("Mercedes Benz Sl550"). It only affects
   the slug-derived `make` / `model` columns: pricing keys on `model_slug`, which comes from
   BaT's model page.

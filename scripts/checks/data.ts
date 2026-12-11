@@ -13,6 +13,7 @@ import { fetchWithRetry } from "../ingest/http.ts";
 import {
   counts,
   freshnessChecks,
+  funnelChecks,
   indexChecks,
   modelPriceChecks,
   segmentChecks,
@@ -20,6 +21,7 @@ import {
   toMarkdown,
   type CheckResult,
   type FreshnessRow,
+  type FunnelRow,
   type IndexRow,
   type ModelPriceRow,
   type SegmentRow,
@@ -118,6 +120,9 @@ async function main(): Promise<number> {
           ),
           now,
         ),
+      ),
+      guarded("data_quality_funnel", async () =>
+        funnelChecks(await selectAll<FunnelRow>(t, "data_quality_funnel?select=stage,n,priced_flag_disagrees,reason_disagrees&order=stage")),
       ),
       guarded("data_freshness()", async () => freshnessChecks(await rpc<FreshnessRow[]>(t, "data_freshness"), now)),
     ])

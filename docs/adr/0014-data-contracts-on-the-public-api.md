@@ -46,6 +46,11 @@ row-level security. An RLS gap is exactly the failure that returns zero rows sil
     - Plausible model years.
     - No sale dates in the future.
     - Warn on a `parent_slug` with no row.
+  - **data_quality_funnel** (the `auctions` table, through its daily stage counts; the
+    anon role's 3 s statement timeout rules out counting the table directly):
+    - Results above zero, `unique(stage)`, and stages from the known list.
+    - `is_priced` and the exclusion reason agree with the classifier.
+    - Warn when sell-through leaves 60–90% (78.6% measured on 2026-12-11).
   - **data_freshness():** warn and error ages per source, from the published refresh
     schedule. The newest sale must be under 48 h old, and the hourly views under 24 h.
 - **Runner:** `scripts/checks/data.ts` reads the views through the REST API with the anon
@@ -58,7 +63,8 @@ row-level security. An RLS gap is exactly the failure that returns zero rows sil
   The workflow needs no secret and no `npm install`. A failed run is the alert: GitHub
   emails the owner.
 - **Parameters:** the checks mirror the index base and segment list from
-  `src/lib/collectorIndex.ts` and `src/lib/indexSegments.ts`. `contracts.test.ts` fails if
+  `src/lib/collectorIndex.ts` and `src/lib/indexSegments.ts`, and the funnel stages from
+  `src/lib/dataQuality.ts`. `contracts.test.ts` fails if
   they drift.
 
 ## Consequences
