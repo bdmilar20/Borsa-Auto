@@ -45,6 +45,6 @@ export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
 
 /** Transition classes to pair with `useReveal`. */
 export const revealClass = (visible: boolean) =>
-  `transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+  `transition-[opacity,transform] duration-500 ease-out-expo motion-reduce:transition-none ${
     visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
   }`;
