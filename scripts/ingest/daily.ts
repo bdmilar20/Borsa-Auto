@@ -78,11 +78,16 @@ async function ingest(target: SupabaseTarget, counts: Counts): Promise<void> {
     if (row) rows.push(row);
   }
 
-  await upsertAuctions(target, rows, "merge");
-  counts.inserted = rows.length;
-  // Listings toAuctionRow rejects (no usable result) count as skipped too.
-  counts.skipped += fresh.length - rows.length;
-  console.log(`Wrote ${rows.length} rows (${rows.filter((r) => !r.model).length} without a model page).`);
+  // Count what the table kept, not what was sent: the insert trigger drops
+  // lots with no model year, and BaT lists a few dozen of those a day.
+  const kept = await upsertAuctions(target, rows, "merge");
+  counts.inserted = kept;
+  // Listings toAuctionRow rejects and rows the trigger drops count as skipped.
+  counts.skipped += fresh.length - kept;
+  console.log(
+    `Sent ${rows.length} rows (${rows.filter((r) => !r.model).length} without a model page); ` +
+      `stored ${kept}, ${rows.length - kept} dropped as non-vehicle lots.`,
+  );
 }
 
 async function main(): Promise<number> {

@@ -298,6 +298,8 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
 
 - **Job summary** on each Actions run page: fetched, inserted, skipped (and removed for the
   live sync), latest auction date in the database, duration.
+  "Inserted" is what the table kept: the insert trigger silently drops lots with no model
+  year (signs, wheels, luggage; 30–40 a day), and those count as skipped.
 - **`ingest_runs`** gets a row per run, including failures: `status` is `succeeded`,
   `stale` (ran, but the data is behind) or `failed` (threw). Anon can read counts and
   timestamps; `error` and `github_run_id` are service-role only. It outlives GitHub's
