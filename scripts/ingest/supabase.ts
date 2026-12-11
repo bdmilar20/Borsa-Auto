@@ -1,5 +1,10 @@
 // Minimal PostgREST writer. Ingest runs outside the browser with a Supabase
 // secret key (sb_secret_...), which bypasses RLS; never ship it to the client.
+//
+// Requests go through fetchWithRetry: reads, and writes that are upserts on a
+// natural key, give the same result however many times they are repeated.
+
+import { fetchWithRetry } from "./http.ts";
 
 export interface SupabaseTarget {
   url: string;
@@ -29,7 +34,7 @@ export async function existingUrls(target: SupabaseTarget, urls: string[]): Prom
       .slice(i, i + 50)
       .map((u) => `"${u}"`)
       .join(",");
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `${target.url}/rest/v1/auctions?select=url&url=in.(${encodeURIComponent(list)})`,
       { headers: authHeaders(target) },
     );
@@ -52,7 +57,7 @@ export async function upsertAuctions<Row extends { url: string }>(
   onConflict: "ignore" | "merge",
 ): Promise<void> {
   if (rows.length === 0) return;
-  const res = await fetch(`${target.url}/rest/v1/auctions?on_conflict=url`, {
+  const res = await fetchWithRetry(`${target.url}/rest/v1/auctions?on_conflict=url`, {
     method: "POST",
     headers: {
       ...authHeaders(target),

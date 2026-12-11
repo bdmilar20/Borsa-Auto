@@ -29,6 +29,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   milliseconds.
 - The price model and research briefs refreshed before the daily ingest and so trailed the
   newest results by a day; they now run at 07:10 and 07:25 UTC, after it.
+- The daily results ingest no longer fails outright when one listing page BaT has since
+  deleted returns 404, so new results keep arriving. Ingest requests also time out and
+  retry with jittered backoff, and a malformed BaT item is dropped instead of stopping the
+  run ([ADR 0013](docs/adr/0013-validate-and-retry-ingest-without-dependencies.md)).
 - Sorting the market screener from the keyboard keeps focus on the column header instead
   of dropping it to the top of the page.
 - A request for a build file that no longer exists (a tab left open across a deploy) now

@@ -40,6 +40,11 @@ const { values: args } = parseArgs({
   },
 });
 
+const limitModels = args["limit-models"] === undefined ? undefined : Number(args["limit-models"]);
+if (limitModels !== undefined && !(Number.isInteger(limitModels) && limitModels > 0)) {
+  throw new Error(`--limit-models must be a positive whole number, got "${args["limit-models"]}".`);
+}
+
 const keyOf = (m: BatModel) => `${m.makeSlug}/${m.modelSlug}`;
 
 async function loadState(): Promise<State> {
@@ -68,7 +73,7 @@ async function main() {
   );
   const pending = models
     .filter((m) => !done.has(keyOf(m)))
-    .slice(0, args["limit-models"] ? Number(args["limit-models"]) : undefined);
+    .slice(0, limitModels);
   console.log(`${models.length} models, ${done.size} done, ${pending.length} to fetch`);
 
   let totalRows = 0;
@@ -79,19 +84,19 @@ async function main() {
     let reachable = keywordPages.length > 0 ? Infinity : 0;
     for (let page = 1; fetched < reachable; page++) {
       await sleep(REQUEST_INTERVAL_MS);
-      const { itemsTotal, items } = await fetchListingsPage(keywordPages, page);
+      const { itemsTotal, received, items } = await fetchListingsPage(keywordPages, page);
       if (page === 1) {
         reachable = Math.min(itemsTotal, QUERY_ITEM_CAP);
         if (itemsTotal > QUERY_ITEM_CAP) state.truncated[keyOf(model)] = itemsTotal;
       }
-      if (items.length === 0) break;
-      fetched += items.length;
+      if (received === 0) break;
+      fetched += received;
 
       const rows = items.map((item) => toAuctionRow(item, model)).filter((r) => r !== null);
       if (target) await upsertAuctions(target, rows, "ignore");
       else await appendFile(DRY_RUN_FILE, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
       totalRows += rows.length;
-      if (items.length < MAX_PER_PAGE) break;
+      if (received < MAX_PER_PAGE) break;
     }
 
     done.add(keyOf(model));

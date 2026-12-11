@@ -7,6 +7,9 @@
 //   - A single query returns at most ~10,000 items; later pages come back
 //     empty. Full history therefore has to be walked one model page at a time.
 
+import { fetchWithRetry } from "./http.ts";
+import { either, isBoolean, isNumber, isString, nullable, validItems, type Shape } from "./shape.ts";
+
 const BASE_URL = "https://bringatrailer.com";
 const LISTINGS_FILTER = `${BASE_URL}/wp-json/bringatrailer/1.0/data/listings-filter`;
 export const USER_AGENT = "BorsaAutoIngest/0.1 (+https://www.borsaauto.com)";
@@ -35,9 +38,36 @@ export interface BatListing {
   excerpt: string | null;
 }
 
+const LISTING_SHAPE: Shape<BatListing> = {
+  id: isNumber,
+  url: isString,
+  title: isString,
+  year: nullable(either(isString, isNumber)),
+  current_bid: isNumber,
+  currency: isString,
+  noreserve: isBoolean,
+  timestamp_end: isNumber,
+  sold_text: isString,
+  country_code: nullable(isString),
+  thumbnail_url: nullable(isString),
+  excerpt: nullable(isString),
+};
+
 export interface ListingsPage {
   itemsTotal: number;
+  /** Items as sent, before validation; paging decisions use this, not `items.length`. */
+  received: number;
   items: BatListing[];
+}
+
+/** Validates a `listings-filter` response body. Throws when the envelope itself has changed. */
+export function parseListingsPage(body: unknown): ListingsPage {
+  const { items_total: itemsTotal, items } = (body ?? {}) as { items_total?: unknown; items?: unknown };
+  if (!isNumber(itemsTotal) || !Array.isArray(items)) {
+    throw new Error("listings-filter: response has no items_total or items array; the feed changed shape.");
+  }
+  const { valid } = validItems(items, LISTING_SHAPE, "listings-filter");
+  return { itemsTotal: itemsTotal as number, received: items.length, items: valid };
 }
 
 export interface AuctionRow {
@@ -194,15 +224,9 @@ export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionR
   };
 }
 
-async function request(url: string, init: RequestInit = {}, attempt = 1): Promise<Response> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { "User-Agent": USER_AGENT, ...init.headers },
-  });
-  if ((res.status === 429 || res.status >= 500) && attempt < 5) {
-    await sleep(2 ** attempt * 1000);
-    return request(url, init, attempt + 1);
-  }
+async function request(url: string, init: RequestInit = {}): Promise<Response> {
+  // Every BaT call is a read (the listings-filter POST included), so retrying is safe.
+  const res = await fetchWithRetry(url, { ...init, headers: { "User-Agent": USER_AGENT, ...init.headers } });
   if (!res.ok) throw new Error(`${init.method ?? "GET"} ${url} failed: HTTP ${res.status}`);
   return res;
 }
@@ -250,8 +274,7 @@ export async function fetchListingsPage(keywordPages: number[], page: number): P
       filter: { keyword_pages: [] },
     }),
   });
-  const body = (await res.json()) as { items_total: number; items: BatListing[] };
-  return { itemsTotal: body.items_total, items: body.items ?? [] };
+  return parseListingsPage(await res.json());
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

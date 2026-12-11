@@ -276,7 +276,11 @@ alert.
 
 Bring a Trailer results, read from BaT's own undocumented JSON endpoint
 ([ADR 0001](adr/0001-ingest-bat-results-feed.md)). Scripts in `scripts/ingest/` use only the
-Node standard library and run as TypeScript under Node 26.
+Node standard library and run as TypeScript under Node 26. Every request has a timeout and
+retries transient failures with jittered backoff, and every BaT item is checked against the
+fields ingest reads before it becomes a row; a feed that changes shape fails the run
+([ADR 0013](adr/0013-validate-and-retry-ingest-without-dependencies.md)). Parser tests run
+against trimmed BaT payloads in `scripts/ingest/fixtures/`.
 
 | Job | Script | Schedule |
 | --- | --- | --- |
@@ -343,6 +347,8 @@ year as `source = 'bringatrailer-non-vehicle'`; the frontend filters those out.
 ### Known data quirks
 
 - `has_reserve` is the inverse of BaT's `noreserve` flag (`scripts/ingest/bat.ts`).
+- `sold_date` is the UTC date of the auction's end, so one ending after 7 pm US Eastern is
+  dated the next day.
 - Null make/model on a non-vehicle listing is correct behavior, not a bug
 - The URL-slug parse splits some names wrongly ("Mercedes Benz Sl550"). It only affects
   the slug-derived `make` / `model` columns: pricing keys on `model_slug`, which comes from
