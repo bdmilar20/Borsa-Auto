@@ -28,8 +28,9 @@ const listing = (over: Record<string, unknown> = {}) => ({
 
 describe("parseLivePayload", () => {
   it("reads the object assigned on the auctions page", () => {
-    const html = `<script>\nvar auctionsCurrentInitialData = {"items":[{"id":7,"title":"a}b;c"}],"locations":[]};\n</script>`;
-    expect(parseLivePayload(html)).toEqual([{ id: 7, title: "a}b;c" }]);
+    const item = listing({ title: "a}b;c" });
+    const html = `<script>\nvar auctionsCurrentInitialData = {"items":[${JSON.stringify(item)}],"locations":[]};\n</script>`;
+    expect(parseLivePayload(html)).toEqual([item]);
   });
 
   it("throws rather than returning nothing when BaT changes the page", () => {

@@ -22,3 +22,4 @@ write a new one that supersedes it.
 | [0010](0010-licensed-model-photos.md) | Show licensed Wikimedia photos per model, never auction listing photos | Accepted |
 | [0011](0011-research-briefs.md) | Build research briefs from daily materialized aggregates and gate what they quote | Accepted |
 | [0012](0012-ingest-watchdog-in-pg-cron.md) | Watch the ingest jobs from pg_cron, not from GitHub | Accepted |
+| [0013](0013-validate-and-retry-ingest-without-dependencies.md) | Validate BaT payloads and retry transient failures, without dependencies | Accepted |

@@ -20,7 +20,9 @@
 
 import { parseArgs } from "node:util";
 import { USER_AGENT, decodeEntities } from "./bat.ts";
+import { fetchWithRetry } from "./http.ts";
 import { dailyIngestOverdue, fetchFreshness, finishRun, lastRun, type RunReport } from "./runlog.ts";
+import { either, isBoolean, isNumber, isString, nullable, validItems, type Shape } from "./shape.ts";
 import { targetFromEnv, type SupabaseTarget } from "./supabase.ts";
 
 const AUCTIONS_URL = "https://bringatrailer.com/auctions/";
@@ -40,6 +42,21 @@ interface LiveListing {
   excerpt: string | null;
   active: boolean;
 }
+
+const LIVE_SHAPE: Shape<LiveListing> = {
+  id: isNumber,
+  url: isString,
+  title: isString,
+  year: nullable(either(isString, isNumber)),
+  current_bid: nullable(isNumber),
+  currency: nullable(isString),
+  noreserve: isBoolean,
+  timestamp_end: nullable(isNumber),
+  thumbnail_url: nullable(isString),
+  country_code: nullable(isString),
+  excerpt: nullable(isString),
+  active: isBoolean,
+};
 
 export interface LiveAuctionRow {
   bat_listing_id: number;
@@ -67,9 +84,9 @@ export interface LiveAuctionRow {
 export function parseLivePayload(html: string): LiveListing[] {
   const match = html.match(/var auctionsCurrentInitialData\s*=\s*(\{[\s\S]*?\});\s*\n/);
   if (!match) throw new Error("auctionsCurrentInitialData not found: BaT changed the auctions page.");
-  const data = JSON.parse(match[1]) as { items?: LiveListing[] };
+  const data = JSON.parse(match[1]) as { items?: unknown };
   if (!Array.isArray(data.items)) throw new Error("auctionsCurrentInitialData has no items array.");
-  return data.items;
+  return validItems(data.items, LIVE_SHAPE, "auctionsCurrentInitialData").valid;
 }
 
 /**
@@ -103,7 +120,7 @@ export async function fetchKnownMakes(target: SupabaseTarget): Promise<Map<strin
   const names = new Set<string>();
   const PAGE = 1000;
   for (let offset = 0; ; offset += PAGE) {
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `${target.url}/rest/v1/model_price_stats?select=make&make=not.is.null&limit=${PAGE}&offset=${offset}`,
       { headers: { apikey: target.secretKey } },
     );
@@ -158,7 +175,7 @@ export function toLiveRow(
 async function upsertLive(target: SupabaseTarget, rows: LiveAuctionRow[]): Promise<void> {
   // One request per 500 rows keeps the body well inside PostgREST's limits.
   for (let i = 0; i < rows.length; i += 500) {
-    const res = await fetch(`${target.url}/rest/v1/live_auctions?on_conflict=bat_listing_id`, {
+    const res = await fetchWithRetry(`${target.url}/rest/v1/live_auctions?on_conflict=bat_listing_id`, {
       method: "POST",
       headers: {
         apikey: target.secretKey,
@@ -180,7 +197,8 @@ async function upsertLive(target: SupabaseTarget, rows: LiveAuctionRow[]): Promi
  * withdrawn.
  */
 async function deleteStale(target: SupabaseTarget, fetchedAt: Date): Promise<number> {
-  const res = await fetch(
+  // Safe to retry: a repeat deletes nothing more, because the cutoff is fixed.
+  const res = await fetchWithRetry(
     `${target.url}/rest/v1/live_auctions?fetched_at=lt.${encodeURIComponent(fetchedAt.toISOString())}`,
     {
       method: "DELETE",
@@ -192,7 +210,7 @@ async function deleteStale(target: SupabaseTarget, fetchedAt: Date): Promise<num
 }
 
 async function sync(target: SupabaseTarget, dryRun: boolean, counts: Partial<RunReport>): Promise<boolean> {
-  const res = await fetch(AUCTIONS_URL, { headers: { "User-Agent": USER_AGENT } });
+  const res = await fetchWithRetry(AUCTIONS_URL, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`BaT auctions page failed: HTTP ${res.status}`);
   const items = parseLivePayload(await res.text());
 
