@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import AppLayout from "@/components/layout/AppLayout";
+import BrandLogo from "@/components/brand/BrandLogo";
 import { usePreferences } from "@/lib/preferences";
 import { visiblePanels, type PanelId } from "@/lib/dashboardLayout";
 import { DEFAULT_GRIDS, GRID_COLS, GRID_GAP, GRID_ROW, readingOrder, sanitizeGrid, type GridItem } from "@/lib/dashboardGrid";
@@ -12,6 +13,20 @@ import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
  * preferences, the pure grid module): a fallback that pulled in charts would
  * defeat the split.
  */
+
+/**
+ * The top bar's frame without its controls. A skeleton is replaced wholesale
+ * when its page arrives, so a live nav here would let someone open search or a
+ * menu that then vanishes, taking keyboard focus with it.
+ */
+const InertNav = () => (
+  <header
+    aria-hidden
+    className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center border-b border-border bg-background/90 px-3 backdrop-blur-xl print:hidden sm:px-6"
+  >
+    <BrandLogo wordmarkClassName="hidden text-[12px] md:inline" markClassName="h-[18px] w-[18px]" />
+  </header>
+);
 
 const Bar = ({ className = "" }: { className?: string }) => (
   <div aria-hidden className={`animate-pulse bg-muted ${className}`} />
@@ -52,7 +67,7 @@ export const DashboardSkeleton = () => {
   );
 
   return (
-    <AppLayout>
+    <AppLayout header={<InertNav />}>
       <div role="status" aria-label="Loading dashboard">
         <div className="mb-3 min-h-7" />
         {breakpoint === "flow" ? (
@@ -78,7 +93,7 @@ export const DashboardSkeleton = () => {
 
 /** A document page in the app shell: a heading, a lede and a few content blocks. */
 export const PageSkeleton = () => (
-  <AppLayout>
+  <AppLayout header={<InertNav />}>
     <div role="status" aria-label="Loading page" className="space-y-6">
       <div className="space-y-3">
         <Bar className="h-3 w-28" />
