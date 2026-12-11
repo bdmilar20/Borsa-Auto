@@ -538,6 +538,7 @@ Things that have cost a debugging round before.
   `comparable_exclusion_reason` (the `/data` self-check flags drift); the stage list in
   `src/lib/dataQuality.ts` ↔ the `data_quality_cells` migration; any migration ↔
   `src/integrations/supabase/types.ts` (regenerate with Supabase `generate_typescript_types`).
+  `src/lib/sqlParity.test.ts` and `marketIndexes.test.ts` fail CI when any other pair drifts.
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Statement timeouts.** Anon and MCP requests time out at about two minutes, so heavy

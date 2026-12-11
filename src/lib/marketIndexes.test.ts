@@ -1,8 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { countryOf } from "@/lib/carContext";
 import { REGION_BY_MAKE, regionOf } from "@/lib/marketIndexes";
+import { latestDefinition } from "@/test/migrations";
 
 const REGIONS = ["German", "Italian", "British", "Japanese", "American"];
 
@@ -43,15 +42,7 @@ describe("regionOf", () => {
  */
 describe("index_make_country matches the app's country table", () => {
   // The view as it stands: the newest migration that (re)defines it.
-  const dir = path.resolve(__dirname, "../../supabase/migrations");
-  const DEFINES = "create or replace view public.index_make_country";
-  const sql = readdirSync(dir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort()
-    .map((f) => readFileSync(path.join(dir, f), "utf8"))
-    .filter((text) => text.includes(DEFINES))
-    .slice(-1)[0] as string;
-  const view = sql.slice(sql.indexOf(DEFINES));
+  const { sql: view } = latestDefinition("create or replace view public.index_make_country");
   const body = view.slice(0, view.indexOf(") as t(make, country)"));
   const pairs = [...body.matchAll(/\('([^']+)','([^']+)'\)/g)].map(([, make, country]) => [make, country]);
 

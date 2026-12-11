@@ -170,7 +170,7 @@ export function segmentOf(model: CarLike): Segment {
  */
 
 /** Makes that sell no cars at all (lower case). */
-const NON_CAR_MAKES = new Set([
+export const NON_CAR_MAKES = new Set([
   "harley-davidson", "ducati", "indian", "indian-motorcycles", "kawasaki", "yamaha",
   "aprilia", "bsa", "bimota", "bultaco", "buell", "confederate", "hodaka", "husqvarna",
   "ktm", "laverda", "matchless", "montesa", "moto guzzi", "mv agusta", "norton", "polaris",
@@ -179,7 +179,7 @@ const NON_CAR_MAKES = new Set([
 ].map((m) => m.toLowerCase()));
 
 /** Honda and Suzuki: only the car and kei-vehicle lines count; every other model is a bike or ATV. */
-const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
+export const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
   honda: [
     "accord", "acty", "s2000", "ap1", "ap2", "beat", "city", "civic", "cr-v", "crx", "element",
     "fit", "insight", "n360", "odyssey", "pickup", "pilot", "prelude", "s600", "z600",
@@ -189,20 +189,20 @@ const CAR_MODELS_BY_MAKE: Record<string, string[]> = {
 };
 
 /** Triumph built the TR/Spitfire/GT6 cars and the Bonneville/Tiger bikes under one name. */
-const TRIUMPH_BIKE_WORDS = [
+export const TRIUMPH_BIKE_WORDS = [
   "bonneville", "daytona", "3ta", "5t", "5ta", "motorcycle", "race bikes", "rocket", "scrambler",
   "speed twin", "speed triple", "sprint", "thunderbird", "tiger", "trident", "trophy",
   "thruxton", "trail blazer", "x-75",
 ];
 
 /** BMW R, K, F, G and S series are bikes ("R100", "R nineT", "K1200 & K1300", "R1250GS"); no BMW car starts so. */
-const BMW_BIKE = /^(r\s?(\d|nine|18)|k\s?\d|[fgs]\s?\d{3,4}(\s?(gs|rr|r|xr))?\b)/i;
+export const BMW_BIKE = /^(r\s?(\d|nine|18)|k\s?\d|[fgs]\s?\d{3,4}(\s?(gs|rr|r|xr))?\b)/i;
 
 /** Farm and heavy-truck models from makes that otherwise sell collector cars. */
-const NON_CAR_MODELS = /(^|[^a-z0-9])(farmall|loadstar|topkick)([^a-z0-9]|$)/i;
+export const NON_CAR_MODELS = /(^|[^a-z0-9])(farmall|loadstar|topkick)([^a-z0-9]|$)/i;
 
 /** Vans and fleet vehicles that are not the collectible kind (a Vanagon or Westfalia is). */
-const FLEET_VAN_WORDS = [
+export const FLEET_VAN_WORDS = [
   "sprinter", "transit", "express", "econoline van", "caravan & grand caravan", "ram van",
   "odyssey minivan", "g-series van", "van",
 ];
