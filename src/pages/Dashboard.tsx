@@ -19,6 +19,7 @@ import { DEFAULT_LAYOUT, PanelId, resolveOrder, toggleHidden, visiblePanels } fr
 import { DEFAULT_GRIDS, readingOrder, sanitizeGrid, type GridBreakpoint, type GridLayout, type StoredGrids } from "@/lib/dashboardGrid";
 import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
 import { cn } from "@/lib/utils";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 /** Padding and row height for every panel; the density toggle swaps these two numbers. */
 const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
@@ -45,6 +46,7 @@ const toolbarButton =
  * mode; outside it the grid is static.
  */
 const Dashboard = () => {
+  useDocumentTitle("Dashboard");
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const [legacyRange, setLegacyRange] = usePersistentState<string>("borsa.dashboard.range", DEFAULT_PREFERENCES.defaultRange);

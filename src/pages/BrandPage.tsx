@@ -23,6 +23,7 @@ import { seriesSwatch } from "@/lib/seriesPalette";
 import { RangeKey, changeOver, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 import { formatMonthOf } from "@/lib/timeAxis";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 
@@ -68,6 +69,7 @@ const BrandPage = () => {
   const [showAll, setShowAll] = useState(false);
 
   const decodedMake = decodeURIComponent(make || "");
+  useDocumentTitle(decodedMake || null);
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
 

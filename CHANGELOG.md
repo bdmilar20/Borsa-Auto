@@ -68,9 +68,6 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 - Content no longer jumps while the dashboard's index chart and the methodology page's
   chart load: both hold the space the loaded chart takes.
-
-### Fixed
-
 - Screen readers now hear the screener as a table: each row keeps its cells and the model
   name is a real link, instead of the whole row being one link with buttons inside it.
   Range chips, heat-map tiles and the search button are named by the text they show, and
@@ -79,6 +76,12 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   GT"), label the listing link "On BaT", and give /research and each brief its own tab title.
 - On phones, the car page's tabs scroll in their own row instead of widening the page
   and pushing Sign in off screen, and chart month labels no longer print over each other.
+- A page that fails to load (say, a tab left open across a deploy) shows a Reload button
+  instead of a blank screen.
+- The Data quality page no longer scrolls sideways on phones; every page now names its tab;
+  live auction cards drop the empty band above the title; the research brief chart no longer
+  stretches the index across 0 to 200; International Harvester models get a country; low-
+  contrast text on the car page's price model and year breakdown is now readable.
 
 ## 2026-12-09
 

@@ -58,18 +58,7 @@ describe("index_make_country matches the app's country table", () => {
     expect(new Set(pairs.map(([, country]) => country))).toEqual(new Set(REGIONS));
   });
 
-  /**
-   * Drift this test found, kept visible rather than hidden: the view maps these
-   * but the app has no country for them, so their car pages show none. Fixing
-   * it means adding them to `REGION_BY_MAKE`; delete the entry when that lands.
-   */
-  const KNOWN_DRIFT = new Set(["International Harvester"]);
-
-  it.each(pairs.filter(([make]) => !KNOWN_DRIFT.has(make)))("%s is %s in the app too", (make, country) => {
+  it.each(pairs)("%s is %s in the app too", (make, country) => {
     expect(countryOf(make)).toBe(country);
-  });
-
-  it.each([...KNOWN_DRIFT])("%s is still missing from the app (remove from KNOWN_DRIFT once mapped)", (make) => {
-    expect(countryOf(make)).toBeUndefined();
   });
 });

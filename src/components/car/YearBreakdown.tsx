@@ -17,7 +17,7 @@ const YearBreakdown = ({ rows }: { rows: YearRow[] }) => {
   const pos = (v: number) => `${Math.min(100, Math.max(0, ((v - lo) / span) * 100))}%`;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="relative overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[520px] text-sm">
         <caption className="sr-only">Sold results by model year, with the median and middle half of prices</caption>
         <thead>
@@ -39,7 +39,7 @@ const YearBreakdown = ({ rows }: { rows: YearRow[] }) => {
           {rows.map((r) => {
             const thin = r.count < MIN_YEAR_SALES;
             return (
-              <tr key={r.year} className={cn("border-b border-border last:border-0", thin && "text-muted-foreground/70")}>
+              <tr key={r.year} className={cn("border-b border-border last:border-0", thin && "text-muted-foreground")}>
                 <td className="px-3 py-2 tabular-nums">{r.year}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{r.count}</td>
                 <td className={cn("px-3 py-2 text-right tabular-nums", !thin && "font-medium text-foreground")}>

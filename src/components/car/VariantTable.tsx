@@ -49,7 +49,7 @@ const VariantTable = ({
   return (
     <section aria-labelledby="model-family" className={className}>
       <SectionLabel id="model-family" className="mb-3">MODEL FAMILY</SectionLabel>
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="relative overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[560px] text-sm">
           <caption className="sr-only">The {root.model} and its variants compared</caption>
           <thead>

@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { lazy, Suspense, type ReactNode } from "react";
 import { BlankSkeleton, DashboardSkeleton, PageSkeleton } from "./components/layout/RouteSkeletons";
 import RequireAuth from "./components/auth/RequireAuth";
+import RouteErrorBoundary from "./components/layout/RouteErrorBoundary";
 import { AuthProvider } from "./lib/auth";
 
 // Pages load on demand: the entry chunk holds the shell, auth and the
@@ -44,7 +45,9 @@ const firstSegment = window.location.pathname.split("/")[1] || "dashboard";
 if (firstSegment in pages) void pages[firstSegment as keyof typeof pages]();
 
 const page = (element: ReactNode, fallback: ReactNode = <PageSkeleton />) => (
-  <Suspense fallback={fallback}>{element}</Suspense>
+  <RouteErrorBoundary>
+    <Suspense fallback={fallback}>{element}</Suspense>
+  </RouteErrorBoundary>
 );
 
 // Market data changes hourly at most (the views refresh on an hourly cron), so

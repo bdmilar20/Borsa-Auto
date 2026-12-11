@@ -32,7 +32,7 @@ const REGION_BY_MAKE: Record<string, string> = {
   Chrysler: "American", Dodge: "American", Ford: "American", GMC: "American",
   Jeep: "American", Lincoln: "American", Mercury: "American", Oldsmobile: "American",
   Plymouth: "American", Pontiac: "American", Shelby: "American", Studebaker: "American",
-  Packard: "American", International: "American", "AM General": "American",
+  Packard: "American", International: "American", "International Harvester": "American", "AM General": "American",
   Auburn: "American", Cord: "American", Duesenberg: "American", Hudson: "American",
   Nash: "American", DeLorean: "American", Hummer: "American", Tesla: "American",
   Willys: "American", Ram: "American", Saleen: "American", "American Bantam": "American",

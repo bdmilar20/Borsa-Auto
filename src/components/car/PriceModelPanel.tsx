@@ -68,7 +68,7 @@ const Row = ({
     <div className="flex items-baseline justify-between gap-3 text-xs">
       <span className="text-muted-foreground">{label}</span>
       <span
-        className={cn("shrink-0 whitespace-nowrap font-mono tabular-nums", weak ? "text-muted-foreground/60" : "text-foreground")}
+        className={cn("shrink-0 whitespace-nowrap font-mono tabular-nums", weak ? "text-muted-foreground" : "text-foreground")}
         title={weak ? "Not distinguishable from no effect in the data" : undefined}
       >
         {effect}
@@ -177,7 +177,7 @@ const PriceModelPanel = ({
                 placeholder={formatCount(d.refMiles as number)}
                 value={miles}
                 onChange={(e) => setMiles(e.target.value)}
-                className="h-8 w-28 rounded-md border border-border bg-background px-2 font-mono text-xs tabular-nums text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:h-10"
+                className="h-8 w-28 rounded-md border border-border bg-background px-2 font-mono text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring max-md:h-10"
               />
               <span className="text-[11px] text-muted-foreground">
                 mi · typical {formatCount(d.refMiles as number)}
@@ -224,7 +224,7 @@ const PriceModelPanel = ({
         ))}
       </ul>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/80">
+      <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
         Weights compare sales of the same model in the same year. They are associations, not causes:
         sellers keep a reserve on their best cars. Condition, colour and title status are not in BaT&rsquo;s
         results, so they are not weighed.{" "}

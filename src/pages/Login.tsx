@@ -12,6 +12,7 @@ import {
 } from "@/lib/authProviders";
 import AuthShell, { Field, FormNote, SubmitButton } from "@/components/auth/AuthShell";
 import ProviderIcon from "@/components/auth/ProviderIcon";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 const providerButton =
   "flex h-11 w-full items-center justify-center gap-3 border border-border bg-surface text-sm text-foreground transition-colors hover:border-border-hover disabled:opacity-50";
@@ -22,6 +23,7 @@ const providerButton =
  * there is no password to leak, reuse or reset.
  */
 const Login = () => {
+  useDocumentTitle("Sign in");
   const { session, loading } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
