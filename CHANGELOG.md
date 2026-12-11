@@ -7,6 +7,13 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ## 2026-12-11
 
+### Added
+
+- Unit tests for the Supabase reads behind prices, the index, research briefs, /data and
+  user data (auctions, sales, research and data-quality queries; preferences, watchlists
+  and garage hooks): paging, empty and null rows, errors, local fallback. These files go
+  from 0-31% to 69-98% line coverage.
+
 ### Changed
 
 - Search downloads the model list (~360 KB) when you hover, focus or open it, rather than
