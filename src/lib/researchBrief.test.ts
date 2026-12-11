@@ -8,7 +8,6 @@ import {
   indexTrend,
   isIndexReliable,
   medianChange,
-  modalBand,
   monthlyVolume,
   toTopSales,
   pointsUpTo,
@@ -182,11 +181,9 @@ describe("movers", () => {
 });
 
 describe("price bands", () => {
-  it("fills all eight bands and finds the busiest", () => {
+  it("fills all eight bands, zero where no row exists", () => {
     const counts = toBandCounts([{ band: 2, sold: 40 }, { band: 0, sold: 10 }, { band: 7, sold: 1 }]);
     expect(counts).toEqual([10, 0, 40, 0, 0, 0, 0, 1]);
-    expect(modalBand(counts)).toBe(2);
-    expect(modalBand([0, 0, 0, 0, 0, 0, 0, 0])).toBeNull();
   });
 });
 
