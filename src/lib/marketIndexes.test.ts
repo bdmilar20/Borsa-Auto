@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { countryOf } from "@/lib/carContext";
-import { regionOf } from "@/lib/marketIndexes";
+import { REGION_BY_MAKE, regionOf } from "@/lib/marketIndexes";
 
 const REGIONS = ["German", "Italian", "British", "Japanese", "American"];
 
@@ -42,11 +42,16 @@ describe("regionOf", () => {
  * its sales feed a different regional index.
  */
 describe("index_make_country matches the app's country table", () => {
-  const sql = readFileSync(
-    path.resolve(__dirname, "../../supabase/migrations/20261209150000_index_segments.sql"),
-    "utf8",
-  );
-  const view = sql.slice(sql.indexOf("create or replace view public.index_make_country"));
+  // The view as it stands: the newest migration that (re)defines it.
+  const dir = path.resolve(__dirname, "../../supabase/migrations");
+  const DEFINES = "create or replace view public.index_make_country";
+  const sql = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(path.join(dir, f), "utf8"))
+    .filter((text) => text.includes(DEFINES))
+    .at(-1) as string;
+  const view = sql.slice(sql.indexOf(DEFINES));
   const body = view.slice(0, view.indexOf(") as t(make, country)"));
   const pairs = [...body.matchAll(/\('([^']+)','([^']+)'\)/g)].map(([, make, country]) => [make, country]);
 
@@ -60,5 +65,15 @@ describe("index_make_country matches the app's country table", () => {
 
   it.each(pairs)("%s is %s in the app too", (make, country) => {
     expect(countryOf(make)).toBe(country);
+  });
+
+  // The other direction: REGION_BY_MAKE is the app's copy of this view, so a
+  // make there but not here would be labelled with a regional index its sales
+  // never feed. (carContext's EXTRA_COUNTRY labels makes outside the indexes
+  // on purpose and is not checked.)
+  const inView = new Map(pairs.map(([make, country]) => [make, country]));
+  const appMakes = Object.entries(REGION_BY_MAKE);
+  it.each(appMakes)("%s (%s in the app) is in the view", (make, country) => {
+    expect(inView.get(make)).toBe(country);
   });
 });

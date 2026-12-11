@@ -9,7 +9,7 @@
  */
 
 /** Country of origin for the makes BaT lists most. Makes not listed fall outside regional indexes. */
-const REGION_BY_MAKE: Record<string, string> = {
+export const REGION_BY_MAKE: Readonly<Record<string, string>> = {
   // German
   Audi: "German", BMW: "German", "Mercedes-Benz": "German", Porsche: "German",
   Volkswagen: "German", Opel: "German", NSU: "German", Borgward: "German", Alpina: "German",
