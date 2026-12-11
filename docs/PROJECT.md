@@ -277,9 +277,19 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
 - **`data_freshness()`** (shared with `/data`) now judges the results ingest by its last
   successful run, falling back to the newest row written. The app footer's "Data as of"
   line is its `latest_result`, and adds "update delayed" when results are late.
-- Known limit: GitHub's cron is best effort. On 2026-12-10 only one of four hourly live
-  syncs fired, and in a public repo with no commits for 60 days GitHub disables schedules
-  entirely, which silences both jobs together. The footer and `/data` still show the age.
+- **Watchdog** ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)). GitHub's cron is best
+  effort: on 2026-12-10 it fired the hourly live sync once in a day and skipped the daily
+  ingest, and it disables schedules after 60 days without commits in a public repo. pg_cron
+  job `ingest-watchdog` (:23 and :53) runs `ingest_watchdog()`, which opens a row in
+  `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, and resolves
+  it when output arrives. `/data` lists the latest alerts.
+- **Restarts need a token.** If Vault holds `github_actions_token` (a fine-grained PAT on
+  this repo only, Actions: read and write), the watchdog starts the overdue workflow
+  through `workflow_dispatch`: the live sync at most hourly, the daily ingest at most every
+  6 h. GitHub's status is stored on the alert (204 accepted; 401 expired token; 422
+  workflow disabled, so re-enable it under Actions). Without the token it only records.
+  To add it: `select vault.create_secret('<token>', 'github_actions_token');` in the SQL
+  editor. Rotate it with `vault.update_secret` before it expires.
 
 Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`.
 

@@ -7,11 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { INDEX_PARAMS as P } from "@/lib/collectorIndex";
 import {
   LATE_AFTER,
+  describeRestarts,
   formatAge,
   formatEvery,
   formatShare,
   ratio,
   type FunnelStage,
+  type IngestAlert,
   type StageGroup,
 } from "@/lib/dataQuality";
 import { useDataQuality, type DataQuality as DataQualityData } from "@/lib/dataQualityQueries";
@@ -129,8 +131,51 @@ const FunnelTable = ({ stages, results }: { stages: FunnelStage[]; results: numb
   </Table>
 );
 
+const utcMinute = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+
+/** The pg_cron dead man's switch for the ingest jobs (ADR 0012) and its recent alerts. */
+const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
+  const open = alerts.filter((a) => a.resolvedAt === null);
+  return (
+    <>
+      <Para>
+        GitHub's scheduler is best effort and can skip runs, and a check inside a job cannot
+        notice that the job never started. A watchdog in the database checks every 30 minutes and
+        opens an alert when the results ingest is 36 hours old or the live sync two hours old.{" "}
+        {open.length === 0
+          ? "No ingest job is overdue."
+          : `${open.map((a) => a.label).join(" and ")} ${open.length === 1 ? "is" : "are"} overdue right now.`}
+      </Para>
+      {alerts.length > 0 && (
+        <Table
+          caption="Recent watchdog alerts"
+          head={
+            <>
+              <th className={th}>Job</th>
+              <th className={th}>Opened</th>
+              <th className={th}>Resolved</th>
+              <th className={th}>Restarts</th>
+            </>
+          }
+        >
+          {alerts.map((a) => (
+            <tr key={a.id} data-alert={a.resolvedAt ? "resolved" : "open"}>
+              <td className={cn(td, "text-foreground")}>{a.label}</td>
+              <td className={cn(td, "font-mono text-[13px] text-foreground")}>{utcMinute(a.openedAt)}</td>
+              <td className={cn(td, "font-mono text-[13px]", a.resolvedAt ? "text-muted-foreground" : "text-foreground")}>
+                {a.resolvedAt ? utcMinute(a.resolvedAt) : <Strong>Open</Strong>}
+              </td>
+              <td className={cn(td, "font-mono text-[13px] text-muted-foreground")}>{describeRestarts(a)}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </>
+  );
+};
+
 const Report = ({ data }: { data: DataQualityData }) => {
-  const { funnel, years, makes, currencies, metrics, freshness } = data;
+  const { funnel, years, makes, currencies, metrics, freshness, alerts } = data;
   const late = freshness.filter((f) => f.status !== "On time");
   const links = metrics.linksEligible + metrics.linksThin;
   const checks: [string, string, number][] = [
@@ -201,6 +246,7 @@ const Report = ({ data }: { data: DataQualityData }) => {
             </tr>
           ))}
         </Table>
+        <Watchdog alerts={alerts} />
       </Section>
 
       <Section id="funnel">

@@ -4,6 +4,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import {
   toDataAsOf,
   toFreshness,
+  toIngestAlerts,
   toFunnel,
   toMakeCoverage,
   toMetrics,
@@ -11,6 +12,8 @@ import {
   type FreshnessRow,
   type DataAsOf,
   type FreshnessSource,
+  type IngestAlert,
+  type IngestAlertRow,
   type Funnel,
   type FunnelRow,
   type MakeCoverageSummary,
@@ -34,6 +37,8 @@ export interface DataQuality {
   currencies: { currency: string; n: number }[];
   metrics: QualityMetrics;
   freshness: FreshnessSource[];
+  /** The watchdog's latest alerts, open ones first. */
+  alerts: IngestAlert[];
 }
 
 const must = <T,>({ data, error }: { data: T | null; error: unknown }): T => {
@@ -42,13 +47,18 @@ const must = <T,>({ data, error }: { data: T | null; error: unknown }): T => {
 };
 
 export async function fetchDataQuality(): Promise<DataQuality> {
-  const [funnel, years, makes, currencies, metrics, freshness] = await Promise.all([
+  const [funnel, years, makes, currencies, metrics, freshness, alerts] = await Promise.all([
     supabase.from("data_quality_funnel").select("stage, n, priced_flag_disagrees, reason_disagrees"),
     supabase.from("data_quality_by_year").select("sale_year, results, sold, priced, indexed"),
     supabase.from("data_quality_by_make").select("make, results, sold, priced, rule_matched, first_year, last_year"),
     supabase.from("data_quality_currencies").select("currency, n").order("n", { ascending: false }),
     supabase.from("data_quality_metrics").select("key, value"),
     supabase.rpc("data_freshness"),
+    supabase
+      .from("ingest_alerts")
+      .select("id, job, opened_at, resolved_at, last_output_at, dispatches, last_dispatch_status")
+      .order("opened_at", { ascending: false })
+      .limit(5),
   ]);
   return {
     funnel: toFunnel(must(funnel) as FunnelRow[]),
@@ -60,6 +70,8 @@ export async function fetchDataQuality(): Promise<DataQuality> {
     })),
     metrics: toMetrics(must(metrics) as MetricRow[]),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
+    // Supplementary: a failed read hides the alert list rather than the whole report.
+    alerts: alerts.error ? [] : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
   };
 }
 

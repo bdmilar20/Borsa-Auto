@@ -271,6 +271,17 @@ const stubDataQuality: Record<string, object[]> = {
     { key: "refreshed_at", value: Date.now() / 1000 },
   ],
   "rpc/data_freshness": stubFreshness,
+  ingest_alerts: [
+    {
+      id: 1,
+      job: "live",
+      opened_at: hoursAgo(1),
+      resolved_at: null,
+      last_output_at: hoursAgo(3),
+      dispatches: 1,
+      last_dispatch_status: 204,
+    },
+  ],
 };
 
 async function stubSupabase(page: Page) {
@@ -478,6 +489,8 @@ test.describe("signed out", () => {
     await expect(live).toContainText("Late");
     await expect(page.locator('tr[data-source="index"]')).toContainText("On time");
     await expect(page.getByText("1 of 4 stages is behind schedule")).toBeVisible();
+    await expect(page.getByText("Live auctions is overdue right now.", { exact: false })).toBeVisible();
+    await expect(page.locator('tr[data-alert="open"]')).toContainText("Restarted once");
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
     // The footer's freshness line reads the same function and links to its table.
     await expect(page.getByRole("link", { name: /^Data as of Dec 9, 2026/ })).toHaveAttribute("href", "/data#freshness");

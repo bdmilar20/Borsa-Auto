@@ -224,6 +224,46 @@ export type Database = {
         }
         Relationships: []
       }
+      ingest_alerts: {
+        Row: {
+          checked_at: string
+          dispatches: number
+          id: number
+          job: string
+          last_dispatch_at: string | null
+          last_dispatch_status: number | null
+          last_output_at: string | null
+          last_request_id: number | null
+          opened_at: string
+          resolved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          dispatches?: number
+          id?: never
+          job: string
+          last_dispatch_at?: string | null
+          last_dispatch_status?: number | null
+          last_output_at?: string | null
+          last_request_id?: number | null
+          opened_at?: string
+          resolved_at?: string | null
+        }
+        Update: {
+          checked_at?: string
+          dispatches?: number
+          id?: never
+          job?: string
+          last_dispatch_at?: string | null
+          last_dispatch_status?: number | null
+          last_output_at?: string | null
+          last_request_id?: number | null
+          opened_at?: string
+          resolved_at?: string | null
+        }
+        Relationships: []
+      }
       live_auctions: {
         Row: {
           bat_listing_id: number
@@ -1189,6 +1229,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      ingest_watchdog: { Args: Record<PropertyKey, never>; Returns: undefined }
       is_collector_car: {
         Args: { make: string; model: string }
         Returns: boolean
