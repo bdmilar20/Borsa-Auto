@@ -11,7 +11,7 @@ import {
   YAxis,
   usePlotArea,
 } from "recharts";
-import { formatTick, tickAnchor } from "@/lib/timeAxis";
+import { formatTick, tickAnchor, tickCollides } from "@/lib/timeAxis";
 import { CHART_MARGIN, type ChartLayout } from "./layout";
 
 export interface PlotRect {
@@ -104,6 +104,15 @@ const ChartBody = memo(function ChartBody({
     // Keep labels inside the plot: left-align one that would spill past the
     // left edge, right-align one that would spill past the right.
     const anchor = plot ? tickAnchor(x, plot.x, plot.x + plot.width, LABEL_HALF) : "middle";
+    // On a narrow chart an edge label shifted inward can land on its
+    // neighbour ("Jan '26" over "Apr '26"); drop it rather than overprint.
+    if (plot && anchor !== "middle") {
+      const i = xTicks.indexOf(Number(p.payload?.value));
+      const n = xTicks[anchor === "start" ? i + 1 : i - 1];
+      const span = xDomain[1] - xDomain[0];
+      const nx = n == null || span <= 0 ? undefined : plot.x + ((n - xDomain[0]) / span) * plot.width;
+      if (tickCollides(x, anchor, nx, LABEL_HALF)) return <g />;
+    }
     return (
       <text
         x={x}

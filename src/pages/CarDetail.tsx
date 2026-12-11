@@ -338,12 +338,13 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       <ChartLegend hasMarkers={Boolean(markers?.length)} hasBids={hasBids} hasVolume={Boolean(volume?.length)} />
 
       {/* Content tabs */}
-      <div className="mt-6 flex gap-1 border-b border-border mb-6">
+      {/* Four labels outgrow a phone, so the row scrolls rather than widening the page. */}
+      <div className="mt-6 mb-6 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
         {tabs.map((t, i) => (
           <button
             key={t}
             onClick={() => setActiveTab(i)}
-            className={`px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
+            className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
               activeTab === i
                 ? "border-highlight text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
