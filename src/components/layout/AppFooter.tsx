@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import { DATA_SOURCE_NAME, DATA_SOURCE_URL, PRIVACY_URL, TERMS_URL } from "@/landing/config";
+import { formatUtcStamp } from "@/lib/dataQuality";
 import { useDataAsOf } from "@/lib/dataQualityQueries";
 
 const link = "transition-colors hover:text-foreground";
 
 /**
- * "Data as of Dec 9, 2026": the newest sale in the data, linking to the
- * freshness table on /data. Quiet by design: muted text, no colour, and
- * nothing at all until the date is known.
+ * "Sales through Dec 9, 2026 · as of Dec 11, 2026 14:05 UTC": the newest sale
+ * in the data and when prices were last recalculated, with its time zone, as
+ * market data states an as-of time. Links to the freshness table on /data.
+ * Quiet by design: muted text, no colour, and nothing until the date is known.
  */
 const DataAsOf = () => {
   const { data } = useDataAsOf();
@@ -15,9 +17,11 @@ const DataAsOf = () => {
   const ingest = data.ingestAt
     ? `Results ingest last succeeded ${data.ingestAt.toISOString().slice(0, 16).replace("T", " ")} UTC`
     : undefined;
+  const stamp = data.pricesAt ?? data.ingestAt;
   return (
     <Link to="/data#freshness" title={ingest} className="font-mono tabular-nums transition-colors hover:text-foreground">
-      Data as of {data.date}
+      Sales through {data.date}
+      {stamp && ` · as of ${formatUtcStamp(stamp)}`}
       {data.delayed && " · update delayed"}
     </Link>
   );
@@ -48,7 +52,7 @@ const AppFooter = () => (
           <a href={DATA_SOURCE_URL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
             {DATA_SOURCE_NAME}
           </a>{" "}
-          sold results, refreshed hourly. Market data, not an appraisal or investment advice.
+          sold results, loaded daily; prices and indexes recalculated hourly. Market data, not an appraisal or investment advice.
         </p>
       </div>
     </div>

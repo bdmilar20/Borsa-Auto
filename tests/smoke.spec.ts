@@ -374,17 +374,35 @@ test.describe("signed out", () => {
     await expect(page.locator('tr[data-alert="open"]')).toContainText("Restarted once");
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
     // The footer's freshness line reads the same function and links to its table.
-    await expect(page.getByRole("link", { name: /^Data as of Dec 9, 2026/ })).toHaveAttribute("href", "/data#freshness");
+    // With no price-refresh row in the stub, the as-of time falls back to the last ingest, in UTC.
+    await expect(page.getByRole("link", { name: /^Sales through Dec 9, 2026 · as of \w{3} \d{1,2}, \d{4} \d{2}:\d{2} UTC/ })).toHaveAttribute(
+      "href",
+      "/data#freshness",
+    );
     await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Data quality" }).click();
     await expect(page).toHaveURL(/\/data$/);
   });
 
   test("research briefs are public and built from the data (stubbed)", async ({ page }) => {
+    // Hold the make indexes back: until they land, the index cell must say it is
+    // loading, not that the basket is too thin to quote.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/rest/v1/research_make_index**", async (route) => {
+      await held;
+      await route.fallback();
+    });
     await page.goto("/research");
     await expect(page.getByRole("heading", { level: 1, name: "Research" })).toBeVisible();
     const makes = page.getByRole("table", { name: "Make briefs" });
     await expect(makes.getByRole("link", { name: "Porsche" })).toBeVisible();
     await expect(makes).toContainText("4,085");
+    const porsche = makes.getByRole("row", { name: /Porsche/ });
+    await expect(porsche).toContainText("Loading");
+    await expect(porsche).not.toContainText("Not quoted");
+    release();
+    await expect(porsche).not.toContainText("Loading");
+    await expect(porsche).not.toContainText("Not quoted");
     // Nav marks Research as the current section.
     await expect(page.getByRole("link", { name: "Research", exact: true })).toHaveAttribute("aria-current", "page");
 

@@ -1,6 +1,7 @@
 import { useMarketModels, useMarketSnapshot } from "@/lib/auctionsQueries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsd, formatCount } from "@/lib/marketMetrics";
+import { saleNote } from "@/lib/saleTitle";
 
 /** Four columns when the strip is 600px or wider, otherwise two (see below). */
 const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
@@ -34,7 +35,8 @@ const MarketSnapshot = () => {
   const sellThrough = sold != null && decided > 0 ? `${Math.round((sold / decided) * 100)}%` : null;
 
   const top = snapshot?.topSale;
-  const topName = top ? (top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" ")) : undefined;
+  // The car first, then the sale date: a milestone title starts "Lot #250,000", which reads as a price when cut short.
+  const topName = top ? saleNote(top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" "), top.soldDate) : undefined;
 
   // `null` renders a skeleton; a string renders as-is.
   const stats: { label: string; value: string | null; note?: string }[] = [
