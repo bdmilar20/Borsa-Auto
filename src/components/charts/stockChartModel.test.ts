@@ -113,6 +113,33 @@ describe("describeView", () => {
     expect(text).toContain("high $120 in Feb");
     expect(text).toContain("low $90 in Mar");
   });
+  it("withholds a change whose window ends rest on too few sales", () => {
+    const thin = [months.map((ms, i) => ({ ms, v: [100, 120, 90, 110][i], n: [2, 9, 9, 9][i] }))];
+    const text = describeView(view({ prepared: thin }), { isMulti: false, inputs: series, percent: false, format: USD_FORMAT });
+    expect(text).toContain("$100 to $110 (not enough sales to quote a change)");
+    expect(text).not.toContain("+10.0%");
+    const deep = [months.map((ms, i) => ({ ms, v: [100, 120, 90, 110][i], n: 9 }))];
+    expect(describeView(view({ prepared: deep }), { isMulti: false, inputs: series, percent: false, format: USD_FORMAT })).toContain("(+10.0%)");
+  });
+
+  it("names the thin series in a multi-series percent view", () => {
+    const two = [
+      { id: "a", name: "360", points: [] },
+      { id: "b", name: "California", points: [] },
+    ];
+    const rows = [
+      months.map((ms, i) => ({ ms, v: [100, 105, 108, 115][i], n: 9 })),
+      months.map((ms, i) => ({ ms, v: [100, 80, 60, 43][i], n: [3, 9, 9, 9][i] })),
+    ];
+    const text = describeView(view({ prepared: rows, inputs: two, isMulti: true, percent: true }), {
+      isMulti: true,
+      inputs: two,
+      percent: true,
+      format: { axis: String, value: (v) => `${v.toFixed(1)}%` },
+    });
+    expect(text).toContain("360: 15.0%");
+    expect(text).toContain("California: not enough sales to quote");
+  });
 });
 
 describe("volumeBarsFor", () => {

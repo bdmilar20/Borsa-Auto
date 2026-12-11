@@ -5,8 +5,13 @@ import { decimalsForStep } from "./niceTicks";
 import type { ChartPoint, ValueFormat } from "./types";
 
 /** A model's monthly history as ISO-dated chart points. */
-export const modelPoints = (model: Pick<MarketModel, "priceHistory" | "monthLabels">): ChartPoint[] =>
-  model.priceHistory.map((v, i) => ({ t: monthLabelToIso(model.monthLabels[i]), v }));
+export const modelPoints = (model: Pick<MarketModel, "priceHistory" | "monthLabels" | "sampleSizes">): ChartPoint[] =>
+  model.priceHistory.map((v, i) => ({
+    t: monthLabelToIso(model.monthLabels[i]),
+    v,
+    // 0 where the price was carried over a gap, so a carried end is thin too.
+    ...(model.sampleSizes ? { n: model.sampleSizes[i] ?? 0 } : {}),
+  }));
 
 /** Dollars: whole dollars under a $1k step, otherwise k/M with just enough decimals. */
 const usdAxisAt = (v: number, step: number): string => {
