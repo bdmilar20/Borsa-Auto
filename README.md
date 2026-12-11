@@ -131,6 +131,7 @@ setup, use the [live app](https://borsa-auto.vercel.app).
 | `npm run test:coverage` | Unit tests with a coverage report in `coverage/` |
 | `npx playwright test` | Browser smoke and axe accessibility tests; boots Vite and stubs every Supabase call |
 | `npm run check` | typecheck + lint + unit tests |
+| `npm run check:data` | Data contracts on the published views, read through the public API ([ADR 0014](docs/adr/0014-data-contracts-on-the-public-api.md)) |
 | `node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
 
 Ingest writes with `SUPABASE_SECRET_KEY` in `.env.local` (gitignored). CI runs typecheck,

@@ -266,6 +266,7 @@ The migration files here extend an existing hosted database; they are not a comp
 | 07:10 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
 | 07:25 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
 | 07:40 daily | pg_cron `refresh-data-quality` | `/data` views |
+| 07:50 daily | GitHub Actions | `npm run check:data`: data contracts on the published views ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)) |
 | :23, :53 | pg_cron `ingest-watchdog` | opens an alert when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
 
 On insert, triggers resolve each row to a model (`model_slug`) and flag whether it is
@@ -317,6 +318,11 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   job `ingest-watchdog` (:23 and :53) runs `ingest_watchdog()`, which opens a row in
   `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, and resolves
   it when output arrives. `/data` lists the latest alerts.
+- **Data contracts** ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)).
+  `.github/workflows/data-contracts.yml` runs `npm run check:data` (`scripts/checks/`) at
+  07:50 UTC, after the daily refreshes. It reads the index, segment and model-price views
+  through the public API, as the app does, and fails the job on a broken contract (gaps,
+  duplicates, a missing segment, a stale month, a revoked grant).
 - **Restarts need a token.** If Vault holds `github_actions_token` (a fine-grained PAT on
   this repo only, Actions: read and write), the watchdog starts the overdue workflow
   through `workflow_dispatch`: the live sync at most hourly, the daily ingest at most every
