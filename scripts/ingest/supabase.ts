@@ -50,23 +50,30 @@ export async function existingUrls(target: SupabaseTarget, urls: string[]): Prom
  * `ignore` keeps the first copy of a listing, which matters during backfill
  * because one listing can appear under more than one BaT model page.
  * `merge` refreshes existing rows and is what scheduled runs use.
+ *
+ * Returns how many rows the table kept. That can be fewer than were sent:
+ * the auctions_before_insert trigger silently drops lots with no model year
+ * in the payload or the URL (signs, wheels, luggage), and `ignore` drops
+ * duplicates.
  */
 export async function upsertAuctions<Row extends { url: string }>(
   target: SupabaseTarget,
   rows: Row[],
   onConflict: "ignore" | "merge",
-): Promise<void> {
-  if (rows.length === 0) return;
-  const res = await fetchWithRetry(`${target.url}/rest/v1/auctions?on_conflict=url`, {
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const res = await fetchWithRetry(`${target.url}/rest/v1/auctions?on_conflict=url&select=url`, {
     method: "POST",
     headers: {
       ...authHeaders(target),
       "Content-Type": "application/json",
-      Prefer: `resolution=${onConflict === "ignore" ? "ignore" : "merge"}-duplicates,return=minimal`,
+      Prefer: `resolution=${onConflict === "ignore" ? "ignore" : "merge"}-duplicates,return=representation`,
     },
     body: JSON.stringify(rows),
   });
   if (!res.ok) {
     throw new Error(`Supabase upsert failed: HTTP ${res.status} ${await res.text()}`);
   }
+  const kept: unknown = await res.json();
+  return Array.isArray(kept) ? kept.length : 0;
 }
