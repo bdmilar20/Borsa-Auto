@@ -1,10 +1,10 @@
 import MakeMark from "@/components/shared/MakeMark";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import { Checkbox } from "@/components/ui/checkbox";
 import { describe } from "@/lib/carContext";
 import { decodeOwned } from "@/lib/garageMath";
-import { changeOver, formatUsd } from "@/lib/marketMetrics";
-import type { MarketModel } from "@/lib/marketModel";
+import { formatUsd } from "@/lib/marketMetrics";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import type { Answers } from "./answers";
 
 interface ReadyScreenProps {
@@ -50,7 +50,7 @@ const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading }: 
                     </span>
                     <span className="text-right">
                       <span className="block font-mono text-sm tabular-nums text-foreground">{formatUsd(m.avgPrice)}</span>
-                      <DeltaBadge value={changeOver(m.priceHistory, 12)} className="font-mono text-[11px]" />
+                      <QuotedDelta value={quotedChange(m, 12)} className="font-mono text-[11px]" />
                     </span>
                   </label>
                 </li>

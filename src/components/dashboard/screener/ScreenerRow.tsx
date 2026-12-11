@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import Sparkline from "@/components/shared/Sparkline";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import CarIdentity from "@/components/dashboard/CarIdentity";
 import WatchStar from "@/components/shared/WatchStar";
 import { segmentOf } from "@/lib/carContext";
-import { MIN_ENDPOINT_SALES, isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import { cn } from "@/lib/utils";
-import { changeOver, formatCount, formatUsd, formatUsdCompact, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { formatCount, formatUsd, formatUsdCompact, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { formatDay } from "@/lib/timeAxis";
 import { THREE_YEARS } from "./screenerModel";
 
@@ -39,13 +39,6 @@ const RangeBar = ({ history }: { history: number[] }) => {
     </div>
   );
 };
-
-/** The dash shown where a change rests on too few sales to quote. */
-const Unquoted = () => (
-  <span className="text-muted-foreground" title={`Fewer than ${MIN_ENDPOINT_SALES} sales at one end of this window`}>
-    —
-  </span>
-);
 
 interface ScreenerRowProps {
   car: MarketModel;
@@ -129,14 +122,10 @@ const ScreenerRow = ({ car, change, months, trendDomain, selected, atCapacity, c
         {formatUsd(car.avgPrice)}
       </td>
       <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono text-[13px] tabular-nums sm:px-4">
-        {change === null ? <Unquoted /> : <DeltaBadge value={change} />}
+        <QuotedDelta value={change} />
       </td>
       <td className="hidden whitespace-nowrap px-4 py-1.5 text-right font-mono text-[13px] tabular-nums lg:table-cell">
-        {car.priceHistory.length > THREE_YEARS && isChangeMeasurable(car, THREE_YEARS) ? (
-          <DeltaBadge value={changeOver(car.priceHistory, THREE_YEARS)} showArrow={false} />
-        ) : (
-          <Unquoted />
-        )}
+        <QuotedDelta value={car.priceHistory.length > THREE_YEARS ? quotedChange(car, THREE_YEARS) : null} showArrow={false} />
       </td>
       <td className="hidden px-4 py-1.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground md:table-cell">
         {formatCount(car.auctionVolume)}

@@ -1,13 +1,13 @@
 import VariantTable from "@/components/car/VariantTable";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { RangeKey, changeOver, formatCount, formatUsd } from "@/lib/marketMetrics";
-import type { MarketModel } from "@/lib/marketModel";
+import { RangeKey, formatCount, formatUsd } from "@/lib/marketMetrics";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 
 /** The car page's Market Analysis tab: variants, one-year change, recent volume and distance from the high. */
 const MarketAnalysis = ({ car, models, range }: { car: MarketModel; models: MarketModel[]; range: RangeKey }) => {
   const peak = Math.max(...car.priceHistory);
-  const change1yr = changeOver(car.priceHistory, 12);
+  const change1yr = quotedChange(car, 12);
   return (
     <div>
       <VariantTable car={car} models={models} range={range} className="mb-6" />
@@ -15,7 +15,7 @@ const MarketAnalysis = ({ car, models, range }: { car: MarketModel; models: Mark
         <div className="rounded-xl border border-border bg-card p-5">
           <SectionLabel className="mb-2">Appreciation Rate</SectionLabel>
           <p className="text-2xl font-semibold">
-            <DeltaBadge value={change1yr} showArrow={false} />
+            <QuotedDelta value={change1yr} showArrow={false} />
             <span className="text-sm font-normal text-muted-foreground"> / yr</span>
           </p>
         </div>

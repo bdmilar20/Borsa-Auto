@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import MakeMark from "@/components/shared/MakeMark";
 import RangeChips from "@/components/shared/RangeChips";
 import Sparkline from "@/components/shared/Sparkline";
@@ -16,8 +16,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { describe } from "@/lib/carContext";
-import { changeOver, formatUsd, monthsIn, windowOf, type RangeKey } from "@/lib/marketMetrics";
-import type { MarketModel } from "@/lib/marketModel";
+import { formatUsd, monthsIn, windowOf, type RangeKey } from "@/lib/marketMetrics";
+import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import {
   DEFAULT_WATCHLIST_NAME,
   newId,
@@ -203,7 +203,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                   const m = bySlug.get(slug);
                   const name = m ? `${m.make} ${m.model}` : slug;
                   const win = m ? windowOf(m.priceHistory, months) : [];
-                  const change = m ? changeOver(m.priceHistory, months) : 0;
+                  const change = m ? quotedChange(m, months) : null;
                   return (
                     <li key={slug} className="flex items-center gap-4 py-3">
                       <MakeMark make={m?.make ?? slug.split("/")[0]} size="sm" />
@@ -222,9 +222,9 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                       {m && (
                         <>
                           <span className="font-mono text-sm tabular-nums text-foreground">{formatUsd(m.avgPrice)}</span>
-                          <DeltaBadge value={change} className="w-20 text-right font-mono text-xs" />
+                          <QuotedDelta value={change} className="w-20 text-right font-mono text-xs" />
                           <div className="hidden sm:block">
-                            {win.length > 1 && <Sparkline data={win} positive={win[win.length - 1] >= win[0]} width={72} height={28} />}
+                            {win.length > 1 && <Sparkline data={win} positive={change === null ? null : change >= 0} width={72} height={28} />}
                           </div>
                         </>
                       )}

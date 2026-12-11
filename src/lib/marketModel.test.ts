@@ -4,6 +4,7 @@ import {
   familyOf,
   fillHistory,
   isChangeMeasurable,
+  quotedChange,
   MIN_ENDPOINT_SALES,
   MIN_SALES_FOR_RANKING,
   quantile,
@@ -322,5 +323,13 @@ describe("isChangeMeasurable", () => {
   it("needs two points, and trusts hand-built models without counts", () => {
     expect(isChangeMeasurable({ priceHistory: [100] }, 12)).toBe(false);
     expect(isChangeMeasurable({ priceHistory: h }, 12)).toBe(true);
+  });
+});
+
+describe("quotedChange", () => {
+  it("is the change over the window, or null when it cannot be quoted", () => {
+    const sizes = [9, 9, 9, 9];
+    expect(quotedChange({ priceHistory: [100, 110, 120, 150], sampleSizes: sizes }, 3)).toBeCloseTo(50);
+    expect(quotedChange({ priceHistory: [100, 110, 120, 150], sampleSizes: [2, 9, 9, 9] }, 3)).toBeNull();
   });
 });
