@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
@@ -99,6 +99,10 @@ function BriefTable({ rows, asOf, label }: { rows: Row[]; asOf: string; label: s
 }
 
 const Research = () => {
+  useEffect(() => {
+    document.title = "Research · Borsa Auto";
+  }, []);
+
   const summary = useSummaryStats();
   const market = useScopeStats(MARKET_SCOPE);
   const makeIndex = useMakeIndexes();
