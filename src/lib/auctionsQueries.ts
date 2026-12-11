@@ -20,7 +20,7 @@ import {
   type PriceModelTermRow,
   type PriceModelTerms,
 } from "@/lib/priceModel";
-import { toModelPhoto, type ModelPhoto, type ModelPhotoRow } from "@/lib/modelPhotos";
+import { toModelPhoto, toModelPhotoMap, type ModelPhoto, type ModelPhotoRow } from "@/lib/modelPhotos";
 
 /**
  * Live market data from Supabase.
@@ -204,6 +204,15 @@ export async function fetchModelPhoto(slug: string): Promise<ModelPhoto | null> 
   return toModelPhoto(data as ModelPhotoRow | null);
 }
 
+/** All curated photos in one request (a few hundred short rows), for model lists. */
+export async function fetchModelPhotos(): Promise<Map<string, ModelPhoto>> {
+  const { data, error } = await supabase
+    .from("model_photos")
+    .select("slug, image_url, file_page_url, author, licence, licence_url, depicts");
+  if (error) throw error;
+  return toModelPhotoMap((data ?? []) as ModelPhotoRow[]);
+}
+
 export async function fetchPriceModelTerms(): Promise<PriceModelTerms> {
   const { data, error } = await supabase.from("price_model_terms").select("term, coef, se, n");
   if (error) throw error;
@@ -342,6 +351,14 @@ export const useModelDrivers = (slug: string | undefined) =>
   });
 
 /** Curated by hand and changed by migration only, so it never goes stale in a session. */
+/** Photos change only by migration, so one fetch serves the whole session. */
+export const useModelPhotos = () =>
+  useQuery({
+    queryKey: queryKeys.modelPhotos(),
+    queryFn: fetchModelPhotos,
+    staleTime: Infinity,
+  });
+
 export const useModelPhoto = (slug: string | undefined) =>
   useQuery({
     queryKey: queryKeys.modelPhoto(slug),

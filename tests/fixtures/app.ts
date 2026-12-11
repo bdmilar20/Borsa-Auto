@@ -107,6 +107,7 @@ async function stubBackend(page: Page, models: ModelStatsRow[], sales: SaleRow[]
     "live_auctions",
     "price_model_terms",
     "model_price_drivers",
+    "model_photos",
   ]) {
     await page.route(`**/rest/v1/${table}**`, rows([]));
   }

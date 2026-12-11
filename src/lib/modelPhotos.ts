@@ -47,6 +47,16 @@ export const toModelPhoto = (r: ModelPhotoRow | null): ModelPhoto | null =>
       }
     : null;
 
+/** Every valid photo keyed by model slug, for lists that show many models at once. */
+export const toModelPhotoMap = (rows: ModelPhotoRow[]): Map<string, ModelPhoto> => {
+  const map = new Map<string, ModelPhoto>();
+  for (const r of rows) {
+    const p = toModelPhoto(r);
+    if (p) map.set(p.slug, p);
+  }
+  return map;
+};
+
 /**
  * The same Commons thumbnail at another width. Wikimedia renders thumbnails on
  * request from the `NNNpx-` path segment; it serves a fixed set of steps from
