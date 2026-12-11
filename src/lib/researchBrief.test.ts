@@ -17,6 +17,7 @@ import {
   volumeChange,
   type IndexPoint,
   type StatsRow,
+  groupMakeIndex,
 } from "./researchBrief";
 
 const row = (over: Partial<StatsRow>): StatsRow => ({
@@ -196,5 +197,38 @@ describe("top sales", () => {
     [{ year: null, make: null, model: null }, "Unnamed lot"],
   ])("names %j as %s", (fields, name) => {
     expect(toTopSales([{ ...row, ...fields } as never])[0].name).toBe(name);
+  });
+});
+
+describe("groupMakeIndex", () => {
+  const ix = (make: string, month: string, level: number | string | null) => ({
+    make,
+    month_start: month,
+    level,
+    constituents: 12,
+    window_sales: 100,
+    published: true,
+    provisional: false,
+  });
+
+  it("groups by make in month order, reading string levels", () => {
+    const out = groupMakeIndex([ix("Porsche", "2020-02-01", "101.5"), ix("BMW", "2020-01-01", 90), ix("Porsche", "2020-01-01", "100")]);
+    expect(out.get("Porsche")?.map((p) => [p.month, p.level])).toEqual([
+      ["2020-01-01", 100],
+      ["2020-02-01", 101.5],
+    ]);
+    expect(out.get("BMW")).toHaveLength(1);
+  });
+
+  it("carries a null month forward as unpublished instead of plotting 0", () => {
+    const points = groupMakeIndex([ix("Lotus", "2020-01-01", "100"), ix("Lotus", "2020-02-01", null), ix("Lotus", "2020-03-01", "95")]).get("Lotus");
+    expect(points?.map((p) => p.level)).toEqual([100, 100, 95]);
+    expect(points?.[1].published).toBe(false);
+  });
+
+  it("leaves out a make whose every month is null, and leading nulls of the rest", () => {
+    const out = groupMakeIndex([ix("Ariel", "2020-01-01", null), ix("Jaguar", "2020-01-01", null), ix("Jaguar", "2020-02-01", "100")]);
+    expect(out.has("Ariel")).toBe(false);
+    expect(out.get("Jaguar")?.map((p) => p.month)).toEqual(["2020-02-01"]);
   });
 });

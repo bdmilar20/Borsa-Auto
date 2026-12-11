@@ -14,6 +14,7 @@ import { changeBetween, changeOver } from "@/lib/marketMetrics";
 import type { MarketModel } from "@/lib/marketModel";
 import { isMoverEligible } from "@/lib/relevance";
 import { monthLabelToIso } from "@/lib/timeAxis";
+import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
 
 export type ScopeKind = "market" | "segment" | "make";
 
@@ -193,7 +194,8 @@ export interface IndexPoint {
 export interface MakeIndexRow {
   make: string;
   month_start: string;
-  level: number | string;
+  /** `numeric` arrives as a string; null where the view has no level. */
+  level: number | string | null;
   constituents: number;
   window_sales: number;
   published: boolean;
@@ -201,22 +203,25 @@ export interface MakeIndexRow {
 }
 
 export function groupMakeIndex(rows: MakeIndexRow[]): Map<string, IndexPoint[]> {
-  const out = new Map<string, IndexPoint[]>();
+  const byMake = new Map<string, (Omit<IndexPoint, "level"> & { level: number | null })[]>();
   for (const r of rows) {
-    const level = Number(r.level);
-    if (!Number.isFinite(level)) continue;
-    const p: IndexPoint = {
+    const p = {
       month: r.month_start,
-      level,
+      // A missing level carries the previous month forward, never 0 (see indexLevels.ts).
+      level: parseLevel(r.level),
       constituents: r.constituents,
       published: r.published,
       provisional: r.provisional,
     };
-    const list = out.get(r.make);
+    const list = byMake.get(r.make);
     if (list) list.push(p);
-    else out.set(r.make, [p]);
+    else byMake.set(r.make, [p]);
   }
-  for (const list of out.values()) list.sort((a, b) => a.month.localeCompare(b.month));
+  const out = new Map<string, IndexPoint[]>();
+  for (const [make, list] of byMake) {
+    const points = carryLevelsForward(list.sort((a, b) => a.month.localeCompare(b.month)));
+    if (points.length > 0) out.set(make, points);
+  }
   return out;
 }
 
