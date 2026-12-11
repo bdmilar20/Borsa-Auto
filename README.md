@@ -17,7 +17,10 @@ Trailer auction since 2014.
   monthly from January 2020 = 100.
 - **Model pages** with a price history, every individual sale, volume, and a price model
   showing what manual, mileage, ownership and reserve are associated with for that model.
-- **Screener, movers and heat map** across ~2,600 models, all reading one shared time range.
+- **Screener, movers and heat map** across ~2,700 models, all reading one shared time range.
+- **Research briefs** per make, index segment and month: volume, sell-through, median
+  price, top sales and price distribution against the twelve months before.
+  ([ADR 0011](docs/adr/0011-research-briefs.md))
 - **Live auctions** currently running on BaT, synced hourly.
 - Watchlists, a garage of owned cars marked to market, and per-user preferences.
 
@@ -31,7 +34,7 @@ flowchart LR
     live["live.ts<br/>hourly"]
   end
   subgraph SB["Supabase Postgres"]
-    auctions[("auctions<br/>~280k rows")]
+    auctions[("auctions<br/>~256k rows")]
     rules["variant rules +<br/>stock filter"]
     views[("model_price_stats<br/>collector_index_segments<br/>price model")]
     user[("user_* tables<br/>RLS per user")]
@@ -97,7 +100,8 @@ Without the key the app renders but data queries fail. The smoke tests need no `
 | `npm run typecheck` | `tsc -b` across all project references |
 | `npm run lint` | ESLint, whole repo |
 | `npm test` | Vitest unit tests (pure modules: metrics, index, parsers, price model) |
-| `npx playwright test` | Browser smoke tests; boots Vite and stubs every Supabase call |
+| `npm run test:coverage` | Unit tests with a coverage report in `coverage/` |
+| `npx playwright test` | Browser smoke and axe accessibility tests; boots Vite and stubs every Supabase call |
 | `npm run check` | typecheck + lint + unit tests |
 | `node --env-file=.env --env-file=.env.local scripts/ingest/daily.ts` | Ingest the last 3 days of results |
 
@@ -109,10 +113,10 @@ lint, unit tests, both builds and the smoke tests on every pull request.
 ```
 src/              app: pages, components, lib (pure logic, unit tested)
 src/landing/      landing site, built separately (vite.config.landing.ts)
-scripts/ingest/   BaT and Cars & Bids ingest
+scripts/ingest/   BaT ingest; a Cars & Bids importer awaiting an approved export
 supabase/         SQL migrations: views, index, price model, RLS
 api/              Vercel function
-tests/            Playwright smoke tests
+tests/            Playwright smoke, keyboard and axe accessibility tests
 docs/             PROJECT.md (schema, pipeline, infra), adr/ (decisions),
                   data-sources.md (sources beyond BaT)
 ```
