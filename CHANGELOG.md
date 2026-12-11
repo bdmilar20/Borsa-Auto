@@ -29,6 +29,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- On a tablet (768-1023px) the header's account button sat off screen; the search field
+  now widens from 1024px. Research's earlier-month links are 24px tap targets on a phone.
 - A model priced only through its variants (the Mercedes-Benz 300SL, as Gullwing and Roadster;
   Volkswagen's military vehicles) no longer reads "Model not found": its page lists the
   variants with their own medians, and each variant links back to it and to its siblings. A
