@@ -23,3 +23,4 @@ write a new one that supersedes it.
 | [0011](0011-research-briefs.md) | Build research briefs from daily materialized aggregates and gate what they quote | Accepted |
 | [0012](0012-ingest-watchdog-in-pg-cron.md) | Watch the ingest jobs from pg_cron, not from GitHub | Accepted |
 | [0013](0013-validate-and-retry-ingest-without-dependencies.md) | Validate BaT payloads and retry transient failures, without dependencies | Accepted |
+| [0014](0014-data-contracts-on-the-public-api.md) | Check data contracts on the public API with a dependency-free script | Accepted |

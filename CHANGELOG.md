@@ -9,6 +9,11 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Added
 
+- A daily data-contract check of the published index, segment, model-price and freshness
+  data, read with the public key: not-null, uniqueness, accepted ranges, index base month
+  and gaps, and freshness (newest sale under 48 h). It fails the scheduled run with a job
+  summary when a contract breaks; `npm run check:data` runs it locally
+  ([ADR 0014](docs/adr/0014-data-contracts-on-the-public-api.md)).
 - Unit tests for the Supabase reads behind prices, the index, research briefs, /data and
   user data (auctions, sales, research and data-quality queries; preferences, watchlists
   and garage hooks): paging, empty and null rows, errors, local fallback. These files go
