@@ -172,7 +172,7 @@ granted SELECT to anon and authenticated:
   scope (ttm; also per month for the market).
 
 `public.refresh_research()` (security definer, execute revoked from API roles) rebuilds
-them; pg_cron job `refresh-research` runs it at 04:40 UTC. It sets `work_mem = 64MB`:
+them; pg_cron job `refresh-research` runs it at 07:25 UTC, after the 06:17 ingest. It sets `work_mem = 64MB`:
 the free-tier disk is tight and the first builds failed with "No space left on device"
 on temp files. Defined in `supabase/migrations/20261210120000_research_results.sql` and
 `20261210120100_research_briefs.sql`.
@@ -261,15 +261,16 @@ The migration files here extend an existing hosted database; they are not a comp
 | :07 hourly | GitHub Actions | `live.ts`: running auctions → `live_auctions` |
 | :07 hourly | pg_cron `refresh-model-price-stats` | `model_price_stats` |
 | :12 hourly | pg_cron `refresh-collector-index-segments` | the index family |
-| 04:25 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
-| 04:40 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
+| 07:10 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
+| 07:25 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
 | 07:40 daily | pg_cron `refresh-data-quality` | `/data` views |
 | :23, :53 | pg_cron `ingest-watchdog` | opens an alert when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
 
 On insert, triggers resolve each row to a model (`model_slug`) and flag whether it is
-priced; every view downstream reads those columns. The daily jobs at 04:25 and 04:40 run
-before the 06:17 ingest, so the price model and research briefs trail the newest results
-by a day.
+priced; every view downstream reads those columns. The daily jobs run after the 06:17
+ingest, so the price model, research briefs and `/data` include that morning's results. If
+GitHub skips the ingest, they rebuild on the previous day's data and the watchdog opens an
+alert.
 
 ### Sources
 
