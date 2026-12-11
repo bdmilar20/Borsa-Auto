@@ -69,7 +69,6 @@ const BrandPage = () => {
   const [showAll, setShowAll] = useState(false);
 
   const decodedMake = decodeURIComponent(make || "");
-  useDocumentTitle(decodedMake || null);
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
 
@@ -83,6 +82,8 @@ const BrandPage = () => {
     return cars.length > 0 ? cars : all;
   }, [models, decodedMake]);
   const displayMake = brandCars[0]?.make;
+  // The make as the data spells it ("Mercedes-Benz"), not the URL segment.
+  useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
   const { data: topSales = [], isLoading: topSalesLoading } =
     useTopSales(displayMake);
 
