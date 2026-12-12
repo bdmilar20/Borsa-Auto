@@ -242,7 +242,7 @@ const stubFunnel = [
 ].map(([stage, n]) => ({ stage, n, priced_flag_disagrees: 0, reason_disagrees: 0 }));
 const stubFreshness = [
   { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
-  { source: "latest_result", last_at: "2026-12-09T00:00:00+00:00", expected_every: "2 days" },
+  { source: "latest_result", last_at: hoursAgo(30), expected_every: "2 days" },
   { source: "live_sync", last_at: hoursAgo(3), expected_every: "01:00:00" },
   { source: "index", last_at: hoursAgo(0.25), expected_every: "01:00:00" },
 ];
@@ -375,7 +375,7 @@ test.describe("signed out", () => {
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
     // The footer's freshness line reads the same function and links to its table.
     // With no price-refresh row in the stub, the as-of time falls back to the last ingest, in UTC.
-    await expect(page.getByRole("link", { name: /^Sales through Dec 9, 2026 · as of \w{3} \d{1,2}, \d{4} \d{2}:\d{2} UTC/ })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /^Sales through \w{3} \d{1,2}, \d{4} · as of \w{3} \d{1,2}, \d{4} \d{2}:\d{2} UTC/ })).toHaveAttribute(
       "href",
       "/data#freshness",
     );
