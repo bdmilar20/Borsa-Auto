@@ -412,9 +412,9 @@ export interface IngestAlert {
   openedAt: Date;
   resolvedAt: Date | null;
   lastOutputAt: Date | null;
-  /** How many times the watchdog started the job through GitHub's API. */
+  /** How many times the watchdog restarted the job through the ingest Edge Function. */
   dispatches: number;
-  /** GitHub's answer to the last start: 204 accepted, anything else refused. */
+  /** The function's answer to the last restart: 2xx accepted, anything else refused. */
   lastDispatchStatus: number | null;
 }
 
@@ -438,11 +438,13 @@ export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
     );
 }
 
-/** "Not restarted", "Restarted 2 times", or the refusal when GitHub turned the last start down. */
+/** "Not restarted", "Restarted 2 times", or the refusal when the last restart was turned down. */
 export function describeRestarts(a: Pick<IngestAlert, "dispatches" | "lastDispatchStatus">): string {
   if (a.dispatches === 0) return "Not restarted";
   const times = a.dispatches === 1 ? "once" : `${a.dispatches} times`;
-  if (a.lastDispatchStatus === null || a.lastDispatchStatus === 204) return `Restarted ${times}`;
+  // 202 from the ingest Edge Function (ADR 0015); 204 from GitHub on alerts recorded before it.
+  const accepted = a.lastDispatchStatus === null || (a.lastDispatchStatus >= 200 && a.lastDispatchStatus < 300);
+  if (accepted) return `Restarted ${times}`;
   return `Restart refused (HTTP ${a.lastDispatchStatus})`;
 }
 

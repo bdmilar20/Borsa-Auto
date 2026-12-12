@@ -5,6 +5,15 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
+## 2026-12-12
+
+### Fixed
+
+- Live auctions and daily results now load on schedule. pg_cron runs both ingest jobs through
+  a Supabase Edge Function instead of GitHub Actions, whose scheduler skipped most runs (10
+  of 120 hourly live syncs in five days). The watchdog now restarts a late job itself, so it
+  no longer needs a GitHub token ([ADR 0015](docs/adr/0015-schedule-ingest-in-pg-cron.md)).
+
 ## 2026-12-11
 
 ### Added

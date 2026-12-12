@@ -2,7 +2,8 @@
 //
 //   node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/live.ts [--dry-run]
 //
-// Meant to run hourly (see .github/workflows/live-auctions.yml).
+// pg_cron runs it hourly through the `ingest` Edge Function (ADR 0015);
+// .github/workflows/live-auctions.yml runs it by hand.
 //
 // BaT's auctions page server-renders every running listing into a
 // `var auctionsCurrentInitialData` object — about 1,200 of them — so one
@@ -241,14 +242,18 @@ async function sync(target: SupabaseTarget, dryRun: boolean, counts: Partial<Run
   return true;
 }
 
-async function main(): Promise<number> {
-  const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
+/**
+ * Runs one sync and records it. Returns the process exit code: 0 on success.
+ * Called by the direct run below and by the `ingest` Edge Function, which
+ * pg_cron invokes hourly (ADR 0015).
+ */
+export async function runLive({ dryRun = false, env = process.env }: { dryRun?: boolean; env?: NodeJS.ProcessEnv } = {}): Promise<number> {
   const startedAt = new Date();
   let target: SupabaseTarget | null = null;
   const counts: Partial<RunReport> = {};
   try {
-    target = targetFromEnv();
-    if (!(await sync(target, args["dry-run"], counts))) return 0;
+    target = targetFromEnv(env);
+    if (!(await sync(target, dryRun, counts))) return 0;
     const [freshness, lastStale] = await Promise.all([fetchFreshness(target), lastRun(target, "live", "stale")]);
     const finishedAt = new Date();
     const overdue = dailyIngestOverdue(freshness.resultsIngestAt, lastStale, finishedAt);
@@ -276,5 +281,6 @@ async function main(): Promise<number> {
 
 // Importable for tests; only the direct run does any work.
 if (import.meta.filename === process.argv[1]) {
-  process.exitCode = await main();
+  const { values: args } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
+  process.exitCode = await runLive({ dryRun: args["dry-run"] });
 }

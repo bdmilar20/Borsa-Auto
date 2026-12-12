@@ -1,8 +1,9 @@
 name: Ingest BaT results
 
+# Manual only, for a longer look-back than the scheduled run. pg_cron runs the
+# daily ingest each morning through the `ingest` Edge Function
+# (docs/adr/0015-schedule-ingest-in-pg-cron.md).
 on:
-  schedule:
-    - cron: "17 6 * * *" # daily, after US evening auctions close
   workflow_dispatch:
     inputs:
       days:

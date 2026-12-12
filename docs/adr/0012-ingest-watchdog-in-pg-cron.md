@@ -1,6 +1,6 @@
 # 0012. Watch the ingest jobs from pg_cron, not from GitHub
 
-- Status: Accepted
+- Status: Accepted; the GitHub restart is superseded by [0015](0015-schedule-ingest-in-pg-cron.md)
 - Date: 2026-12-10
 
 ## Context

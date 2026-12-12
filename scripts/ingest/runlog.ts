@@ -127,7 +127,7 @@ export function dailyIngestOverdue(
   if (lastDailySuccess && hours(lastDailySuccess) <= maxHours) return null;
   if (lastLiveStale && hours(lastLiveStale) < quietHours) return null;
   const since = lastDailySuccess ? `since ${lastDailySuccess.toISOString().slice(0, 16)}Z` : "on record";
-  return `Stale: the daily results ingest has not succeeded ${since} (limit ${maxHours} h). Check the "Ingest BaT results" workflow.`;
+  return `Stale: the daily results ingest has not succeeded ${since} (limit ${maxHours} h). Check ingest_runs and the "ingest" Edge Function logs.`;
 }
 
 /**
