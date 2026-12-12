@@ -139,9 +139,9 @@ const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
   return (
     <>
       <Para>
-        GitHub's scheduler is best effort and can skip runs, and a check inside a job cannot
-        notice that the job never started. A watchdog in the database checks every 30 minutes and
-        opens an alert when the results ingest is 36 hours old or the live sync two hours old.{" "}
+        A check inside a job cannot notice that the job never started. A watchdog in the database
+        checks every 30 minutes, opens an alert when the results ingest is 36 hours old or the live
+        sync two hours old, and starts the late job again.{" "}
         {open.length === 0
           ? "No ingest job is overdue."
           : `${open.map((a) => a.label).join(" and ")} ${open.length === 1 ? "is" : "are"} overdue right now.`}

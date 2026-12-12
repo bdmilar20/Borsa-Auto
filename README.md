@@ -43,7 +43,7 @@ Captured from the running app against production data
 ```mermaid
 flowchart LR
   BaT["bringatrailer.com<br/>results feed + auctions page"]
-  subgraph GHA["GitHub Actions"]
+  subgraph GHA["Edge Function, run by pg_cron"]
     daily["daily.ts<br/>daily"]
     live["live.ts<br/>hourly"]
   end

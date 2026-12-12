@@ -246,10 +246,12 @@ describe("toIngestAlerts", () => {
 });
 
 describe("describeRestarts", () => {
-  it("says whether the watchdog restarted the job and whether GitHub accepted", () => {
+  it("says whether the watchdog restarted the job and whether the restart was accepted", () => {
     expect(describeRestarts({ dispatches: 0, lastDispatchStatus: null })).toBe("Not restarted");
     expect(describeRestarts({ dispatches: 1, lastDispatchStatus: null })).toBe("Restarted once");
     expect(describeRestarts({ dispatches: 3, lastDispatchStatus: 204 })).toBe("Restarted 3 times");
+    expect(describeRestarts({ dispatches: 1, lastDispatchStatus: 202 })).toBe("Restarted once");
+    expect(describeRestarts({ dispatches: 1, lastDispatchStatus: 403 })).toBe("Restart refused (HTTP 403)");
     expect(describeRestarts({ dispatches: 2, lastDispatchStatus: 422 })).toBe("Restart refused (HTTP 422)");
   });
 });

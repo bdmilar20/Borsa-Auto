@@ -25,7 +25,7 @@ Borsa Auto is market data for collector cars: every completed Bring a Trailer au
 - **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS, shadcn/ui + Radix, Recharts,
   React Router v7, TanStack React Query (use for ALL Supabase queries)
 - **Backend/infra:** Supabase (Postgres, auth, RLS, pg_cron), Vercel (hosting, auto-deploy
-  on push to `main`), GitHub Actions (CI and scheduled ingest)
+  on push to `main`), GitHub Actions (CI and data contracts; ingest by hand)
 - **Testing:** Vitest unit tests (`npm test`), including SQL ↔ TypeScript parity tests that
   read the migrations (see Operational gotchas); Playwright smoke tests (`npx playwright test`)
   boot Vite with dummy env vars and stub every Supabase request
@@ -289,21 +289,21 @@ The migration files here extend an existing hosted database; they are not a comp
 
 | When | Where | What |
 | --- | --- | --- |
-| 06:17 daily | GitHub Actions | `daily.ts`: new BaT results from the last 3 days → `auctions` |
-| :07 hourly | GitHub Actions | `live.ts`: running auctions → `live_auctions` |
+| 06:17–06:42 daily, every 5 min | pg_cron `ingest-daily` → Edge Function `ingest` | `daily.ts`: new BaT results from the last 3 days → `auctions` ([ADR 0015](adr/0015-schedule-ingest-in-pg-cron.md)) |
+| :07 hourly | pg_cron `ingest-live` → Edge Function `ingest` | `live.ts`: running auctions → `live_auctions` |
 | :07 hourly | pg_cron `refresh-model-price-stats` | `model_price_stats` |
 | :12 hourly | pg_cron `refresh-collector-index-segments` | the index family |
 | 07:10 daily | pg_cron `refresh-price-model` | `price_model_terms`, `model_price_drivers` ([ADR 0006](adr/0006-hedonic-price-model.md)) |
 | 07:25 daily | pg_cron `refresh-research` | research views ([ADR 0011](adr/0011-research-briefs.md)) |
 | 07:40 daily | pg_cron `refresh-data-quality` | `/data` views |
 | 07:50 daily | GitHub Actions | `npm run check:data`: data contracts on the published views ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)) |
-| :23, :53 | pg_cron `ingest-watchdog` | opens an alert when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
+| :23, :53 | pg_cron `ingest-watchdog` | opens an alert and restarts the job when either ingest is late ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
 
 On insert, triggers resolve each row to a model (`model_slug`) and flag whether it is
 priced; every view downstream reads those columns. The daily jobs run after the 06:17
 ingest, so the price model, research briefs and `/data` include that morning's results. If
-GitHub skips the ingest, they rebuild on the previous day's data and the watchdog opens an
-alert.
+the ingest fails, they rebuild on the previous day's data and the watchdog opens an alert
+and restarts it.
 
 ### Sources
 
@@ -318,18 +318,25 @@ against trimmed BaT payloads in `scripts/ingest/fixtures/`.
 | Job | Script | Schedule |
 | --- | --- | --- |
 | Backfill all history (resumable, hours) | `backfill.ts` (+ `load.ts` for `--dry-run` files) | manual |
-| New results from the last few days | `daily.ts` | `.github/workflows/ingest.yml`, daily 06:17 UTC |
-| Running auctions | `live.ts` → `live_auctions` | `.github/workflows/live-auctions.yml`, hourly, best effort ([ADR 0009](adr/0009-hourly-live-auction-sync.md), [0012](adr/0012-ingest-watchdog-in-pg-cron.md)) |
+| New results from the last few days | `daily.ts` | pg_cron `ingest-daily`, from 06:17 UTC ([ADR 0015](adr/0015-schedule-ingest-in-pg-cron.md)); `.github/workflows/ingest.yml` by hand |
+| Running auctions | `live.ts` → `live_auctions` | pg_cron `ingest-live`, hourly ([ADR 0009](adr/0009-hourly-live-auction-sync.md), [0015](adr/0015-schedule-ingest-in-pg-cron.md)); `.github/workflows/live-auctions.yml` by hand |
 | Cars & Bids authorized export | `cars-and-bids.ts` | manual |
 
-Workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily run also
-keeps the free Supabase project from auto-pausing.
+Scheduled runs go through the `ingest` Edge Function (`supabase/functions/ingest/`), which
+imports `runDaily` and `runLive` from these scripts and runs on Supabase's Deno runtime.
+pg_cron calls it through `public.invoke_ingest(job)` with the Vault secret `ingest_secret`;
+the function answers 202 and finishes in the background. A function run has 150 s, so the
+daily job stops after 100 s and the next call five minutes later carries on. Deploy it with
+`supabase functions deploy ingest --no-verify-jwt` (the CLI bundles the relative imports).
+The manual workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily
+run also keeps the free Supabase project from auto-pausing.
 
 ### Run health
 
-Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond GitHub.
+Both ingest jobs report through `scripts/ingest/runlog.ts`.
 
-- **Job summary** on each Actions run page: fetched, inserted, skipped (and removed for the
+- **Logs**: scheduled runs log to the `ingest` Edge Function's logs in the Supabase
+  dashboard; a manual workflow run also writes a job summary on its Actions page: fetched, inserted, skipped (and removed for the
   live sync), latest auction date in the database, duration.
   "Inserted" is what the table kept: the insert trigger silently drops lots with no model
   year (signs, wheels, luggage; 30–40 a day), and those count as skipped.
@@ -337,14 +344,15 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   `stale` (ran, but the data is behind) or `failed` (threw). Anon can read counts and
   timestamps; `error` and `github_run_id` are service-role only. It outlives GitHub's
   90-day log retention.
-- **Freshness fails the job**, so GitHub's failed-run email is the alert. `daily.ts` fails
+- **Freshness fails the run** (status `stale`). `daily.ts` fails
   when the newest sale is more than `FRESHNESS_MAX_DAYS` (3) old: a run can succeed and add
   nothing. A job that never starts cannot report itself, so the hourly `live.ts` also fails
   when the daily ingest has not succeeded for 36 h, at most once per 20 h.
 - **`data_freshness()`** (shared with `/data`) now judges the results ingest by its last
   successful run, falling back to the newest row written. The app footer's "Data as of"
   line is its `latest_result`, and adds "update delayed" when results are late.
-- **GitHub's cron is best effort, and here it mostly does not fire.** GitHub
+- **Why the schedule left GitHub** ([ADR 0015](adr/0015-schedule-ingest-in-pg-cron.md)).
+  GitHub's cron is best effort, and here it mostly did not fire. GitHub
   [documents](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
   that scheduled runs "can be delayed" under load and that queued ones "may be dropped"; it also
   disables schedules after 60 days without commits in a public repo. Measured with
@@ -355,14 +363,15 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   | Daily ingest, 06:17 | 2026-12-09 02:34 | 3 | 1, and that one 16 h 16 min late (12-10 22:33) |
   | Live sync, :07 hourly | 2026-12-09 19:04 | 42 | 2 (12-10 08:17, 12-11 02:32) |
 
-  Every other run was started by hand (`workflow_dispatch`). Both crons already avoid the
-  top of the hour, which is GitHub's only advice. The planned fix is the watchdog below
-  plus a GitHub token in Supabase Vault, so it can start an overdue run itself. Creating
-  that token waits on the owner (Braeden).
+  Every other run was started by hand (`workflow_dispatch`). Both crons already avoided the
+  top of the hour, which is GitHub's only advice. Since 2026-12-12 pg_cron schedules both
+  jobs, as it already did every refresh.
 - **Watchdog** ([ADR 0012](adr/0012-ingest-watchdog-in-pg-cron.md)). pg_cron
   job `ingest-watchdog` (:23 and :53) runs `ingest_watchdog()`, which opens a row in
-  `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, and resolves
-  it when output arrives. `/data` lists the latest alerts.
+  `ingest_alerts` when the results ingest is 36 h old or the live sync 2 h old, restarts the
+  job through `invoke_ingest` (live at most hourly, daily at most every 6 h), and resolves
+  the alert when output arrives. The function's HTTP status is stored on the alert (202
+  accepted, 403 secret mismatch). `/data` lists the latest alerts.
 - **Data contracts** ([ADR 0014](adr/0014-data-contracts-on-the-public-api.md)).
   `.github/workflows/data-contracts.yml` runs `npm run check:data` (`scripts/checks/`) at
   07:50 UTC, after the daily refreshes. It reads the index, segment and model-price views
@@ -370,13 +379,6 @@ Both scheduled jobs report through `scripts/ingest/runlog.ts`; no service beyond
   duplicates, a missing segment, a stale month, a revoked grant). It checks `auctions`
   through `data_quality_funnel`; what it cannot reach is listed under
   [Source profile](#source-profile-auctions-measured-2026-12-11).
-- **Restarts need a token.** If Vault holds `github_actions_token` (a fine-grained PAT on
-  this repo only, Actions: read and write), the watchdog starts the overdue workflow
-  through `workflow_dispatch`: the live sync at most hourly, the daily ingest at most every
-  6 h. GitHub's status is stored on the alert (204 accepted; 401 expired token; 422
-  workflow disabled, so re-enable it under Actions). Without the token it only records.
-  To add it: `select vault.create_secret('<token>', 'github_actions_token');` in the SQL
-  editor. Rotate it with `vault.update_secret` before it expires.
 
 Results endpoint: `POST https://bringatrailer.com/wp-json/bringatrailer/1.0/data/listings-filter`.
 
@@ -497,7 +499,8 @@ not a dependency and fetching it ad hoc was declined.
 **Keys.** The browser holds only the publishable key (`VITE_SUPABASE_ANON_KEY`), which is
 public by design. The secret key (`SUPABASE_SECRET_KEY`, `sb_secret_…`, acts as
 `service_role` and bypasses RLS) lives only in GitHub Actions secrets and a gitignored
-`.env.local` for ingest; nothing under `src/` or `landing/` may read a non-`VITE_` variable.
+`.env.local` for ingest; the `ingest` Edge Function uses the service-role key Supabase
+injects into its environment and takes calls only with the Vault secret `ingest_secret`; nothing under `src/` or `landing/` may read a non-`VITE_` variable.
 Resend and webhook secrets live in Vercel and Supabase Vault (see Landing page interest
 notifications). The full git history was scanned with gitleaks on 2026-12-10: no live
 secret. One dead Make webhook URL (`hook.us2.make.com/ox8f…`) survives in old commits of
