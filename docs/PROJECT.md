@@ -257,7 +257,8 @@ on temp files. Defined in `supabase/migrations/20261210120000_research_results.s
   from `Borsa Auto <notifications@borsaauto.com>`. Reply points to the submitter's email.
   This does not send a confirmation email to the submitter.
 - Vercel Production variables: integration-managed `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN`,
-  and secret `WAITLIST_WEBHOOK_SECRET`. The matching secret is in Supabase Vault as
+  secret `WAITLIST_WEBHOOK_SECRET`, and `WAITLIST_NOTIFY_TO` (the owner's inbox, kept out of
+  the repo; the function answers 503 without it). The matching secret is in Supabase Vault as
   `waitlist_webhook_secret`. Never put these values in source, client variables, or logs.
   Requests carry an HMAC of timestamp + exact JSON body; signatures expire after five minutes.
 - Resend free resource: `ir_A5ryjrGmxTd93H9o`, domain ID
