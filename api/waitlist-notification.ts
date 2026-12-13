@@ -26,7 +26,9 @@ const label = (value: string | null) => value?.replaceAll("_", " ") || "Not prov
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.WAITLIST_WEBHOOK_SECRET;
   const apiKey = process.env.RESEND_API_KEY;
-  if (!secret || !apiKey) {
+  // The owner's inbox comes from the environment so no personal address is in the repo.
+  const notifyTo = process.env.WAITLIST_NOTIFY_TO;
+  if (!secret || !apiKey || !notifyTo) {
     return Response.json({ error: "Notifications are not configured." }, { status: 503 });
   }
 
@@ -83,7 +85,7 @@ export async function POST(request: Request): Promise<Response> {
       signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({
         from: "Borsa Auto <notifications@borsaauto.com>",
-        to: ["bdmilar05@gmail.com"],
+        to: [notifyTo],
         reply_to: record.email,
         subject: "New Borsa Auto access request",
         text,

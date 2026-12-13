@@ -45,6 +45,7 @@ const resend = (status: number, body: unknown) =>
 beforeEach(() => {
   vi.stubEnv("WAITLIST_WEBHOOK_SECRET", SECRET);
   vi.stubEnv("RESEND_API_KEY", "re_test");
+  vi.stubEnv("WAITLIST_NOTIFY_TO", "owner@example.com");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

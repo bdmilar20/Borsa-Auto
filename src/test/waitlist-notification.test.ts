@@ -28,6 +28,7 @@ const request = (body = JSON.stringify(event), secret = "test-secret", ageSecond
 beforeEach(() => {
   vi.stubEnv("WAITLIST_WEBHOOK_SECRET", "test-secret");
   vi.stubEnv("RESEND_API_KEY", "test-api-key");
+  vi.stubEnv("WAITLIST_NOTIFY_TO", "owner@example.com");
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -42,6 +43,11 @@ describe("waitlist notifications", () => {
   });
   it("fails closed when configuration is missing", async () => {
     vi.stubEnv("WAITLIST_WEBHOOK_SECRET", "");
+    expect((await POST(request())).status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("fails closed when no recipient is configured", async () => {
+    vi.stubEnv("WAITLIST_NOTIFY_TO", "");
     expect((await POST(request())).status).toBe(503);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -61,7 +67,7 @@ describe("waitlist notifications", () => {
       expect(url).toBe("https://api.resend.com/emails");
       expect(options.headers["Idempotency-Key"]).toBe(`waitlist/${id}`);
       const email = JSON.parse(options.body);
-      expect(email.to).toEqual(["bdmilar05@gmail.com"]);
+      expect(email.to).toEqual(["owner@example.com"]);
       expect(email.from).toBe("Borsa Auto <notifications@borsaauto.com>");
       expect(email.reply_to).toBe(event.record.email);
       expect(email.text).toContain("Test <script>");
