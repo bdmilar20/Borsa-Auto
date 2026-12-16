@@ -5,7 +5,7 @@ import { toCollectorIndex } from "@/lib/collectorIndex";
 import { parseLevel, carryLevelsForward } from "@/lib/indexLevels";
 import { toSegmentIndexes } from "@/lib/indexSegments";
 import { regionOf } from "@/lib/marketIndexes";
-import { changeBetween, changeOver, formatPct, monthsIn, sharedDomain, toPercentChange, windowOf } from "@/lib/marketMetrics";
+import { changeBetween, changeOver, formatPct, formatUsd, formatUsdCompact, monthsIn, sharedDomain, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { mileageBands, recentSales, sortSales, yearBreakdown } from "@/lib/comparables";
 import { valueBand } from "@/lib/valueBand";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
@@ -22,6 +22,11 @@ const model = (overrides: Partial<MarketModel> = {}): MarketModel => ({
 });
 
 describe("pricing money paths", () => {
+  it("freezes displayed dollar formatting", () => {
+    const values = [-1_250_000, -999, 0, 0.5, 999, 1_000, 12_345, 999_999, 1_000_000, 12_500_000];
+    expect(values.map((v) => [v, formatUsd(v), formatUsdCompact(v)])).toMatchSnapshot();
+  });
+
   it("freezes price model mapping, effects, thresholds, and estimate", () => {
     const terms = toPriceModelTerms([
       { term: "manual", coef: 0.12, se: 0.04, n: 20 }, { term: "model_year", coef: 0.03, se: 0.02, n: 50 },
