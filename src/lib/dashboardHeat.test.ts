@@ -27,7 +27,6 @@ describe("buildHeatCells", () => {
     expect(cells.map((c) => c.label)).toEqual(["Porsche", "BMW"]);
     expect(cells[0].volume).toBe(150);
     expect(cells[0].models).toBe(2);
-    // The heavier model (up) outweighs the lighter one (down).
     expect(cells[0].change).toBeGreaterThan(0);
   });
 

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
+- Governed code: `src/lib/relevance.ts`
 
 ## Context
 

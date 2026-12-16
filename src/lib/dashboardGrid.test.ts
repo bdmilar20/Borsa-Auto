@@ -144,7 +144,6 @@ describe("swapPanels", () => {
   it("trades rectangles otherwise, refusing when a minimum would break", () => {
     const out = swapPanels(DEFAULT_GRIDS.lg, "heatmap", "screener") as GridLayout;
     expect(get(out, "heatmap")).toMatchObject({ ...get(DEFAULT_GRIDS.lg, "screener"), i: "heatmap" });
-    // The index (min 5 columns) cannot take a 3-column slot.
     const narrow: GridLayout = [
       { i: "index", x: 0, y: 0, w: 9, h: 20 },
       { i: "watchlist", x: 9, y: 0, w: 3, h: 20 },

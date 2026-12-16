@@ -589,6 +589,8 @@ Things that have cost a debugging round before.
   `src/lib/sqlParity.test.ts` and `marketIndexes.test.ts` fail CI when any other pair drifts.
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
+- **Browser storage is optional.** `src/lib/preferences.ts` ignores localStorage read,
+  write and clear failures so private browsing or a full quota cannot break the app.
 - **Statement timeouts.** The API roles are short: `anon` 3 s and `authenticated` 8 s
   (`statement_timeout` role settings), so any public read must hit an index or a
   materialized view; a filtered count over `auctions` fails with HTTP 500. MCP requests

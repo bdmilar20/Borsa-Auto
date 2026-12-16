@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The shared client throws without env vars; the pure helpers never touch it.
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import {

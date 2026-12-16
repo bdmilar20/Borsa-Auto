@@ -11,7 +11,6 @@ import { fetchDataQuality, useCoverageTotals, useDataAsOf } from "@/lib/dataQual
 const NOW = new Date("2026-12-11T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 
-// A report that reconciles: 1,000 results, 800 sold, 700 priced, 600 in the index.
 const TABLES: Record<string, Reply> = {
   data_quality_funnel: {
     data: [

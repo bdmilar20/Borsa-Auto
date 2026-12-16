@@ -25,21 +25,11 @@ import {
 } from "@/lib/priceModel";
 import { toModelPhoto, toModelPhotoMap, type ModelPhoto, type ModelPhotoRow } from "@/lib/modelPhotos";
 
-/**
- * Live market data from Supabase.
- *
- * Model-level prices come from the `model_price_stats` materialized view (see
- * `supabase/migrations/20261209024200_model_price_stats.sql`), which aggregates every sold
- * BaT auction into a 60-month series of rolling three-month medians. Individual
- * sales come straight from `auctions`. Pages never call Supabase directly; they
- * use the hooks at the bottom of this file.
- */
 
 const STATS_COLUMNS =
   "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median, monthly_count, parent_slug";
 const SALE_COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
 
-/** PostgREST's default `max-rows`; larger reads are paged. */
 const PAGE_SIZE = 1000;
 
 interface SaleRow {
@@ -77,19 +67,11 @@ const toSales = (rows: SaleRow[] | null) =>
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
-// ---------------------------------------------------------------------------
-// Queries
-// ---------------------------------------------------------------------------
 
 export async function fetchMarketModels(): Promise<MarketModel[]> {
   return fetchModels();
 }
 
-/**
- * Models that sold at least `minSales12m` times in the last twelve months,
- * optionally for one make: a brief's mover candidates without every other
- * model's history (417 of 2,674 models at a floor of 24, on 2026-12-10).
- */
 export async function fetchActiveModels(minSales12m: number, make?: string): Promise<MarketModel[]> {
   return fetchModels({ minSales12m, make });
 }
@@ -108,7 +90,6 @@ async function fetchModels(filter: { minSales12m?: number; make?: string } = {})
   return rows.map(toMarketModel).filter((m): m is MarketModel => m !== null);
 }
 
-/** Recent results for one model, newest first, sold and reserve-not-met alike. */
 export async function fetchModelSales(slug: string, limit = 50): Promise<AuctionSale[]> {
   const { data, error } = await supabase
     .from("auctions")
@@ -121,7 +102,6 @@ export async function fetchModelSales(slug: string, limit = 50): Promise<Auction
   return toSales(data as SaleRow[]);
 }
 
-/** The highest hammer prices for a make over the last year. */
 export async function fetchTopSales(make: string, limit = 3): Promise<AuctionSale[]> {
   const { data, error } = await supabase
     .from("auctions")
@@ -166,7 +146,6 @@ export async function fetchMarketSnapshot(): Promise<MarketSnapshot> {
   };
 }
 
-/** The headline index: one row per month since the base month, under a hundred rows. */
 export async function fetchCollectorIndex(): Promise<CollectorIndex | null> {
   const { data, error } = await supabase
     .from("collector_car_index")
@@ -176,11 +155,6 @@ export async function fetchCollectorIndex(): Promise<CollectorIndex | null> {
   return toCollectorIndex((data ?? []) as CollectorIndexRow[]);
 }
 
-/**
- * The index family: every segment's full monthly history. Nine segments over
- * about seven years is well under a thousand rows, so it comes in one request
- * and the panel can switch segments without refetching.
- */
 export async function fetchIndexSegments(): Promise<SegmentIndex[]> {
   const { data, error } = await supabase
     .from("collector_index_segments")
@@ -190,11 +164,6 @@ export async function fetchIndexSegments(): Promise<SegmentIndex[]> {
   return toSegmentIndexes((data ?? []) as SegmentIndexRow[]);
 }
 
-/**
- * Auctions running now. `is_vehicle` filters out the parts, signs and
- * memorabilia BaT runs alongside the cars; about 1,000 rows come back, which is
- * one request.
- */
 export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
   const { data, error } = await supabase
     .from("live_auctions")
@@ -207,11 +176,6 @@ export async function fetchLiveAuctions(): Promise<LiveAuctionFeed> {
   return toLiveAuctions((data ?? []) as LiveAuctionRow[]);
 }
 
-/**
- * One model's identity and last sale, for a page whose model has no priced month
- * in the five-year series (`toMarketModel` leaves it out of every list). Null
- * when the slug has no row at all.
- */
 export async function fetchDormantModel(slug: string): Promise<DormantModel | null> {
   const { data, error } = await supabase
     .from("model_price_stats")
@@ -222,8 +186,6 @@ export async function fetchDormantModel(slug: string): Promise<DormantModel | nu
   return toDormantModel(data as DormantModelRow | null);
 }
 
-/** The price model's weights: seven rows, refitted daily (see `src/lib/priceModel.ts`). */
-/** The model's curated, licensed photo, or null when none has been reviewed for it. */
 export async function fetchModelPhoto(slug: string): Promise<ModelPhoto | null> {
   const { data, error } = await supabase
     .from("model_photos")
@@ -234,7 +196,6 @@ export async function fetchModelPhoto(slug: string): Promise<ModelPhoto | null> 
   return toModelPhoto(data as ModelPhotoRow | null);
 }
 
-/** All curated photos in one request (a few hundred short rows), for model lists. */
 export async function fetchModelPhotos(): Promise<Map<string, ModelPhoto>> {
   const { data, error } = await supabase
     .from("model_photos")
@@ -249,7 +210,6 @@ export async function fetchPriceModelTerms(): Promise<PriceModelTerms> {
   return toPriceModelTerms((data ?? []) as PriceModelTermRow[]);
 }
 
-/** One model's mileage weight and attribute mix; null when the model has no stock sales. */
 export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | null> {
   const { data, error } = await supabase
     .from("model_price_drivers")
@@ -262,7 +222,6 @@ export async function fetchModelDrivers(slug: string): Promise<ModelDrivers | nu
   return toModelDrivers((data?.[0] ?? null) as ModelDriversRow | null);
 }
 
-/** A finished auction as the Results tab lists it: hammer price in the sale currency, and in USD when sold in USD. */
 export type AuctionResult = Pick<
   Tables<"auctions">,
   | "id"
@@ -279,11 +238,6 @@ export type AuctionResult = Pick<
   | "condition_notes"
 >;
 
-/**
- * The 20 most recent sales, optionally for one make and within `days` days
- * ("all" for no cutoff). Reserve-not-met results and non-vehicle lots are left
- * out: the tab labels every row a sale and its figure a hammer price.
- */
 export async function fetchAuctionResults(make: string, days: string): Promise<AuctionResult[]> {
   let query = supabase
     .from("auctions")
@@ -303,22 +257,15 @@ export async function fetchAuctionResults(make: string, days: string): Promise<A
   return data ?? [];
 }
 
-// ---------------------------------------------------------------------------
-// Hooks
-// ---------------------------------------------------------------------------
 
-/** The view refreshes hourly, so there is nothing to gain from refetching sooner. */
 const STALE_MS = 10 * 60_000;
 
-/** Every priced model with its monthly series (~360 KB). `enabled: false` reads the cache only. */
 export const useMarketModels = ({ enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS, enabled });
 
-/** Start the market model fetch ahead of need (search intent); a no-op while the cache is fresh. */
 export const prefetchMarketModels = (queryClient: QueryClient) =>
   queryClient.prefetchQuery({ queryKey: queryKeys.marketModels(), queryFn: fetchMarketModels, staleTime: STALE_MS });
 
-/** See `fetchDormantModel`; only asked once the priced models have loaded without `slug`. */
 export const useDormantModel = (slug: string, enabled: boolean) =>
   useQuery({ queryKey: queryKeys.dormantModel(slug), queryFn: () => fetchDormantModel(slug), staleTime: STALE_MS, enabled });
 
@@ -338,11 +285,6 @@ export const useTopSales = (make: string | undefined) =>
     staleTime: STALE_MS,
   });
 
-/**
- * The snapshot's count queries can hit the anon statement timeout on a cold
- * database and succeed seconds later, so retry with backoff instead of failing
- * after React Query's default 3 quick attempts.
- */
 export const useMarketSnapshot = () =>
   useQuery({
     queryKey: queryKeys.marketSnapshot(),
@@ -358,11 +300,6 @@ export const useCollectorIndex = () =>
 export const useIndexSegments = () =>
   useQuery({ queryKey: queryKeys.indexSegments(), queryFn: fetchIndexSegments, staleTime: STALE_MS });
 
-/**
- * The sync runs hourly, so refetching sooner gains nothing — but a tab left open
- * all afternoon should not show this morning's auctions, hence the refetch
- * interval and the refetch on focus. The countdowns tick client-side.
- */
 export const useLiveAuctions = () =>
   useQuery({
     queryKey: queryKeys.liveAuctions(),
@@ -375,7 +312,6 @@ export const useLiveAuctions = () =>
 export const useAuctionResults = (make: string, days: string) =>
   useQuery({ queryKey: queryKeys.auctionResults(make, days), queryFn: () => fetchAuctionResults(make, days) });
 
-/** The weights are refitted once a day, so an hour is already generous. */
 const MODEL_STALE_MS = 60 * 60_000;
 
 export const usePriceModelTerms = () =>
@@ -389,8 +325,6 @@ export const useModelDrivers = (slug: string | undefined) =>
     staleTime: MODEL_STALE_MS,
   });
 
-/** Curated by hand and changed by migration only, so it never goes stale in a session. */
-/** Photos change only by migration, so one fetch serves the whole session. */
 export const useModelPhotos = () =>
   useQuery({
     queryKey: queryKeys.modelPhotos(),

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
+- Governed code: `src/lib/marketModel.ts`, `src/lib/indexLevels.ts`, `src/lib/salesStats.ts`
 
 ## Context
 

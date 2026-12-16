@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-08-05
+- Governed code: `src/lib/marketMetrics.ts`
 
 ## Context
 

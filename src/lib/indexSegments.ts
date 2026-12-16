@@ -1,16 +1,3 @@
-/**
- * The Borsa index family, as read from the `collector_index_segments`
- * materialized view (supabase/migrations/20261209150000_index_segments.sql).
- *
- * Every segment is the same computation over the same sales base — a chained,
- * sales-weighted geometric mean of per-model rolling three-month median price
- * relatives — differing only in which models are members. The headline index is
- * the `Market` segment; `collectorIndex.ts` reads it through the
- * `collector_car_index` view, which is a window onto this same data.
- *
- * All the arithmetic happens in Postgres. This module only groups rows into
- * series and carries the copy that explains each segment.
- */
 
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
 import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
@@ -18,27 +5,12 @@ import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
 export type SegmentKind = "market" | "country" | "tier";
 
 export interface SegmentMeta {
-  /** The `segment` value in the view. */
   key: string;
-  /** How it is labelled in the UI. */
   name: string;
   kind: SegmentKind;
-  /** One line explaining membership, shown under the chart. */
   basis: string;
 }
 
-/**
- * Display order: the whole market, then price tiers from the top down, then
- * countries. Tiers come first because "is the expensive end leading?" is the
- * question the data answers most clearly.
- *
- * Membership rules live in `index_segment_members`; the `basis` strings restate
- * them, so change both together.
- *
- * Only segments that publish a level nearly every month are listed. A $1M+ tier
- * was measured and left out: 22 models and 123 sales in twelve years clear it,
- * and even a $250k floor publishes 19 of 83 months.
- */
 export const SEGMENTS: SegmentMeta[] = [
   {
     key: "Market",
@@ -74,7 +46,6 @@ export const SEGMENTS: SegmentMeta[] = [
 export interface SegmentIndexRow {
   segment: string;
   month_start: string;
-  /** `numeric` arrives as a string; null where the view has no level. */
   level: number | string | null;
   constituents: number;
   window_sales: number;
@@ -93,24 +64,16 @@ export interface SegmentPoint {
 
 export interface SegmentIndex extends SegmentMeta {
   points: SegmentPoint[];
-  /** Levels, oldest first: the input to `changeOver` / `windowOf`. */
   levels: number[];
   latest: SegmentPoint;
-  /** Months whose level carried forward because too few models qualified. */
   unpublishedMonths: number;
 }
 
-/**
- * Group rows into one series per segment, in `SEGMENTS` order. Segments the view
- * does not contain are skipped rather than drawn flat, and a segment with fewer
- * than two months is dropped: there is no change to show.
- */
 export function toSegmentIndexes(rows: SegmentIndexRow[]): SegmentIndex[] {
   const bySegment = new Map<string, (Omit<SegmentPoint, "level"> & { level: number | null })[]>();
   for (const r of rows) {
     const point = {
       month: r.month_start,
-      // A missing level carries the previous month forward, never 0 (see indexLevels.ts).
       level: parseLevel(r.level),
       constituents: r.constituents,
       windowSales: r.window_sales,
@@ -139,7 +102,6 @@ export function toSegmentIndexes(rows: SegmentIndexRow[]): SegmentIndex[] {
   return out;
 }
 
-/** "100 = Jan 2020 · rolling 3-month median prices" — the footnote every segment shares. */
 export const SEGMENT_METHOD_NOTE =
   `${INDEX_PARAMS.baseLevel} = January 2020 · chained from rolling ` +
   `${INDEX_PARAMS.windowMonths}-month median prices, weighted by sales`;

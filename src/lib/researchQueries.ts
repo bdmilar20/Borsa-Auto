@@ -20,17 +20,12 @@ import {
   type TopSaleRow,
 } from "@/lib/researchBrief";
 
-/**
- * Reads for /research. Every view is a materialized aggregate refreshed daily
- * at 04:40 UTC (`refresh_research()`), so results stay fresh for an hour here.
- */
 
 const STALE_MS = 60 * 60_000;
 const MODEL_STALE_MS = 10 * 60_000;
 const PAGE_SIZE = 1000;
 const STATS_COLUMNS = "period, period_start, period_end, kind, key, sold, bid_to, median_price, sold_usd, models";
 
-/** The trailing-twelve-month and prior rows for every scope: the research index page. About 110 rows. */
 export async function fetchSummaryStats(): Promise<Map<string, ScopeStats>> {
   const { data, error } = await supabase
     .from("research_stats")
@@ -40,7 +35,6 @@ export async function fetchSummaryStats(): Promise<Map<string, ScopeStats>> {
   return groupStats((data ?? []) as StatsRow[]);
 }
 
-/** Every period for one scope: monthly rows since 2020 plus ttm and prior. About 90 rows. */
 export async function fetchScopeStats(scope: Scope): Promise<ScopeStats | null> {
   const { data, error } = await supabase
     .from("research_stats")
@@ -52,7 +46,6 @@ export async function fetchScopeStats(scope: Scope): Promise<ScopeStats | null> 
   return groupStats((data ?? []) as StatsRow[]).get(scopeId(scope)) ?? null;
 }
 
-/** Make indexes, paged: 46 makes over seven years is a few thousand rows. */
 export async function fetchMakeIndexes(makes?: string[]): Promise<Map<string, IndexPoint[]>> {
   const rows: MakeIndexRow[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
@@ -73,7 +66,6 @@ export async function fetchMakeIndexes(makes?: string[]): Promise<Map<string, In
 
 const TOP_COLUMNS = "period, period_start, kind, key, rank, id, slug, make, model, year, title, url, price, sold_date";
 
-/** Ten highest sales: the trailing twelve months, or one calendar month for the market brief. */
 export async function fetchTopSales(scope: Scope, month?: string): Promise<TopSale[]> {
   let q = supabase
     .from("research_top_sales")
@@ -86,7 +78,6 @@ export async function fetchTopSales(scope: Scope, month?: string): Promise<TopSa
   return toTopSales((data ?? []) as TopSaleRow[]);
 }
 
-/** Sold count per fixed price band, as eight numbers. */
 export async function fetchPriceBands(scope: Scope, month?: string): Promise<number[]> {
   let q = supabase
     .from("research_price_bands")
@@ -99,7 +90,6 @@ export async function fetchPriceBands(scope: Scope, month?: string): Promise<num
   return toBandCounts((data ?? []) as PriceBandRow[]);
 }
 
-/** Model slugs in a segment: the models whose movers a segment brief ranks. */
 export async function fetchScopeMembers(scope: Scope): Promise<Set<string>> {
   const slugs: string[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
@@ -117,9 +107,6 @@ export async function fetchScopeMembers(scope: Scope): Promise<Set<string>> {
   return new Set(slugs);
 }
 
-// ---------------------------------------------------------------------------
-// Hooks
-// ---------------------------------------------------------------------------
 
 export const useSummaryStats = () =>
   useQuery({ queryKey: queryKeys.research.summary(), queryFn: fetchSummaryStats, staleTime: STALE_MS });
@@ -164,12 +151,6 @@ export const useScopeMembers = (scope: Scope | null) =>
     staleTime: STALE_MS,
   });
 
-/**
- * A brief's mover candidates: models selling `BRIEF_MIN_ANNUAL_SALES` a year,
- * for one make when the brief is a make's. `briefMovers` drops every other
- * model anyway, so this fetches one page instead of every model's history.
- * When the dashboard has already loaded every model, those seed the result.
- */
 export function useMoverModels(scope: Scope | null) {
   const queryClient = useQueryClient();
   const make = scope?.kind === "make" ? scope.key : undefined;
@@ -178,7 +159,6 @@ export function useMoverModels(scope: Scope | null) {
     queryKey: queryKeys.research.moverModels(make),
     queryFn: () => fetchActiveModels(BRIEF_MIN_ANNUAL_SALES, make),
     enabled: Boolean(scope),
-    // model_price_stats refreshes hourly, like the dashboard's reads.
     staleTime: MODEL_STALE_MS,
     initialData: () => queryClient.getQueryData<MarketModel[]>(queryKeys.marketModels())?.filter(keep),
     initialDataUpdatedAt: () => queryClient.getQueryState(queryKeys.marketModels())?.dataUpdatedAt,

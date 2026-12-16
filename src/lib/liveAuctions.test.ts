@@ -47,9 +47,9 @@ describe("toLiveAuctions", () => {
 
 describe("endingWithin", () => {
   const feed = toLiveAuctions([
-    row({ bat_listing_id: 1, ends_at: "2026-12-09T19:00:00Z" }), // in 1h
-    row({ bat_listing_id: 2, ends_at: "2026-12-10T06:00:00Z" }), // in 12h
-    row({ bat_listing_id: 3, ends_at: "2026-12-09T17:00:00Z" }), // already over
+    row({ bat_listing_id: 1, ends_at: "2026-12-09T19:00:00Z" }),
+    row({ bat_listing_id: 2, ends_at: "2026-12-10T06:00:00Z" }),
+    row({ bat_listing_id: 3, ends_at: "2026-12-09T17:00:00Z" }),
   ]);
 
   it("takes what closes inside the window", () => {

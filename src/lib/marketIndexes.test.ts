@@ -29,19 +29,12 @@ describe("regionOf", () => {
   });
 
   it("matches BaT's display spelling exactly, not a folded form", () => {
-    // Keys are BaT's make names; callers pass them through unchanged.
     expect(regionOf("porsche")).toBeUndefined();
     expect(regionOf("Mercedes Benz")).toBeUndefined();
   });
 });
 
-/**
- * `index_make_country` (Postgres) builds the regional indexes; `regionOf` labels
- * car and brand pages. If they disagree, a car page can call a make German while
- * its sales feed a different regional index.
- */
 describe("index_make_country matches the app's country table", () => {
-  // The view as it stands: the newest migration that (re)defines it.
   const { sql: view } = latestDefinition("create or replace view public.index_make_country");
   const body = view.slice(0, view.indexOf(") as t(make, country)"));
   const pairs = [...body.matchAll(/\('([^']+)','([^']+)'\)/g)].map(([, make, country]) => [make, country]);
@@ -58,10 +51,6 @@ describe("index_make_country matches the app's country table", () => {
     expect(countryOf(make)).toBe(country);
   });
 
-  // The other direction: REGION_BY_MAKE is the app's copy of this view, so a
-  // make there but not here would be labelled with a regional index its sales
-  // never feed. (carContext's EXTRA_COUNTRY labels makes outside the indexes
-  // on purpose and is not checked.)
   const inView = new Map(pairs.map(([make, country]) => [make, country]));
   const appMakes = Object.entries(REGION_BY_MAKE);
   it.each(appMakes)("%s (%s in the app) is in the view", (make, country) => {

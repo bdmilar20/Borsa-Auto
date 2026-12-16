@@ -1,11 +1,3 @@
-// Client for Bring a Trailer's completed-auction data.
-//
-// BaT has no public API. Its results pages load from an undocumented WordPress
-// REST route, `listings-filter`, which this module calls directly. Two limits
-// shape everything else here:
-//   - `per_page` is capped at 60 (higher values return HTTP 400).
-//   - A single query returns at most ~10,000 items; later pages come back
-//     empty. Full history therefore has to be walked one model page at a time.
 
 import { fetchWithRetry } from "./http.ts";
 import { either, isBoolean, isNumber, isString, nullable, validItems, type Shape } from "./shape.ts";
@@ -18,11 +10,9 @@ export const MAX_PER_PAGE = 60;
 export interface BatModel {
   makeSlug: string;
   modelSlug: string;
-  /** Display name as BaT writes it, e.g. "Porsche 993 911 Carrera". */
   name: string;
 }
 
-/** The subset of a `listings-filter` item that ingest relies on. */
 export interface BatListing {
   id: number;
   url: string;
@@ -55,12 +45,10 @@ const LISTING_SHAPE: Shape<BatListing> = {
 
 export interface ListingsPage {
   itemsTotal: number;
-  /** Items as sent, before validation; paging decisions use this, not `items.length`. */
   received: number;
   items: BatListing[];
 }
 
-/** Validates a `listings-filter` response body. Throws when the envelope itself has changed. */
 export function parseListingsPage(body: unknown): ListingsPage {
   const { items_total: itemsTotal, items } = (body ?? {}) as { items_total?: unknown; items?: unknown };
   if (!isNumber(itemsTotal) || !Array.isArray(items)) {
@@ -73,7 +61,6 @@ export function parseListingsPage(body: unknown): ListingsPage {
 export interface AuctionRow {
   url: string;
   title: string;
-  /** Null when the model page is unknown; the insert trigger derives it from the URL. */
   make: string | null;
   model: string | null;
   year: number | null;
@@ -92,16 +79,12 @@ export interface AuctionRow {
   bat_model_slug: string | null;
 }
 
-// BaT's feeds are HTML-escaped: "4&#215;4", "18&#215;10.5&#8243;" wheels,
-// "&#8220;King of the Road&#8221;". Named entities seen in WordPress output;
-// every numeric entity (decimal or hex) is decoded generically.
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
   quot: '"',
   apos: "'",
   lt: "<",
   gt: ">",
-  // A title is one line: a non-breaking space is just a space.
   nbsp: " ",
   ndash: "–",
   mdash: "—",
@@ -120,10 +103,6 @@ const NAMED_ENTITIES: Record<string, string> = {
   ouml: "ö",
 };
 
-/**
- * Decodes HTML entities once. Unknown names and out-of-range code points are
- * left as written rather than guessed at; a non-breaking space becomes a space.
- */
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, body: string) => {
     if (body[0] !== "#") return NAMED_ENTITIES[body] ?? whole;
@@ -133,7 +112,6 @@ export function decodeEntities(text: string): string {
   });
 }
 
-/** Parses the model directory at https://bringatrailer.com/models/. */
 export function parseModelDirectory(html: string): BatModel[] {
   const card =
     /class="previous-listing-image-link" href="https:\/\/bringatrailer\.com\/([a-z0-9-]+)\/([a-z0-9-]+)\/">[\s\S]*?alt="([^"]*)"/g;
@@ -144,11 +122,6 @@ export function parseModelDirectory(html: string): BatModel[] {
   return [...models.values()];
 }
 
-/**
- * Reads the keyword-page IDs a model page filters on. They appear only in the
- * page's embedded `base_filter` JSON; IDs elsewhere on the directory page
- * (such as the alert bell's) are post IDs and often differ.
- */
 export function parseKeywordPages(html: string): number[] {
   const ids = html.match(/"base_filter":\{"keyword_pages":\[([\d,]*)\]/)?.[1];
   return ids ? ids.split(",").filter(Boolean).map(Number) : [];
@@ -162,11 +135,6 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/**
- * Splits a BaT model name into make and model, using the make slug to find the
- * boundary: "Mercedes-Benz 300SL Roadster" with slug "mercedes-benz" gives
- * make "Mercedes-Benz", model "300SL Roadster".
- */
 export function splitMakeModel(name: string, makeSlug: string): { make: string; model: string } {
   const words = name.split(/\s+/);
   for (let n = 1; n <= words.length; n++) {
@@ -177,7 +145,6 @@ export function splitMakeModel(name: string, makeSlug: string): { make: string; 
   return { make: makeSlug, model: name };
 }
 
-/** Best-effort odometer reading from a title or excerpt; miles only. */
 export function parseMileage(text: string): number | null {
   const m = text.match(/\b(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?k?)[\s-]+miles?\b/i);
   if (!m) return null;
@@ -192,9 +159,7 @@ export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionR
     : item.sold_text.startsWith("Bid to")
       ? "bid_to"
       : null;
-  // Withdrawn and other non-results carry no price signal.
   if (!outcome || !item.current_bid || !item.timestamp_end) return null;
-  // auctions.url must be https (auctions_url_https): skip the row rather than fail the batch.
   if (!item.url?.startsWith("https://")) return null;
 
   const { make, model: modelName } = model
@@ -206,7 +171,6 @@ export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionR
     title: decodeEntities(item.title),
     make,
     model: modelName,
-    // A null year is recovered from the URL slug by the auctions_before_insert trigger.
     year: Number.isInteger(year) && year > 1885 ? year : null,
     sold_price: item.current_bid,
     sold_price_usd: item.currency === "USD" ? item.current_bid : null,
@@ -225,7 +189,6 @@ export function toAuctionRow(item: BatListing, model: BatModel | null): AuctionR
 }
 
 async function request(url: string, init: RequestInit = {}): Promise<Response> {
-  // Every BaT call is a read (the listings-filter POST included), so retrying is safe.
   const res = await fetchWithRetry(url, { ...init, headers: { "User-Agent": USER_AGENT, ...init.headers } });
   if (!res.ok) throw new Error(`${init.method ?? "GET"} ${url} failed: HTTP ${res.status}`);
   return res;
@@ -236,11 +199,6 @@ export async function fetchModelDirectory(): Promise<BatModel[]> {
   return parseModelDirectory(await res.text());
 }
 
-/**
- * Finds which model page a listing belongs to. Listing pages link to their
- * model page (e.g. /porsche/911-carrera-3-2/); the first link that matches a
- * known model wins.
- */
 export function parseListingModel(html: string, models: Map<string, BatModel>): BatModel | null {
   for (const [, path] of html.matchAll(/href="https:\/\/bringatrailer\.com\/([a-z0-9-]+\/[a-z0-9-]+)\/"/g)) {
     const model = models.get(path);
@@ -259,7 +217,6 @@ export async function fetchKeywordPages(model: BatModel): Promise<number[]> {
   return parseKeywordPages(await res.text());
 }
 
-/** Fetches one page of completed listings, newest first. An empty filter means all of BaT. */
 export async function fetchListingsPage(keywordPages: number[], page: number): Promise<ListingsPage> {
   const res = await request(LISTINGS_FILTER, {
     method: "POST",

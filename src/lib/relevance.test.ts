@@ -149,7 +149,6 @@ describe("isMoverEligible", () => {
       priceHistory: history,
     });
     expect(isMoverEligible(gt, 12)).toBe(false);
-    // The same move on a deep market is believable.
     expect(isMoverEligible({ ...gt, auctionVolume: 150 }, 12)).toBe(true);
   });
 
@@ -181,7 +180,6 @@ describe("isMoverEligible", () => {
     });
     expect(isMoverEligible(bmw, 12)).toBe(false);
     expect(isMoverEligible({ ...bmw, auctionVolume: 150 }, 12)).toBe(true);
-    // A believable fall stays.
     expect(isMoverEligible({ ...bmw, priceHistory: fall(0.2) }, 12)).toBe(true);
     expect(sanityFloorPercent(12)).toBe(-50);
     expect(sanityFloorPercent(60)).toBeLessThan(sanityFloorPercent(12));
@@ -348,11 +346,6 @@ describe("default suggestions", () => {
   });
 });
 
-/*
- * Real series from model_price_stats (2026-12-09), last 16 months. The Ford GT
- * vanished from the dashboard after "Ford GT +2686%": BaT had filed a $43,000
- * enclosed car trailer under the 2nd-generation GT, alone in its rolling window.
- */
 describe("Ford GT and other blue chips", () => {
   const months = (n: number) => Array.from({ length: n }, (_, i) => `M${i}`);
   const gt1History = [
@@ -380,7 +373,6 @@ describe("Ford GT and other blue chips", () => {
   });
 
   it("refuses a change whose starting price is one stray lot", () => {
-    // Before is_vehicle_lot: the trailer month, then the GT's real market.
     const history = [813000, 43000, 43000, 755000, 750000, 726010, 750000, 728510, 755000, 755000, 839500, 958000, 958000, 1198000];
     const contaminated = model({
       id: "ford/gt-2nd-generation",

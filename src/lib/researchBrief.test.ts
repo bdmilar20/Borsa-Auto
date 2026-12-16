@@ -118,7 +118,6 @@ describe("index", () => {
     expect(isIndexReliable(series(Array.from({ length: 24 }, () => 100), 14))).toBe(false);
     const gap = deep.map((p, i) => (i === 20 ? { ...p, published: false } : p));
     expect(isIndexReliable(gap)).toBe(false);
-    // A thin month before the last twelve does not count against it.
     const oldGap = deep.map((p, i) => (i === 2 ? { ...p, constituents: 3 } : p));
     expect(isIndexReliable(oldGap)).toBe(true);
     expect(isIndexReliable(series([100, 101]))).toBe(false);
@@ -172,7 +171,6 @@ describe("movers", () => {
     const up = model({ id: "a/up", model: "Up", priceHistory: [100, 100, 100, 130, 1] });
     const down = model({ id: "a/down", model: "Down", priceHistory: [100, 100, 100, 80, 1] });
     const thin = model({ id: "a/thin", model: "Thin", priceHistory: [100, 100, 100, 200, 1], sampleSizes: [10, 10, 10, 2, 2] });
-    // Passes the dashboard's five-sale floor, not the brief's ten.
     const shallow = model({ id: "a/shallow", model: "Shallow", priceHistory: [100, 100, 100, 150, 1], sampleSizes: [7, 7, 7, 9, 9] });
     const rare = model({ id: "a/rare", model: "Rare", priceHistory: [100, 100, 100, 150, 1], auctionVolume: 20 });
     const { gainers, losers } = briefMovers([up, down, thin, shallow, rare], "2026-11-01", 3);

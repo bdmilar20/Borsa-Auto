@@ -23,7 +23,7 @@ const rows = [
   sale("2026-11-20", 70_000),
   sale("2026-11-02", 120_000, "bid_to"),
   sale("2026-03-10", 100_000),
-  sale("2025-11-01", 50_000), // outside the 12-month window
+  sale("2025-11-01", 50_000),
 ];
 
 describe("summarizeSales", () => {

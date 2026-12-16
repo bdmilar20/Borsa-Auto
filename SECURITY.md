@@ -37,3 +37,8 @@ and RLS boundary, while `scripts/ingest/supabase.ts` sends its server-only secre
 The two-factor gate in `src/hooks/use-mfa-required.ts` fails open when the assurance level
 cannot be read: the app only shows public market data, and the one sensitive server action,
 `delete_own_account`, checks the `aal2` claim itself.
+
+Code-level security invariants are kept explicit here: `src/integrations/supabase/client.ts`
+uses PKCE for OAuth and a localhost placeholder only when configuration is missing, while
+`scripts/ingest/http.ts` retries only repeatable ingest requests and caps server-requested
+delays.

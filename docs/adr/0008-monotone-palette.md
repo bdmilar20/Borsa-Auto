@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-08-04
+- Governed code: `src/lib/seriesPalette.ts`
 
 ## Context
 

@@ -1,8 +1,3 @@
-/**
- * Squarified treemap (Bruls, Huizing, van Wijk): lays weighted items into a
- * rectangle so every tile is as close to square as the weights allow. Tile area
- * is proportional to `value`. Pure geometry, no DOM, so it is unit-tested.
- */
 
 export interface Rect {
   x: number;
@@ -25,7 +20,6 @@ export function squarify<T extends { value: number }>(items: readonly T[], width
   let row: T[] = [];
 
   const rowArea = (r: T[]) => r.reduce((s, i) => s + i.value * scale, 0);
-  /** Worst aspect ratio in `r` if laid along a side of length `side`. */
   const worst = (r: T[], side: number) => {
     const areas = r.map((i) => i.value * scale);
     const s = areas.reduce((a, b) => a + b, 0);
@@ -37,7 +31,6 @@ export function squarify<T extends { value: number }>(items: readonly T[], width
   const place = (r: T[]) => {
     const s = rowArea(r);
     if (w >= h) {
-      // Column down the left edge.
       const colW = s / h;
       let cy = y;
       for (const item of r) {
@@ -48,7 +41,6 @@ export function squarify<T extends { value: number }>(items: readonly T[], width
       x += colW;
       w -= colW;
     } else {
-      // Row along the top edge.
       const rowH = s / w;
       let cx = x;
       for (const item of r) {

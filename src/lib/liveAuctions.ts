@@ -1,13 +1,3 @@
-/**
- * Auctions running right now, from the `live_auctions` table
- * (supabase/migrations/20261209160000_live_auctions.sql).
- *
- * The table is a snapshot synced hourly by `scripts/ingest/live.ts`, not a
- * stream: `currentBid` is the high bid as of `fetchedAt`. Everything here keeps
- * that distinction visible, because a bid on a running auction is not a price
- * and must never be read as one. Settled results live in `auctions` and are the
- * only input to prices and indexes.
- */
 
 export interface LiveAuctionRow {
   bat_listing_id: number;
@@ -33,17 +23,14 @@ export interface LiveAuction {
   currentBid: number | null;
   currency: string;
   noReserve: boolean;
-  /** Epoch ms. */
   endsAt: number;
   countryCode: string | null;
   excerpt: string | null;
-  /** Epoch ms the row was last written: how stale `currentBid` may be. */
   fetchedAt: number;
 }
 
 export interface LiveAuctionFeed {
   auctions: LiveAuction[];
-  /** The most recent sync, or null when the table is empty. */
   fetchedAt: number | null;
 }
 
@@ -71,20 +58,11 @@ export function toLiveAuctions(rows: LiveAuctionRow[]): LiveAuctionFeed {
   };
 }
 
-/** Auctions whose scheduled end has passed but that the next sync has not removed. */
 export const hasEnded = (a: LiveAuction, now: number) => a.endsAt <= now;
 
-/** Everything closing within `hours`, soonest first, excluding ones already past. */
 export const endingWithin = (auctions: LiveAuction[], hours: number, now: number): LiveAuction[] =>
   auctions.filter((a) => !hasEnded(a, now) && a.endsAt - now <= hours * 3_600_000);
 
-/**
- * "2d 4h", "4h 12m", "38m", "51s".
- *
- * Two units at most, and the second is dropped once it is zero, so the string
- * never reads "2d 0h". Under a minute it counts seconds, because at that point
- * the number changing is the point.
- */
 export function timeLeft(endsAt: number, now: number): string {
   const ms = endsAt - now;
   if (ms <= 0) return "Ended";
@@ -98,10 +76,8 @@ export function timeLeft(endsAt: number, now: number): string {
   return `${s}s`;
 }
 
-/** Under this many ms left, a listing is worth drawing attention to. */
 export const URGENT_MS = 6 * 3_600_000;
 
-/** A bid in its own currency. BaT sells a handful of lots in EUR and GBP. */
 export function formatBid(amount: number | null, currency: string): string {
   if (amount == null) return "No bids";
   return new Intl.NumberFormat("en-US", {
@@ -111,7 +87,6 @@ export function formatBid(amount: number | null, currency: string): string {
   }).format(amount);
 }
 
-/** "synced 14:05" — so an hour-old bid is read as an hour old. */
 export function syncedLabel(fetchedAt: number | null): string | null {
   if (fetchedAt == null) return null;
   return `Synced ${new Date(fetchedAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`;

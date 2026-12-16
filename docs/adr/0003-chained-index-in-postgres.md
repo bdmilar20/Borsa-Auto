@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08 (segments added 2026-12-09)
+- Governed code: `src/lib/collectorIndex.ts`, `src/lib/indexSegments.ts`, `src/lib/indexLevels.ts`
 
 ## Context
 

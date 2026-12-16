@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-12
+- Governed code: `supabase/functions/ingest/index.ts`
 
 ## Context
 

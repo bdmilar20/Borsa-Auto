@@ -1,10 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 
-/**
- * OAuth providers the sign-in page offers, in display order. Apple is left out
- * on cost (paid developer program); Microsoft for now on setup friction.
- */
 export const OAUTH_PROVIDERS = [
   { id: "google", label: "Google" },
   { id: "github", label: "GitHub" },
@@ -12,18 +8,12 @@ export const OAUTH_PROVIDERS = [
 
 export type OAuthProviderId = (typeof OAUTH_PROVIDERS)[number]["id"];
 
-/** Primary buttons; anything else sits under "Other ways to sign in" with the email code. */
 export const PRIMARY_PROVIDERS: OAuthProviderId[] = ["google", "github"];
 
 interface AuthSettings {
   external: Partial<Record<OAuthProviderId | "email", boolean>>;
 }
 
-/**
- * Which providers are switched on in the Supabase dashboard. A button for a
- * provider that isn't configured would bounce the user to an error page, so the
- * sign-in page renders only what this reports.
- */
 export const useAuthSettings = () =>
   useQuery({
     queryKey: queryKeys.authSettings(),
@@ -43,7 +33,6 @@ const hasControlCharacter = (text: string): boolean =>
     return code <= 0x1f || code === 0x7f;
   });
 
-/** Same-origin paths only, so ?next= can't send someone off-site after sign-in. */
 export const safeNext = (next: string | null): string => {
   if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s]/.test(next) || hasControlCharacter(next)) {
     return "/dashboard";

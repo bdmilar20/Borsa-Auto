@@ -1,22 +1,10 @@
-// HTTP with a timeout and bounded retries, shared by every ingest request.
-//
-// Retries cover transient failures only: a dropped connection, a timeout,
-// 408, 429 and 5xx. Each wait is exponential backoff with full jitter (a random
-// delay up to the exponential ceiling), unless the server sent Retry-After,
-// which wins. Every request the ingest makes is safe to repeat: BaT reads are
-// GETs or read-only POSTs, and Supabase writes are upserts on a natural key or
-// deletes by a fixed cutoff. Why it is hand-rolled: ADR 0013.
 
 import { sleep as defaultSleep } from "./timers.ts";
 
 export interface RetryOptions {
-  /** Attempts in total, the first included. */
   attempts?: number;
-  /** Per-attempt limit; a request that hangs past it is aborted and retried. */
   timeoutMs?: number;
-  /** Ceiling of the first backoff; it doubles each attempt. */
   baseDelayMs?: number;
-  /** No single wait is longer than this, Retry-After included. */
   maxDelayMs?: number;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<unknown>;
@@ -25,7 +13,6 @@ export interface RetryOptions {
 
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 
-/** Seconds or an HTTP date, as RFC 9110 allows; null when absent or unreadable. */
 export function parseRetryAfter(header: string | null, now: number = Date.now()): number | null {
   if (!header) return null;
   const seconds = Number(header);
@@ -34,7 +21,6 @@ export function parseRetryAfter(header: string | null, now: number = Date.now())
   return Number.isFinite(at) ? Math.max(0, at - now) : null;
 }
 
-/** The wait before retry number `attempt` (1 for the first retry). */
 export function retryDelayMs(
   attempt: number,
   retryAfterMs: number | null,
@@ -44,11 +30,6 @@ export function retryDelayMs(
   return Math.floor(random() * Math.min(maxDelayMs, baseDelayMs * 2 ** attempt));
 }
 
-/**
- * `fetch` with a per-attempt timeout and retries on transient failures.
- * Returns the last response, whatever its status, so callers still check `ok`;
- * throws only when the last attempt failed without a response.
- */
 export async function fetchWithRetry(url: string, init: RequestInit = {}, options: RetryOptions = {}): Promise<Response> {
   const {
     attempts = 5,

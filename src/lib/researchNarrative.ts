@@ -1,43 +1,16 @@
-/**
- * The two-to-four sentence summary at the top of a research brief.
- *
- * Deterministic templating over the brief's own figures: no model writes it, and
- * every number in it is a number shown elsewhere on the same page. Each sentence
- * has a precondition and is left out when the data cannot support it, so the
- * narrative says less rather than something false:
- *
- *  1. Index level and trend: only when the scope's index is reliable (see
- *     `isIndexReliable`). Otherwise one sentence says why it is not quoted.
- *  2. Volume and sell-through, compared with a year earlier only when both
- *     periods hold `MIN_COMPARE_SALES` sales.
- *  3. Median price (same comparison rule) and the top sale.
- *  4. The biggest riser and faller, only when an eligible model moved that way.
- *
- * Movements under half a percent read "little changed" rather than as a
- * direction, so rounding noise is never narrated as a trend.
- */
 
 import { formatUsd, formatCount } from "@/lib/marketMetrics";
 
 export interface NarrativeMover {
   name: string;
-  /** Percent change, from `changeOver`. */
   change: number;
 }
 
 export interface NarrativeFacts {
-  /** "Porsche", "Blue Chip models", "the collector car market". */
   subject: string;
-  /** `ttm`: the twelve months to `asOf`. `month`: the calendar month `asOf`. */
   period: "ttm" | "month";
-  /** "November 2026". */
   asOfLabel: string;
-  /** "November 2025": the comparison period's label, used by `month` briefs. */
   priorLabel?: string;
-  /**
-   * Null when the scope has no index at all. `reliable: false` means it exists
-   * but its basket is too thin to quote.
-   */
   index: {
     name: string;
     reliable: boolean;
@@ -46,9 +19,7 @@ export interface NarrativeFacts {
     change5y: number | null;
   } | null;
   sold: number;
-  /** Percent change in sales count against the prior period; null when not comparable. */
   soldChange: number | null;
-  /** 0-100. */
   sellThrough: number | null;
   priorSellThrough: number | null;
   median: number | null;
@@ -56,17 +27,14 @@ export interface NarrativeFacts {
   topSale: { name: string; price: number } | null;
   gainer: NarrativeMover | null;
   loser: NarrativeMover | null;
-  /** "the year", "three months". */
   moverWindow: string;
 }
 
-/** Below this magnitude, in percent, a change is "little changed". */
 export const FLAT_BAND = 0.5;
 
 const pct = (v: number) => `${Math.abs(v).toFixed(1)}%`;
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${pct(v)}`;
 
-/** "up 4.2%", "down 3.1%", "little changed". */
 export const movement = (v: number): string =>
   Math.abs(v) < FLAT_BAND ? "little changed" : `${v > 0 ? "up" : "down"} ${pct(v)}`;
 
@@ -74,7 +42,6 @@ const count = (n: number) => formatCount(n);
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** "a 1973 Porsche 911", "an Aston Martin DB5", "an 1898 ...": by sound, for names that start with a year or a make. */
 export const withArticle = (name: string): string =>
   /^(8|11|18)\d|^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`;
 
@@ -140,7 +107,6 @@ function moversSentence(f: NarrativeFacts): string | null {
   return `${lead} the ${l.name} fell most (${signed(l.change)}) over ${f.moverWindow}, and none rose.`;
 }
 
-/** The brief's summary as sentences, at most four. */
 export function briefNarrative(f: NarrativeFacts): string[] {
   if (f.sold === 0) {
     const when = f.period === "ttm" ? `in the twelve months to ${f.asOfLabel}` : `in ${f.asOfLabel}`;

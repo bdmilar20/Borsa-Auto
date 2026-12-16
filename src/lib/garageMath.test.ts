@@ -73,7 +73,6 @@ describe("garageMath", () => {
       { car: car({ id: "d" }), model: model([100, 200, 300]) },
     ]);
     expect(series.map((p) => p.t)).toEqual(["2024-01-01", "2024-02-01", "2024-03-01"]);
-    // Jan: only the undated car; Feb and Mar: both.
     expect(series.map((p) => p.v)).toEqual([100, 220, 330]);
   });
 
