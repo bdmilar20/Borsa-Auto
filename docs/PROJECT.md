@@ -627,7 +627,13 @@ Things that have cost a debugging round before.
   visible range, hover and measurement without checking endpoint counts.
 - **Layout stability.** `src/components/car/CarStatStrip.tsx`, `src/components/car/ModelPhoto.tsx`,
   `src/components/dashboard/HeadlineIndex.tsx`, and `src/components/dashboard/MarketSnapshot.tsx`
-  reserve loading/caption space so late data does not move content below it.
+  reserve loading or caption space to limit movement. With empty results, `CarStatStrip`
+  drops four loading tiles, so the remaining two can occupy fewer rows on narrow screens.
+- **Starter watchlist.** `src/components/onboarding/starter.ts` excludes zero-volume models
+  in every tier, even if the list stays short. There is no last-resort fill.
+- **Optical sizing.** `BrandMark` in `src/components/brand/BrandLogo.tsx` snaps the requested
+  size and SVG grid to the nearest of 16, 24, 32, 48 or 64 px (ties round down). The two
+  smallest grids use flat tint in place of stripes to keep the weave crisp.
 - Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
   (shared Vite dep cache). Restart the landing server.
 - `public/landing/*.webp` are captures of the app that the landing site crops (boxes in

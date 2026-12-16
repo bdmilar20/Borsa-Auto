@@ -10,9 +10,10 @@ import ScreenerTable from "./ScreenerTable";
 vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: models }) }));
 vi.mock("@/lib/preferences", () => ({ usePreferences: () => ({}), toInterests: () => undefined }));
 vi.mock("./CompareTray", () => ({ default: () => null, MAX_COMPARE: 4 }));
-vi.mock("./screener/ScreenerRow", () => ({
-  default: ({ trendDomain }: { trendDomain: number[] }) => (
-    <tr><td>{trendDomain.join(",")}</td></tr>
+vi.mock("@/components/shared/WatchStar", () => ({ default: () => null }));
+vi.mock("@/components/shared/Sparkline", () => ({
+  default: ({ data, domain }: { data: number[]; domain?: number[] }) => (
+    <span data-trend={data.join(",")} data-domain={domain?.join(",")} />
   ),
 }));
 
@@ -52,6 +53,7 @@ const mount = () => {
 };
 
 afterEach(() => {
+  container.remove();
   vi.unstubAllGlobals();
 });
 
@@ -60,6 +62,17 @@ const search = (value: string) => act(() => {
   const input = filter();
   defined(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set).call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+it("keeps keyboard focus on the sort button when the table reorders", () => {
+  document.body.append(container);
+  const unmount = mount();
+  const button = defined(container.querySelector<HTMLButtonElement>('[title="Sort by Make + Model"]'));
+  button.focus();
+  act(() => button.click());
+  expect(button).toHaveFocus();
+  expect(button.closest("th")).toHaveAttribute("aria-sort", "ascending");
+  unmount();
 });
 
 it("starts with an empty text filter on the next visit", () => {
@@ -78,11 +91,14 @@ it("starts with an empty text filter on the next visit", () => {
 
 it("shares percentage bounds across only the rows displayed after pagination and filtering", () => {
   const unmount = mount();
-  const domains = () => Array.from(container.querySelectorAll("tbody td"), cell => cell.textContent);
+  const domains = () => Array.from(container.querySelectorAll("[data-trend]"), el => el.getAttribute("data-domain"));
   expect(domains()).toEqual(Array(PAGE_SIZE).fill("-5,10"));
+  expect(container.querySelectorAll('[data-trend="0,-5"]')).toHaveLength(1);
+  expect(container.querySelectorAll('[data-trend="0,10"]')).toHaveLength(PAGE_SIZE - 1);
   const more = defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent?.startsWith("Show ")));
   act(() => more.click());
   expect(domains()).toEqual(Array(PAGE_SIZE + 1).fill("-5,80"));
+  expect(container.querySelectorAll('[data-trend="0,80"]')).toHaveLength(1);
   search("Regular");
   expect(domains()).toEqual(Array(PAGE_SIZE).fill("-5,10"));
   unmount();

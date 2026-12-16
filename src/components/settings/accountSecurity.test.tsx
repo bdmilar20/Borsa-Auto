@@ -80,12 +80,20 @@ it("clears all known unverified factors before starting TOTP enrollment", async 
     ],
     totp: [],
   });
-  unenroll.mockResolvedValue({ error: null });
+  const finishCleanup: (() => void)[] = [];
+  unenroll.mockImplementation(() => new Promise((resolve) => {
+    finishCleanup.push(() => resolve({ error: null }));
+  }));
   enroll.mockResolvedValue({ data: { id: "new", totp: { qr_code: "qr", secret: "key" } }, error: null });
   const page = render(<QueryClientProvider client={client}><TwoFactor /></QueryClientProvider>);
   await act(async () => defined(page.querySelector("button")).click());
 
+  expect(enroll).not.toHaveBeenCalled();
+  await act(async () => defined(finishCleanup[0])());
+  expect(enroll).not.toHaveBeenCalled();
+  await act(async () => defined(finishCleanup[1])());
+
   expect(unenroll.mock.calls).toEqual([[{ factorId: "old" }], [{ factorId: "abandoned" }]]);
-  expect(unenroll.mock.invocationCallOrder[1]).toBeLessThan(enroll.mock.invocationCallOrder[0]);
+  expect(enroll).toHaveBeenCalledTimes(1);
   expect(enroll).toHaveBeenCalledWith(expect.objectContaining({ factorType: "totp" }));
 });
