@@ -23,7 +23,6 @@ describe("toCollectorIndex", () => {
     ]);
     expect(index?.levels).toEqual([100, 100, 120]);
     expect(index?.points[1]).toMatchObject({ month: "2020-02-01", level: 100, published: false });
-    // One point per month, so a two-month window spans January to March, +20%.
     expect(changeOver(index?.levels ?? [], 2)).toBeCloseTo(20);
   });
 

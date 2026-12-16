@@ -81,11 +81,7 @@ describe("range keys", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Edge cases. Fixtures are hand-built so every expected value is exact.
-// ---------------------------------------------------------------------------
 
-/** 61 monthly points, 100 → 160: exactly five years of movement. */
 const fiveYears = Array.from({ length: 61 }, (_, i) => 100 + i);
 
 describe("windowOf at the boundaries", () => {
@@ -145,7 +141,6 @@ describe("changeOver edge cases", () => {
   });
 
   it("reads a carried-forward gap as no change, not a drop", () => {
-    // fillHistory repeats the last price over months without sales.
     expect(changeOver([120, 120, 120], 2)).toBe(0);
   });
 

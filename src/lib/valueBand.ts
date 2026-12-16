@@ -1,8 +1,6 @@
 import { quantile, type AuctionSale } from "@/lib/marketModel";
 
-/** Sales this far back feed the value band; older prices describe a different market. */
 export const BAND_DAYS = 730;
-/** Below this many sales a percentile band is noise. */
 export const MIN_BAND_SALES = 5;
 
 export interface ValueBand {
@@ -13,11 +11,6 @@ export interface ValueBand {
   p90: number;
 }
 
-/**
- * The spread of real hammer prices over the last two years: the middle half
- * of sales is the typical range, the outer tenths are where a car is a deal
- * or a premium example. Null below `MIN_BAND_SALES` sold results.
- */
 export function valueBand(
   sales: Pick<AuctionSale, "outcome" | "soldDate" | "soldPrice">[],
   now: number = Date.now(),

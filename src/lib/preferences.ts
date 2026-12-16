@@ -7,18 +7,6 @@ import type { RangeKey } from "@/lib/marketMetrics";
 import type { Interests } from "@/lib/relevance";
 import type { StoredGrids } from "@/lib/dashboardGrid";
 
-/**
- * Per-user preferences, watchlists and garage.
- *
- * Backed by `user_preferences`, `user_watchlists` and `user_garage`
- * (`supabase/migrations/20261209120000_user_preferences.sql`). While the user is
- * signed out, or the tables do not exist yet (migration unapplied), everything
- * reads and writes localStorage instead, so the UI works either way. Hooks expose
- * `source` so a screen can say where the data lives. All writes are optimistic.
- * The first remote read for a user with no rows copies any data saved locally
- * before the tables existed, then clears the local copy so it moves to exactly
- * one account.
- */
 
 export type DataSource = "supabase" | "local";
 
@@ -26,7 +14,6 @@ export type Density = "comfortable" | "compact";
 
 export interface Preferences {
   interestsMakes: string[];
-  /** Decade buckets, e.g. `1980s`. */
   interestsEras: string[];
   ownsCollectorCar: "yes" | "no" | "prefer_not_to_say" | null;
   ownedCars: string[];
@@ -35,11 +22,6 @@ export interface Preferences {
   onboardedAt: string | null;
   defaultRange: RangeKey;
   density: Density;
-  /**
-   * Dashboard panels: which are hidden, and where each sits on the grid per
-   * breakpoint (`grid`, absent until the user arranges them). `order` is from
-   * the list-only layout before the grid and is no longer read.
-   */
   layout: { order: string[]; hidden: string[]; grid?: StoredGrids };
   pinnedIndexes: string[];
 }
@@ -82,15 +64,11 @@ export const LOCAL_KEYS = {
   garage: "borsa.garage.v1",
 } as const;
 
-// ---------------------------------------------------------------------------
-// Pure helpers (tested)
-// ---------------------------------------------------------------------------
 
 export function toInterests(p: Preferences): Interests {
   return { makes: p.interestsMakes, eras: p.interestsEras };
 }
 
-/** Layer a stored (possibly partial, possibly older-shaped) value over the defaults. */
 export function normalizePreferences(raw: Partial<Preferences> | null | undefined): Preferences {
   const r = raw ?? {};
   return {
@@ -99,7 +77,6 @@ export function normalizePreferences(raw: Partial<Preferences> | null | undefine
     layout: {
       order: Array.isArray(r.layout?.order) ? r.layout.order : [],
       hidden: Array.isArray(r.layout?.hidden) ? r.layout.hidden : [],
-      // Kept as stored; `sanitizeGrid` validates each layout when it is read.
       ...(r.layout?.grid && typeof r.layout.grid === "object" && !Array.isArray(r.layout.grid)
         ? { grid: r.layout.grid }
         : {}),
@@ -113,11 +90,6 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences>)
 
 type Row = Record<string, unknown>;
 
-/**
- * The layout is plain data, but its interfaces lack the index signature `Json`
- * requires. Round-tripping proves it is JSON instead of asserting it; the body
- * sent is the same one supabase-js would serialise.
- */
 const toJson = (value: object): NonNullable<Json> => JSON.parse(JSON.stringify(value));
 
 export function preferencesFromRow(row: Row | null): Preferences {
@@ -171,22 +143,12 @@ export const garageFromRow = (r: Row): GarageCar => ({
   notes: (r.notes as string | null) ?? null,
 });
 
-/**
- * True when the error means the table is not there (migration unapplied):
- * Postgres `42P01`, PostgREST `PGRST205`, or a bare HTTP 404.
- */
 export function isMissingTable(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const e = error as { code?: string; status?: number };
   return e.code === "42P01" || e.code === "PGRST205" || e.status === 404;
 }
 
-/**
- * Preferences saved to localStorage before the tables existed, to copy into a
- * user's first remote row. Returns null when the user already has a row or
- * nothing was saved locally, so a returning user is never overwritten and a
- * user who onboarded in local mode is not sent through the questionnaire again.
- */
 export function adoptablePreferences(
   remoteRow: Row | null,
   local: Partial<Preferences> | null,
@@ -196,7 +158,6 @@ export function adoptablePreferences(
   return normalizePreferences(local);
 }
 
-/** Local items to copy up: only when the user has nothing remote yet. */
 export const adoptableItems = <T>(remote: unknown[] | null, local: T[] | null): T[] =>
   (remote?.length ?? 0) === 0 && Array.isArray(local) ? local : [];
 
@@ -211,9 +172,6 @@ export const newId = (): string =>
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-// ---------------------------------------------------------------------------
-// Local storage
-// ---------------------------------------------------------------------------
 
 function readLocal<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -228,24 +186,16 @@ function readLocal<T>(key: string, fallback: T): T {
 function clearLocal(key: string) {
   try {
     window.localStorage.removeItem(key);
-  } catch {
-    // Storage unavailable; nothing to clear.
-  }
+  } catch {}
 }
 
 function writeLocal(key: string, value: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Storage unavailable; the optimistic cache still serves this session.
-  }
+  } catch {}
 }
 
-// ---------------------------------------------------------------------------
-// Backend selection
-// ---------------------------------------------------------------------------
 
-/** Set once any call proves the tables are missing, so we stop sending doomed requests. */
 let remoteMissing = false;
 
 const canUseRemote = (userId: string | undefined): userId is string => Boolean(userId) && !remoteMissing;
@@ -255,7 +205,6 @@ interface Loaded<T> {
   source: DataSource;
 }
 
-/** Run `remote`; if the table is missing, remember that and run `local` instead. */
 async function withFallback<T>(
   userId: string | undefined,
   remote: (uid: string) => Promise<T>,
@@ -274,9 +223,6 @@ async function withFallback<T>(
 
 const STALE_MS = 5 * 60_000;
 
-// ---------------------------------------------------------------------------
-// Preferences
-// ---------------------------------------------------------------------------
 
 
 export function usePreferences() {
@@ -357,9 +303,6 @@ export function useUpdatePreferences() {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Watchlists
-// ---------------------------------------------------------------------------
 
 
 export function useWatchlists() {
@@ -407,7 +350,6 @@ export interface SaveWatchlistInput {
   position?: number;
 }
 
-/** Shared optimistic scaffolding for list-shaped resources. */
 function useListMutation<TInput, TItem extends { id: string }>(opts: {
   keyFor: (userId: string | undefined) => readonly unknown[];
   apply: (list: TItem[], input: TInput) => TItem[];
@@ -464,7 +406,6 @@ export function useSaveWatchlist() {
       return sortWatchlists(upsertById(list, item));
     },
     persist: async (uid, input, next) => {
-      // `next` was computed by `apply` in onMutate, so the saved row is the cached one.
       const saved = input.id
         ? next.find((w) => w.id === input.id)
         : next.find((w) => w.name === input.name && w.modelSlugs === input.modelSlugs) ?? next[next.length - 1];
@@ -494,9 +435,6 @@ export function useDeleteWatchlist() {
 }
 
 
-// ---------------------------------------------------------------------------
-// Garage
-// ---------------------------------------------------------------------------
 
 
 export function useGarage() {

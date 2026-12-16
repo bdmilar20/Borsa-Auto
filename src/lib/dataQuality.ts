@@ -1,8 +1,3 @@
-/**
- * Shapes the data quality views (supabase/migrations/20261210070000_data_quality.sql)
- * for the public /data page. Every count comes from Postgres; this module only
- * orders, labels and divides.
- */
 
 export type Stage =
   | "reserve_not_met"
@@ -26,7 +21,6 @@ export interface StageInfo {
   why: string;
 }
 
-/** Stages in the order the migration classifies them; the first that applies wins. */
 export const STAGES: StageInfo[] = [
   {
     stage: "reserve_not_met",
@@ -105,7 +99,6 @@ export interface FunnelRow {
 
 export interface FunnelStage extends StageInfo {
   n: number;
-  /** Share of every result ingested. */
   share: number;
 }
 
@@ -115,7 +108,6 @@ export interface Funnel {
   sold: number;
   priced: number;
   indexed: number;
-  /** Stages the page does not know about; non-zero means the migration and this file drifted. */
   unknown: number;
   pricedFlagDisagrees: number;
   reasonDisagrees: number;
@@ -157,7 +149,6 @@ export interface YearCoverage {
   sold: number;
   priced: number;
   indexed: number;
-  /** Priced sales as a share of cars sold. */
   pricedShare: number;
 }
 
@@ -170,7 +161,6 @@ export const toYearCoverage = (rows: YearRow[]): YearCoverage[] =>
     })
     .sort((a, b) => a.year - b.year);
 
-/** Headline coverage for the landing page, summed from the per-year rows. */
 export interface CoverageTotals {
   results: number;
   priced: number;
@@ -200,7 +190,6 @@ export interface MakeCoverage {
   priced: number;
   pricedShare: number;
   ruleMatched: number;
-  /** Priced sales whose model came from a mapping rule rather than BaT's own slug. */
   ruleMatchedShare: number;
   firstYear: number | null;
   lastYear: number | null;
@@ -282,14 +271,10 @@ export function toMetrics(rows: MetricRow[]): QualityMetrics {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Freshness
-// ---------------------------------------------------------------------------
 
 export interface FreshnessRow {
   source: string;
   last_at: string | null;
-  /** A Postgres interval as PostgREST renders it: "1 day", "2 days", "01:00:00". */
   expected_every: string;
 }
 
@@ -305,7 +290,6 @@ export interface FreshnessSource {
   status: FreshnessStatus;
 }
 
-/** A source is late once it is half an interval overdue, as dbt's `warn_after` would flag it. */
 export const LATE_AFTER = 1.5;
 
 const SOURCES: Record<string, { label: string; what: string }> = {
@@ -328,7 +312,6 @@ const UNIT_MS: Record<string, number> = {
   mon: 30 * 86_400_000,
 };
 
-/** Parse the interval forms PostgREST returns. Unparseable input gives 0. */
 export function parseInterval(text: string): number {
   let ms = 0;
   for (const [, n, unit] of text.matchAll(/(-?\d+(?:\.\d+)?)\s*(sec|min|hour|day|week|mon)\w*/gi)) {
@@ -360,19 +343,13 @@ export function toFreshness(rows: FreshnessRow[], now: Date = new Date()): Fresh
     .sort((a, b) => (order.indexOf(a.source) >>> 0) - (order.indexOf(b.source) >>> 0));
 }
 
-/** The app footer's one line: the newest sale in the data, and whether results are behind. */
 export interface DataAsOf {
-  /** "Dec 9, 2026", the newest sale date (a calendar date, so read in UTC). */
   date: string;
-  /** The newest sale or the results ingest is past its schedule. */
   delayed: boolean;
-  /** When the results ingest last succeeded, for the tooltip. */
   ingestAt: Date | null;
-  /** When model prices were last recalculated: the as-of time of the figures on screen. */
   pricesAt: Date | null;
 }
 
-/** "Dec 11, 2026 14:05 UTC": an as-of stamp with its time zone, as market data shows one. */
 export function formatUtcStamp(d: Date): string {
   const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -391,11 +368,7 @@ export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Watchdog alerts
-// ---------------------------------------------------------------------------
 
-/** A row of public.ingest_alerts, written by the pg_cron watchdog (ADR 0012). */
 export interface IngestAlertRow {
   id: number;
   job: string;
@@ -412,15 +385,12 @@ export interface IngestAlert {
   openedAt: Date;
   resolvedAt: Date | null;
   lastOutputAt: Date | null;
-  /** How many times the watchdog restarted the job through the ingest Edge Function. */
   dispatches: number;
-  /** The function's answer to the last restart: 2xx accepted, anything else refused. */
   lastDispatchStatus: number | null;
 }
 
 const ALERT_SOURCE: Record<string, string> = { daily: "results_ingest", live: "live_sync" };
 
-/** Open alerts first, then the most recent. */
 export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
   return rows
     .map((r) => ({
@@ -438,27 +408,20 @@ export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
     );
 }
 
-/** "Not restarted", "Restarted 2 times", or the refusal when the last restart was turned down. */
 export function describeRestarts(a: Pick<IngestAlert, "dispatches" | "lastDispatchStatus">): string {
   if (a.dispatches === 0) return "Not restarted";
   const times = a.dispatches === 1 ? "once" : `${a.dispatches} times`;
-  // 202 from the ingest Edge Function (ADR 0015); 204 from GitHub on alerts recorded before it.
   const accepted = a.lastDispatchStatus === null || (a.lastDispatchStatus >= 200 && a.lastDispatchStatus < 300);
   if (accepted) return `Restarted ${times}`;
   return `Restart refused (HTTP ${a.lastDispatchStatus})`;
 }
 
-// ---------------------------------------------------------------------------
-// Formatting
-// ---------------------------------------------------------------------------
 
-/** A share as a percentage; shares below 0.1% but above zero read "<0.1%" rather than "0.0%". */
 export function formatShare(share: number, digits = 1): string {
   if (share > 0 && share < 10 ** -(digits + 2)) return `<${(10 ** -digits).toFixed(digits)}%`;
   return `${(share * 100).toFixed(digits)}%`;
 }
 
-/** "45 min", "6 h", "3 d": coarse ages for a freshness table. */
 export function formatAge(ms: number | null): string {
   if (ms === null) return "never";
   const min = Math.floor(ms / 60_000);

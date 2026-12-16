@@ -3,14 +3,8 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { sleep } from "@/lib/timers";
 
-// Tells React this is a test environment, so `act` flushes effects without warnings.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/**
- * Render a hook inside a fresh QueryClient (no retries, so a failed read fails
- * at once) and read its latest value from `result.current`. A small stand-in
- * for Testing Library's renderHook, which this repo does not depend on.
- */
 export function renderHook<T>(hook: () => T, wrap?: (children: ReactNode) => ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const result = { current: undefined as T };
@@ -29,7 +23,6 @@ export function renderHook<T>(hook: () => T, wrap?: (children: ReactNode) => Rea
   };
 }
 
-/** Retry `check` inside `act` until it stops throwing, like Testing Library's waitFor. */
 export async function waitFor(check: () => void, timeoutMs = 2000): Promise<void> {
   const start = Date.now();
   for (;;) {

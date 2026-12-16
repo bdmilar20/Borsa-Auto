@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Governed code: `src/lib/researchBrief.ts`, `src/lib/researchNarrative.ts`, `src/lib/researchQueries.ts`
 
 ## Context
 

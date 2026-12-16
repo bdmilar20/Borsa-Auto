@@ -1,30 +1,20 @@
 import type { AuctionSale } from "@/lib/marketModel";
 import type { ChartMarker, VolumePoint } from "@/components/charts/types";
 
-/**
- * Figures derived from a model's individual sales: the stat strip's tiles, the
- * monthly sales count behind the volume bars and the dots on the price chart.
- * Pure functions over rows already fetched, so the page can show them without a
- * second source of truth for what "a sale" is.
- */
 
 const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 365;
 
 export interface SaleStats {
-  /** Sold results in the last 12 months. */
   count: number;
-  /** Sum of those hammer prices, USD. */
   dollarVolume: number;
   lowest: AuctionSale | null;
   top: AuctionSale | null;
-  /** Newest sold result of all time, within the rows given. */
   mostRecent: AuctionSale | null;
 }
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Reserve-not-met results are bids, not sales: they never enter the strip or the volume. */
 export const soldOnly = (sales: AuctionSale[]): AuctionSale[] =>
   sales.filter((s) => s.outcome === "sold");
 
@@ -48,7 +38,6 @@ export function summarizeSales(sales: AuctionSale[], now: number = Date.now()): 
   return { count: recent.length, dollarVolume, lowest, top, mostRecent };
 }
 
-/** Sold results per calendar month, for the chart's volume bars. Oldest first. */
 export function monthlySalesCounts(sales: AuctionSale[]): VolumePoint[] {
   const counts = new Map<string, number>();
   for (const s of soldOnly(sales)) {
@@ -60,7 +49,6 @@ export function monthlySalesCounts(sales: AuctionSale[]): VolumePoint[] {
 
 const LABEL_MAX = 56;
 
-/** Individual results as chart markers: sold as circles, reserve-not-met as diamonds. */
 export function salesToMarkers(sales: AuctionSale[]): ChartMarker[] {
   return sales.map((s) => {
     const raw = (s.title ?? [s.year, s.make, s.model].filter(Boolean).join(" ")).trim();

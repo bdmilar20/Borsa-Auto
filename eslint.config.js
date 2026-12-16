@@ -67,6 +67,7 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      "no-empty": ["error", { allowEmptyCatch: true }],
       "borsa/no-comments": "warn",
       "@typescript-eslint/no-non-null-assertion": "error",
       "borsa/no-double-cast": "error",

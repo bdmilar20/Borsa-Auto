@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Governed code: `scripts/ingest/http.ts`, `scripts/ingest/bat.ts`
 
 ## Context
 

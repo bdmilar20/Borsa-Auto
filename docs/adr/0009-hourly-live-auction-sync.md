@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
+- Governed code: `scripts/ingest/live.ts`, `src/lib/liveAuctions.ts`
 
 ## Context
 

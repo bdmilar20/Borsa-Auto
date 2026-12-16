@@ -1,43 +1,11 @@
-/**
- * The dashboard's tiling grid: a pure layout engine over 12 columns of
- * fixed-height rows.
- *
- * A layout is a perfect tiling: every panel is a rectangle of whole cells, no
- * two overlap, and every cell from the top of the grid to its bottom edge is
- * covered. Every operation here takes a tiling and returns a tiling, which is
- * what makes the dashboard feel like a tiling window manager rather than a
- * page of floating cards:
- *
- *   - Resizing moves a shared edge. Dragging the edge between two panels grows
- *     one and shrinks the other (i3, Hyprland, TradingView's multi-chart
- *     dividers). Dragging the bottom of a row that runs the whole width grows
- *     the row and pushes everything below it down, as Grafana does.
- *   - Moving swaps or splits. Dropping a panel on the middle of another trades
- *     their places (Datadog); dropping it on an edge splits that panel and the
- *     space the mover left behind is absorbed by its neighbours.
- *   - Hiding absorbs the panel's space into a neighbour; showing adds it back
- *     as a full-width row at the bottom.
- *
- * Stored layouts are untrusted (older builds, other devices, hand edits), so
- * every read goes through `sanitizeGrid`, which always returns a valid tiling
- * of exactly the visible panels.
- */
 
 import { PANEL_IDS, type PanelId } from "@/lib/dashboardLayout";
 
 export const GRID_COLS = 12;
-/** Height of one row track, in px. Small, so panel heights snap finely. */
 export const GRID_ROW = 16;
-/** Gap between tracks, in px, both ways. */
 export const GRID_GAP = 12;
-/** No panel grows taller than this many rows. */
 export const GRID_MAX_ROWS = 60;
 
-/**
- * Below `lg` the dashboard is one column of panels at their natural height and
- * cannot be edited. `lg` and `xl` each keep their own layout, since what fits
- * a laptop is not what fits a 27-inch screen.
- */
 export type GridBreakpoint = "lg" | "xl";
 export const GRID_BREAKPOINTS: Record<GridBreakpoint, number> = { lg: 1024, xl: 1920 };
 
@@ -51,11 +19,6 @@ export interface GridItem {
 export type GridLayout = GridItem[];
 export type StoredGrids = Partial<Record<GridBreakpoint, GridLayout>>;
 
-/**
- * The smallest each panel can be, in columns and rows, before its content
- * stops reading: the index needs room for the level, the chart and the stat
- * strip; a list needs its header and a few rows.
- */
 export const PANEL_MIN: Record<PanelId, { w: number; h: number }> = {
   index: { w: 5, h: 16 },
   watchlist: { w: 3, h: 8 },
@@ -65,12 +28,9 @@ export const PANEL_MIN: Record<PanelId, { w: number; h: number }> = {
   screener: { w: 5, h: 12 },
 };
 
-/** Panel height in px for a span of `h` rows. */
 export const rowsToPx = (h: number) => h * GRID_ROW + (h - 1) * GRID_GAP;
 
 export const DEFAULT_GRIDS: Record<GridBreakpoint, GridLayout> = {
-  // Laptop: index beside the watchlist; movers over the heat map beside a tall
-  // column of segment indexes (their list plus a chart); the screener below.
   lg: [
     { i: "index", x: 0, y: 0, w: 8, h: 22 },
     { i: "watchlist", x: 8, y: 0, w: 4, h: 22 },
@@ -79,8 +39,6 @@ export const DEFAULT_GRIDS: Record<GridBreakpoint, GridLayout> = {
     { i: "heatmap", x: 0, y: 35, w: 8, h: 22 },
     { i: "screener", x: 0, y: 57, w: 12, h: 28 },
   ],
-  // Large screens: three across the top, then movers (ten a side at this
-  // width) beside the heat map, then the screener.
   xl: [
     { i: "index", x: 0, y: 0, w: 6, h: 29 },
     { i: "watchlist", x: 6, y: 0, w: 3, h: 29 },
@@ -91,9 +49,6 @@ export const DEFAULT_GRIDS: Record<GridBreakpoint, GridLayout> = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Geometry
-// ---------------------------------------------------------------------------
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const clone = (layout: readonly GridItem[]): GridLayout => layout.map((it) => ({ ...it }));
@@ -106,17 +61,14 @@ export const overlaps = (a: GridItem, b: GridItem) =>
 export const layoutBottom = (layout: readonly GridItem[]) =>
   layout.reduce((max, it) => Math.max(max, it.y + it.h), 0);
 
-/** Panels in reading order: top to bottom, then left to right. */
 export const readingOrder = (layout: readonly GridItem[]): PanelId[] =>
   [...layout].sort(byPosition).map((it) => it.i);
 
 const covers = (it: GridItem, x: number, y: number) => x >= it.x && x < it.x + it.w && y >= it.y && y < it.y + it.h;
 
-/** The panel covering a cell, if any. */
 export const itemAt = (layout: readonly GridItem[], x: number, y: number) =>
   layout.find((it) => covers(it, x, y));
 
-/** True when no panel crosses the horizontal line `y` (it may start or end there). */
 const lineIsClean = (layout: readonly GridItem[], y: number) => !layout.some((it) => it.y < y && y < it.y + it.h);
 
 const columnFree = (layout: readonly GridItem[], x: number, y: number, h: number) =>
@@ -125,10 +77,6 @@ const columnFree = (layout: readonly GridItem[], x: number, y: number, h: number
 const rowFree = (layout: readonly GridItem[], y: number, x: number, w: number) =>
   !layout.some((it) => y >= it.y && y < it.y + it.h && spansOverlap(x, x + w, it.x, it.x + it.w));
 
-/**
- * In bounds, no overlaps, and no empty cell above the bottom edge.
- * The invariant every operation preserves; tests assert it.
- */
 export function isTiling(layout: readonly GridItem[]): boolean {
   const bottom = layoutBottom(layout);
   const cells = new Uint8Array(GRID_COLS * bottom);
@@ -143,15 +91,7 @@ export function isTiling(layout: readonly GridItem[]): boolean {
   return cells.every((c) => c === 1);
 }
 
-// ---------------------------------------------------------------------------
-// Repair: compaction and gap filling
-// ---------------------------------------------------------------------------
 
-/**
- * Float every panel up as far as it goes, in reading order, pushing any
- * overlapping panel below the one it collides with. Removes vertical gaps and
- * resolves overlaps; may leave holes beside short panels (see `fillGaps`).
- */
 export function compact(layout: readonly GridItem[]): GridLayout {
   const placed: GridLayout = [];
   for (const it of clone(layout).sort(byPosition)) {
@@ -167,11 +107,6 @@ export function compact(layout: readonly GridItem[]): GridLayout {
   return placed;
 }
 
-/**
- * Grow panels into empty cells beside and below them until none are left
- * above the bottom edge: right first, then left, then down. Only panels move
- * into holes; nothing shrinks, so this never breaks a minimum size.
- */
 export function fillGaps(layout: readonly GridItem[]): GridLayout {
   const out = clone(layout);
   const bottom = layoutBottom(out);
@@ -203,14 +138,10 @@ export function fillGaps(layout: readonly GridItem[]): GridLayout {
 
 const repair = (layout: readonly GridItem[]) => fillGaps(compact(layout));
 
-// ---------------------------------------------------------------------------
-// Sanitising stored layouts
-// ---------------------------------------------------------------------------
 
 const isPanelId = (v: unknown): v is PanelId => typeof v === "string" && (PANEL_IDS as readonly string[]).includes(v);
 const int = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
-/** Parse a stored layout: known panels once each, whole numbers, clamped to the grid and the minimums. */
 function parseItems(raw: unknown): GridLayout {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<PanelId>();
@@ -228,22 +159,14 @@ function parseItems(raw: unknown): GridLayout {
   return out;
 }
 
-/** Height a panel gets when it has to be placed from scratch. */
 const defaultHeight = (id: PanelId) =>
   DEFAULT_GRIDS.lg.find((it) => it.i === id)?.h ?? PANEL_MIN[id].h;
 
-/** Add a panel as a full-width row at the bottom: always a valid tiling. */
 export function appendPanel(layout: readonly GridItem[], id: PanelId): GridLayout {
   if (layout.some((it) => it.i === id)) return clone(layout);
   return [...clone(layout), { i: id, x: 0, y: layoutBottom(layout), w: GRID_COLS, h: defaultHeight(id) }];
 }
 
-/**
- * A valid tiling of exactly `visible`, from whatever was stored. Falls back to
- * `fallback` (the breakpoint's default) when nothing usable was stored. Hidden
- * panels are removed with their space absorbed by neighbours; visible panels
- * the stored layout does not mention are appended at the bottom.
- */
 export function sanitizeGrid(raw: unknown, visible: readonly PanelId[], fallback: readonly GridItem[]): GridLayout {
   const want = new Set(visible);
   const parsed = parseItems(raw);
@@ -254,15 +177,7 @@ export function sanitizeGrid(raw: unknown, visible: readonly PanelId[], fallback
   return isTiling(layout) ? layout : repair(layout);
 }
 
-// ---------------------------------------------------------------------------
-// Operations
-// ---------------------------------------------------------------------------
 
-/**
- * Take a panel out and give its space to its neighbours: panels that exactly
- * cover its right or left edge widen; a full-width row closes up; otherwise
- * panels that exactly cover its top or bottom edge grow into it.
- */
 export function removePanel(layout: readonly GridItem[], id: PanelId): GridLayout {
   const r = layout.find((it) => it.i === id);
   if (!r) return clone(layout);
@@ -293,12 +208,6 @@ export function removePanel(layout: readonly GridItem[], id: PanelId): GridLayou
   return repair(rest);
 }
 
-/**
- * Trade two panels' places. Neighbours in one row (same top and height) swap
- * order and keep their widths; neighbours in one column swap order and keep
- * their heights; anything else trades rectangles, which needs each to fit the
- * other's minimum. Null when the swap is not possible.
- */
 export function swapPanels(layout: readonly GridItem[], id: PanelId, targetId: PanelId): GridLayout | null {
   if (id === targetId) return null;
   const out = clone(layout);
@@ -328,14 +237,8 @@ export function swapPanels(layout: readonly GridItem[], id: PanelId, targetId: P
   return out;
 }
 
-/** Where on a target panel a dragged panel is dropped. */
 export type DropZone = "center" | "left" | "right" | "top" | "bottom";
 
-/**
- * Which zone a point falls in, from its position inside the target as
- * fractions of the target's width and height: the outer quarter on each side
- * splits, the middle swaps.
- */
 export function dropZoneAt(fx: number, fy: number): DropZone {
   const edges: [DropZone, number][] = [
     ["left", fx],
@@ -347,14 +250,6 @@ export function dropZoneAt(fx: number, fy: number): DropZone {
   return distance < 0.25 ? zone : "center";
 }
 
-/**
- * Move a panel onto another. The middle swaps (`swapPanels`). An edge splits
- * the target: left and right halve its width (the mover keeps its own width
- * where it fits); top and bottom halve its height. When the target is a
- * full-width row, or too short to split, top and bottom insert the mover as a
- * new full-width row above or below it instead. Null when the drop is not
- * possible without breaking a minimum size.
- */
 export function movePanel(
   layout: readonly GridItem[],
   id: PanelId,
@@ -397,13 +292,6 @@ export function movePanel(
   return [...out, { i: id, x: t.x, y, w: t.w, h }];
 }
 
-/**
- * Collect the panels on both sides of a straight edge, starting from `seed`:
- * `near` holds panels whose far side is on the edge, `far` those whose near
- * side is. A panel joins when it touches the edge alongside a panel already on
- * the other side, so the result is the whole run of the edge that has to move
- * together for the layout to stay a tiling.
- */
 function edgeRun(
   layout: readonly GridItem[],
   seed: GridItem,
@@ -412,7 +300,6 @@ function edgeRun(
   const at = axis === "x" ? seed.x + seed.w : seed.y + seed.h;
   const start = (it: GridItem) => (axis === "x" ? it.x : it.y);
   const end = (it: GridItem) => (axis === "x" ? it.x + it.w : it.y + it.h);
-  // The span along the edge, which neighbours must share to be adjacent.
   const alongOverlap = (p: GridItem, q: GridItem) =>
     axis === "x" ? spansOverlap(p.y, p.y + p.h, q.y, q.y + q.h) : spansOverlap(p.x, p.x + p.w, q.x, q.x + q.w);
 
@@ -435,16 +322,6 @@ function edgeRun(
   return { near, far };
 }
 
-/**
- * Drag one of a panel's edges by `delta` cells, clamped so no panel drops
- * below its minimum.
- *
- * Right edge: the edge it shares with its neighbours moves; panels on the left
- * of it widen, panels on the right narrow. The right edge of the grid does not
- * move. Bottom edge: when the edge is a row boundary across the whole grid,
- * that row grows or shrinks and everything below moves with it; inside a
- * column, the edge between the panels above and below moves instead.
- */
 export function resizePanel(
   layout: readonly GridItem[],
   id: PanelId,
@@ -496,13 +373,8 @@ export function resizePanel(
   return out;
 }
 
-/** True when the right edge of a panel can be dragged (it is not the grid's edge). */
 export const canResizeRight = (item: GridItem) => item.x + item.w < GRID_COLS;
 
-/**
- * The panel across one of a panel's edges, for keyboard moves: the one
- * covering the cell just past the middle of that edge.
- */
 export function neighbour(
   layout: readonly GridItem[],
   id: PanelId,
@@ -523,7 +395,6 @@ export function neighbour(
   return itemAt(layout, cell[0], cell[1])?.i ?? null;
 }
 
-/** Structural equality, to skip no-op writes and re-renders while dragging. */
 export const sameLayout = (a: readonly GridItem[], b: readonly GridItem[]) =>
   a.length === b.length &&
   a.every((it) => {
@@ -531,6 +402,5 @@ export const sameLayout = (a: readonly GridItem[], b: readonly GridItem[]) =>
     return !!o && o.x === it.x && o.y === it.y && o.w === it.w && o.h === it.h;
   });
 
-/** A one-line description of where a panel sits, for screen-reader announcements. */
 export const describePlacement = (item: GridItem) =>
   `column ${item.x + 1}, row ${item.y + 1}, ${item.w} of ${GRID_COLS} columns wide, ${item.h} rows tall`;

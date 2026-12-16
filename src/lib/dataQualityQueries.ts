@@ -26,11 +26,6 @@ import {
   type YearRow,
 } from "@/lib/dataQuality";
 
-/**
- * Reads for the public /data page. The views aggregate a materialized
- * classification of every result (refreshed daily), so each read is a few
- * hundred rows at most; freshness is a live function call.
- */
 
 export interface DataQuality {
   funnel: Funnel;
@@ -39,7 +34,6 @@ export interface DataQuality {
   currencies: { currency: string; n: number }[];
   metrics: QualityMetrics;
   freshness: FreshnessSource[];
-  /** The watchdog's latest alerts, open ones first. */
   alerts: IngestAlert[];
 }
 
@@ -72,7 +66,6 @@ export async function fetchDataQuality(): Promise<DataQuality> {
     })),
     metrics: toMetrics(must(metrics) as MetricRow[]),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
-    // Supplementary: a failed read hides the alert list rather than the whole report.
     alerts: alerts.error ? [] : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
   };
 }
@@ -80,10 +73,6 @@ export async function fetchDataQuality(): Promise<DataQuality> {
 export const useDataQuality = () =>
   useQuery({ queryKey: queryKeys.dataQuality(), queryFn: fetchDataQuality, staleTime: 5 * 60_000 });
 
-/**
- * The footer's "Sales through … · as of … UTC" line. Same live function as the /data page's
- * freshness table, read on its own so the footer never waits on the heavier views.
- */
 export const useDataAsOf = () =>
   useQuery({
     queryKey: queryKeys.dataFreshness(),
@@ -92,10 +81,6 @@ export const useDataAsOf = () =>
     staleTime: 5 * 60_000,
   });
 
-/**
- * Results ingested and priced since coverage began: the landing page's coverage
- * figures. One small read of the per-year view behind /data.
- */
 export const useCoverageTotals = () =>
   useQuery({
     queryKey: queryKeys.dataCoverage(),

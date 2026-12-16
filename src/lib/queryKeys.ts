@@ -1,11 +1,3 @@
-/**
- * Every React Query key in the app, in one place.
- *
- * Keys are tuples whose first element names the resource; parameters follow
- * in a fixed order. Anything that belongs to a user carries the user id (or
- * "anon"), so one account's cached rows are never served to another after a
- * sign-in switch in the same tab.
- */
 
 import type { Scope } from "@/lib/researchBrief";
 
@@ -14,7 +6,6 @@ type ScopeArg = Pick<Scope, "kind" | "key"> | null;
 const owner = (userId: UserId) => userId ?? "anon";
 
 export const queryKeys = {
-  // Market data (public, shared by every user)
   marketModels: () => ["market-models"] as const,
   marketSnapshot: () => ["market-snapshot"] as const,
   dormantModel: (slug: string) => ["dormant-model", slug] as const,
@@ -33,7 +24,6 @@ export const queryKeys = {
   dataFreshness: () => ["data-freshness"] as const,
   dataCoverage: () => ["data-coverage"] as const,
 
-  // Research briefs (/research)
   research: {
     summary: () => ["research", "summary"] as const,
     stats: (scope: ScopeArg) => ["research", "stats", scope?.kind, scope?.key] as const,
@@ -45,12 +35,10 @@ export const queryKeys = {
     moverModels: (make?: string) => ["research", "mover-models", make ?? "all"] as const,
   },
 
-  // Auth
   authSettings: () => ["auth-settings"] as const,
   identities: (userId: UserId) => ["identities", owner(userId)] as const,
   mfaFactors: (userId: UserId) => ["mfa-factors", owner(userId)] as const,
 
-  // The user's own rows
   preferences: (userId: UserId) => ["preferences", owner(userId)] as const,
   watchlists: (userId: UserId) => ["watchlists", owner(userId)] as const,
   garage: (userId: UserId) => ["garage", owner(userId)] as const,

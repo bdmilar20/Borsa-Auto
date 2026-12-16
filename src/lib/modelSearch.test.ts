@@ -62,20 +62,16 @@ describe("fold", () => {
 
 describe("tokenMatches, table-driven", () => {
   it.for([
-    // Accents and case, both directions.
     { name: "Citroën DS", token: "citroen", match: true, why: "accent typed without it" },
     { name: "Citroen DS", token: "CITROËN", match: true, why: "accent and case on the query side" },
-    // Spacing and punctuation inside a name.
     { name: "Lamborghini Aventador LP700-4", token: "lp7004", match: true, why: "hyphen dropped" },
     { name: "Mercedes-Benz 300SL", token: "300-sl", match: true, why: "hyphen added" },
     { name: "Mercedes-Benz 300SL", token: "benz", match: true, why: "plain substring" },
-    // One edit is forgiven on letter-only tokens of four or more.
     { name: "Ferrari Testarossa", token: "testarosa", match: true, why: "deletion" },
     { name: "Ferrari Testarossa", token: "testarrossa", match: true, why: "insertion" },
     { name: "Ferrari Testarossa", token: "tesgarossa", match: true, why: "substitution" },
     { name: "Ferrari Testarossa", token: "tsetarossa", match: false, why: "transposition is two edits" },
     { name: "Ferrari Testarossa", token: "tostarosso", match: false, why: "two substitutions" },
-    // No fuzz on short tokens, digits, or short words in the name.
     { name: "Porsche Boxster", token: "box", match: true, why: "substring of a longer word" },
     { name: "Ford GT", token: "gtx", match: false, why: "three-letter token is exact" },
     { name: "Porsche 964 Carrera", token: "965", match: false, why: "numbers are exact" },
@@ -103,7 +99,6 @@ describe("matchesQuery, year boundaries", () => {
   });
 
   it("prefers the name over the year for a four-digit token", () => {
-    // "2002" is in the name, so it matches even though the run is 1968-1976.
     expect(matchesQuery({ make: "BMW", model: "2002", yearStart: 1968, yearEnd: 1976 }, "2002")).toBe(true);
   });
 });

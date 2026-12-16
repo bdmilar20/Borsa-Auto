@@ -204,7 +204,6 @@ describe("familyOf", () => {
   const sv = defined(toMarketModel(
     row({ slug: "lamborghini/aventador-sv", model: "Aventador SV", parent_slug: "lamborghini/aventador", monthly_median: [400] }),
   ));
-  // The 300SL shape from production: the BaT page has no priced row, only variants naming it.
   const gullwing = defined(toMarketModel(
     row({ slug: "mercedes-benz/300sl-gullwing", make: "Mercedes-Benz", model: "300SL Gullwing", parent_slug: "mercedes-benz/300sl", monthly_median: [1_555_500] }),
   ));
@@ -312,7 +311,6 @@ describe("isChangeMeasurable", () => {
     expect(isChangeMeasurable({ priceHistory: h, sampleSizes: full }, 3)).toBe(true);
     expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [MIN_ENDPOINT_SALES - 1, 9, 9, 9] }, 3)).toBe(false);
     expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [9, 9, 9, 0] }, 3)).toBe(false);
-    // Only the endpoints matter: a thin month inside the window does not.
     expect(isChangeMeasurable({ priceHistory: h, sampleSizes: [9, 1, 1, 9] }, 3)).toBe(true);
   });
 

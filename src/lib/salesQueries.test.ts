@@ -37,7 +37,6 @@ describe("fetchModelSalesHistory", () => {
       ["model_slug", "bmw/e30-m3"],
       ["is_priced", true],
     ]);
-    // 365 * 5 + 31 days before 2026-12-11.
     expect(argsOf(call, "gte")).toEqual(["sold_date", "2021-11-11"]);
     expect(argsOf(call, "order")).toEqual(["sold_date", { ascending: false }]);
   });

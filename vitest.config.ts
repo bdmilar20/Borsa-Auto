@@ -17,6 +17,7 @@ export default defineConfig({
           include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.ts"],
           exclude: [
             "scripts/api/waitlist-notification.test.ts",
+            "src/test/waitlist-notification.test.ts",
             "scripts/ingest/http.test.ts",
             "scripts/ingest/supabase.test.ts",
             "scripts/ingest/fixtures.test.ts",
@@ -33,6 +34,7 @@ export default defineConfig({
           setupFiles: ["./src/test/setup.ts"],
           include: [
             "scripts/api/waitlist-notification.test.ts",
+            "src/test/waitlist-notification.test.ts",
             "scripts/ingest/http.test.ts",
             "scripts/ingest/supabase.test.ts",
             "scripts/ingest/fixtures.test.ts",

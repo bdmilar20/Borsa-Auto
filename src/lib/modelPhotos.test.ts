@@ -27,7 +27,6 @@ describe("toModelPhoto", () => {
   });
 
   it("refuses any host but Wikimedia's thumbnail server", () => {
-    // A listing photo must never reach an <img>, even if one is pasted into the table.
     expect(toModelPhoto({ ...row, image_url: "https://bringatrailer.com/wp-content/uploads/a.jpg" })).toBeNull();
     expect(toModelPhoto({ ...row, image_url: "https://upload.wikimedia.org/wikipedia/commons/0/0a/a.jpg" })).toBeNull();
   });

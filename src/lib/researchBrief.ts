@@ -1,14 +1,3 @@
-/**
- * Research briefs: market reports per make, per index segment and for the whole
- * market, built from the `research_*` materialized views
- * (supabase/migrations/20261210120000_research_results.sql and
- * 20261210120100_research_briefs.sql).
- *
- * Postgres does the aggregation: counts, medians, top sales, price bands and the
- * per-make index. This module maps rows into the shapes the pages draw and
- * derives every percentage change from a history through `marketMetrics`, so a
- * brief can never quote a change its own chart contradicts.
- */
 
 import { changeBetween, changeOver } from "@/lib/marketMetrics";
 import type { MarketModel } from "@/lib/marketModel";
@@ -20,13 +9,11 @@ export type ScopeKind = "market" | "segment" | "make";
 
 export interface Scope {
   kind: ScopeKind;
-  /** The `key` column in the views: `all`, `Blue Chip`, `Porsche`. */
   key: string;
 }
 
 export const MARKET_SCOPE: Scope = { kind: "market", key: "all" };
 
-/** `Mercedes-Benz` -> `mercedes-benz`, `Blue Chip` -> `blue-chip`: the URL segment. */
 export const scopeSlug = (key: string): string =>
   key
     .normalize("NFD")
@@ -37,13 +24,9 @@ export const scopeSlug = (key: string): string =>
 
 export const scopeId = (s: Scope) => `${s.kind}:${s.key}`;
 
-/** Where a brief lives. The market brief is per month; the others cover twelve months. */
 export const briefPath = (s: Scope, month?: string): string =>
   s.kind === "market" ? `/research/market/${(month ?? "").slice(0, 7) || "latest"}` : `/research/${s.kind}/${scopeSlug(s.key)}`;
 
-// ---------------------------------------------------------------------------
-// Stats
-// ---------------------------------------------------------------------------
 
 export type Period = "month" | "ttm" | "prior_ttm";
 
@@ -62,14 +45,10 @@ export interface StatsRow {
 
 export interface PeriodStats {
   period: Period;
-  /** ISO first-of-month of the first month covered. */
   start: string;
-  /** ISO first-of-month of the last month covered (inclusive). */
   end: string;
   sold: number;
-  /** Reserve-not-met results: the lots offered that did not sell. */
   bidTo: number;
-  /** Sold as a share of lots offered, 0-100; null with nothing offered. */
   sellThrough: number | null;
   median: number | null;
   soldUsd: number;
@@ -103,11 +82,9 @@ export interface ScopeStats {
   scope: Scope;
   ttm: PeriodStats | null;
   priorTtm: PeriodStats | null;
-  /** Calendar months, oldest first; months with no results are absent. */
   months: PeriodStats[];
 }
 
-/** Group rows by scope. Rows for any number of scopes and periods may be mixed. */
 export function groupStats(rows: StatsRow[]): Map<string, ScopeStats> {
   const out = new Map<string, ScopeStats>();
   for (const r of rows) {
@@ -127,23 +104,17 @@ export function groupStats(rows: StatsRow[]): Map<string, ScopeStats> {
   return out;
 }
 
-/**
- * The latest complete month the views report on: the end of the trailing
- * twelve months. Falls back to the month before today when no ttm row exists.
- */
 export function asOfMonth(stats: Iterable<ScopeStats>, today: Date = new Date()): string {
   for (const s of stats) if (s.ttm) return s.ttm.end;
   const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
   return d.toISOString().slice(0, 10);
 }
 
-/** ISO first-of-month `n` months before `iso`. */
 export const monthsBefore = (iso: string, n: number): string => {
   const [y, m] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 - n, 1)).toISOString().slice(0, 10);
 };
 
-/** "November 2026". */
 export const monthLong = (iso: string): string =>
   new Date(`${iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-US", {
     month: "long",
@@ -151,7 +122,6 @@ export const monthLong = (iso: string): string =>
     timeZone: "UTC",
   });
 
-/** A month's stats, or an all-zero placeholder when the scope sold nothing that month. */
 export function monthStats(s: ScopeStats | undefined, iso: string): PeriodStats {
   const month = iso.slice(0, 10);
   return (
@@ -169,7 +139,6 @@ export function monthStats(s: ScopeStats | undefined, iso: string): PeriodStats 
   );
 }
 
-/** Monthly sold counts from 2020 to `asOf`, zero-filled, for the volume bars. */
 export function monthlyVolume(s: ScopeStats | undefined, asOf: string): { t: string; v: number }[] {
   const byMonth = new Map((s?.months ?? []).map((m) => [m.start, m.sold]));
   const out: { t: string; v: number }[] = [];
@@ -179,9 +148,6 @@ export function monthlyVolume(s: ScopeStats | undefined, asOf: string): { t: str
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Index
-// ---------------------------------------------------------------------------
 
 export interface IndexPoint {
   month: string;
@@ -194,7 +160,6 @@ export interface IndexPoint {
 export interface MakeIndexRow {
   make: string;
   month_start: string;
-  /** `numeric` arrives as a string; null where the view has no level. */
   level: number | string | null;
   constituents: number;
   window_sales: number;
@@ -207,7 +172,6 @@ export function groupMakeIndex(rows: MakeIndexRow[]): Map<string, IndexPoint[]> 
   for (const r of rows) {
     const p = {
       month: r.month_start,
-      // A missing level carries the previous month forward, never 0 (see indexLevels.ts).
       level: parseLevel(r.level),
       constituents: r.constituents,
       published: r.published,
@@ -225,19 +189,9 @@ export function groupMakeIndex(rows: MakeIndexRow[]): Map<string, IndexPoint[]> 
   return out;
 }
 
-/** Points up to and including `asOf`: a brief never reads past the month it reports. */
 export const pointsUpTo = (points: IndexPoint[], asOf: string): IndexPoint[] =>
   points.filter((p) => p.month <= asOf);
 
-/**
- * The basket a scope's index must hold before a brief quotes it.
- *
- * Every month of the last twelve must publish (6+ constituents) and none may
- * fall below this many. Measured 2026-12-10: Volkswagen's index, about 11
- * constituents a month, chained -30% over the year while its same-model annual
- * comparison was -1% and its median was flat. Thin chained baskets drift; the
- * makes that clear 15 track a direct comparison within a few points.
- */
 export const MIN_RELIABLE_CONSTITUENTS = 15;
 
 export function isIndexReliable(points: IndexPoint[]): boolean {
@@ -250,12 +204,10 @@ export interface IndexTrend {
   level: number;
   month: string;
   constituents: number;
-  /** Null when the history is too short to cover the window. */
   change1y: number | null;
   change5y: number | null;
 }
 
-/** Level and 1Y/5Y change at the last point, via `changeOver`. */
 export function indexTrend(points: IndexPoint[]): IndexTrend | null {
   if (points.length === 0) return null;
   const levels = points.map((p) => p.level);
@@ -269,15 +221,7 @@ export function indexTrend(points: IndexPoint[]): IndexTrend | null {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Movers
-// ---------------------------------------------------------------------------
 
-/**
- * A model's history cut to end at `asOf`. `model_price_stats` runs to the
- * current, partial month; a brief for November must not read December. Null
- * when the model's history does not reach `asOf`.
- */
 export function truncateTo(model: MarketModel, asOf: string): MarketModel | null {
   const month = asOf.slice(0, 7);
   const idx = model.monthLabels.findIndex((l) => monthLabelToIso(l).slice(0, 7) === month);
@@ -296,7 +240,6 @@ export function truncateTo(model: MarketModel, asOf: string): MarketModel | null
 
 export interface Mover {
   model: MarketModel;
-  /** Percent change over the window, from `changeOver`. */
   change: number;
   from: number;
   to: number;
@@ -307,15 +250,6 @@ export interface Movers {
   losers: Mover[];
 }
 
-/**
- * A brief's movers are quoted in prose, so they clear a higher bar than the
- * dashboard's list: each endpoint's rolling median must rest on this many sales,
- * and the model must sell `BRIEF_MIN_ANNUAL_SALES` a year. Measured 2026-12-10
- * with the dashboard's floor of five: the November market brief led with a W124
- * 300E sedan "+174.6%", whose rolling median swings $7.8k to $38.6k between
- * adjacent months on four to ten sales, and Porsche's with a Panamera Turbo S
- * "+60.7%" resting on seven and nine.
- */
 export const BRIEF_MIN_ENDPOINT_SALES = 10;
 export const BRIEF_MIN_ANNUAL_SALES = 24;
 
@@ -327,14 +261,6 @@ const deepEndpoints = (m: MarketModel, months: number): boolean => {
   return (sizes[start] ?? 0) >= BRIEF_MIN_ENDPOINT_SALES && (sizes[end] ?? 0) >= BRIEF_MIN_ENDPOINT_SALES;
 };
 
-/**
- * Biggest risers and fallers among `models` over `months` ending `asOf`.
- *
- * Eligibility starts from the dashboard's (`isMoverEligible`): collector cars
- * only, real (not carried-forward) prices at both ends, and a sanity band for
- * thin markets; then the brief's deeper floors above. A model only counts as a
- * gainer if it rose and as a loser if it fell.
- */
 export function briefMovers(
   models: MarketModel[],
   asOf: string,
@@ -363,9 +289,6 @@ export function briefMovers(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Top sales and price bands
-// ---------------------------------------------------------------------------
 
 export interface TopSaleRow {
   period: "ttm" | "month";
@@ -388,7 +311,6 @@ export interface TopSale {
   rank: number;
   id: number;
   slug: string | null;
-  /** "1973 Porsche 911 Carrera RS 2.7": built from the model, not BaT's listing title. */
   name: string;
   title: string | null;
   url: string | null;
@@ -396,10 +318,6 @@ export interface TopSale {
   soldDate: string | null;
 }
 
-/**
- * "1973 Porsche 911 Carrera RS 2.7". Some model names already carry the make
- * ("Ford GT"), so the make is not repeated in front of them.
- */
 function saleName(r: Pick<TopSaleRow, "year" | "make" | "model">): string {
   const model = r.model ?? "";
   const make = r.make && !model.toLowerCase().startsWith(`${r.make.toLowerCase()} `) ? r.make : null;
@@ -437,31 +355,21 @@ export interface PriceBandRow {
   sold: number;
 }
 
-/** Eight counts, one per band in `PRICE_BANDS` order, zero where no row exists. */
 export function toBandCounts(rows: PriceBandRow[]): number[] {
   const counts = PRICE_BANDS.map(() => 0);
   for (const r of rows) if (r.band >= 0 && r.band < counts.length) counts[r.band] += r.sold;
   return counts;
 }
 
-// ---------------------------------------------------------------------------
-// Comparisons
-// ---------------------------------------------------------------------------
 
-/**
- * Below this many sales on either side, a period-over-period comparison of
- * counts, medians or sell-through is not quoted: the change would be noise.
- */
 export const MIN_COMPARE_SALES = 30;
 
 export const comparable = (a: PeriodStats | null | undefined, b: PeriodStats | null | undefined) =>
   Boolean(a && b && a.sold >= MIN_COMPARE_SALES && b.sold >= MIN_COMPARE_SALES);
 
-/** Percent change in sales count, via `changeBetween`; null when not comparable. */
 export const volumeChange = (cur: PeriodStats | null, prior: PeriodStats | null) =>
   cur && prior && comparable(cur, prior) ? changeBetween(prior.sold, cur.sold) : null;
 
-/** Percent change in median price, via `changeBetween`; null when not comparable. */
 export const medianChange = (cur: PeriodStats | null, prior: PeriodStats | null) =>
   cur && prior && comparable(cur, prior) && cur.median && prior.median
     ? changeBetween(prior.median, cur.median)

@@ -8,12 +8,6 @@ vi.mock("@/integrations/supabase/client", async () => ({
   supabase: (await import("@/test/supabaseFake")).supabaseFake.client,
 }));
 
-/**
- * The hooks that load and save a user's own data: preferences, watchlists and
- * the garage. Signed in they read `user_*` tables; signed out, or when those
- * tables are missing, they use localStorage. The module remembers a missing
- * table for the session, so every test loads a fresh copy.
- */
 async function load() {
   vi.resetModules();
   const { supabaseFake } = await import("@/test/supabaseFake");
@@ -56,8 +50,6 @@ const byTable =
   };
 const isWrite = (call: Call) => call.ops.some(([op]) => op === "upsert" || op === "insert" || op === "delete");
 
-// Node 22+ defines its own `localStorage` global (empty without --localstorage-file),
-// which shadows jsdom's; give these tests a plain in-memory one.
 class MemoryStorage implements Storage {
   private items = new Map<string, string>();
   get length() {
@@ -174,6 +166,24 @@ describe("usePreferences", () => {
 });
 
 describe("useUpdatePreferences", () => {
+  it("signed out, keeps working when browser storage throws", async () => {
+    const { prefs, as } = await load();
+    const blocked = () => {
+      throw new Error("storage blocked");
+    };
+    const spies = [
+      vi.spyOn(window.localStorage, "getItem").mockImplementation(blocked),
+      vi.spyOn(window.localStorage, "setItem").mockImplementation(blocked),
+      vi.spyOn(window.localStorage, "removeItem").mockImplementation(blocked),
+    ];
+    const { result } = renderHook(() => ({ read: prefs.usePreferences(), write: prefs.useUpdatePreferences() }), as(null));
+    await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
+    expect(result.current.read.preferences).toEqual(prefs.DEFAULT_PREFERENCES);
+    await act(() => result.current.write.mutateAsync({ density: "compact" }));
+    await waitFor(() => expect(result.current.read.preferences.density).toBe("compact"));
+    spies.forEach((spy) => spy.mockRestore());
+  });
+
   it("signed out, saves the merged preferences locally", async () => {
     const { prefs, as } = await load();
     const { result } = renderHook(() => ({ read: prefs.usePreferences(), write: prefs.useUpdatePreferences() }), as(null));

@@ -13,7 +13,6 @@ import {
   type PriceModelTerms,
 } from "./priceModel";
 
-// The weights production fitted on 2026-12-09, rounded.
 const terms: PriceModelTerms = toPriceModelTerms([
   { term: "manual", coef: 0.0854, se: 0.0035, n: 44951 },
   { term: "no_reserve", coef: -0.3143, se: 0.0027, n: 75299 },
@@ -86,7 +85,6 @@ describe("estimatePrice", () => {
   });
 
   it("moves a flag by its distance from the model's mix, not the whole weight", () => {
-    // 60% of 993s are manual, so a manual one is 0.4 of the weight above the median.
     const manual = estimatePrice(100_000, terms, drivers, { flags: { manual: true } });
     expect(manual).toBeCloseTo(100_000 * Math.exp(0.0854 * 0.4), 6);
     const auto = estimatePrice(100_000, terms, drivers, { flags: { manual: false } });
@@ -148,7 +146,6 @@ describe("display helpers", () => {
   });
 
   it("needs five sales on each side, so one misfiled car cannot add a toggle", () => {
-    // One manual car among 50 paddle-shift sales.
     expect(varies(1 / 50, 50)).toBe(false);
     expect(varies(5 / 50, 50)).toBe(true);
     expect(varies(0.9, 20)).toBe(false);
