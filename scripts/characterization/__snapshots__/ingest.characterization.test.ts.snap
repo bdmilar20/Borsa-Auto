@@ -1,0 +1,210 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ingest money paths > freezes captured BaT parsing and row mapping 1`] = `
+{
+  "entities": "911 Turbo – “S”",
+  "mileage": [
+    34000,
+    2500,
+    null,
+  ],
+  "page": {
+    "ids": [
+      127875007,
+      125827876,
+      128239216,
+    ],
+    "received": 3,
+  },
+  "rows": [
+    {
+      "bat_listing_id": 127875007,
+      "bat_model_slug": null,
+      "currency": "USD",
+      "has_reserve": true,
+      "location": "US",
+      "make": null,
+      "mileage": null,
+      "model": null,
+      "outcome": "sold",
+      "photo_url": "https://bringatrailer.com/wp-content/uploads/2026/11/PXL_20260907_173420812-scaled-copy-2026-12-01-3cn-4cd4ff55d4dbf3a441a0e81aa84fe1ff.jpg",
+      "reserve_met": true,
+      "sold_date": "2026-12-10",
+      "sold_price": 10250,
+      "sold_price_usd": 10250,
+      "source": "bringatrailer",
+      "title": "1981 Volvo 244 DL",
+      "url": "https://bringatrailer.com/listing/1981-volvo-244/",
+      "year": null,
+    },
+    {
+      "bat_listing_id": 125827876,
+      "bat_model_slug": null,
+      "currency": "USD",
+      "has_reserve": true,
+      "location": "US",
+      "make": null,
+      "mileage": null,
+      "model": null,
+      "outcome": "bid_to",
+      "photo_url": "https://bringatrailer.com/wp-content/uploads/2026/10/GT350-21-copy-2026-10-26-51z-0dd9e30557e07a128efc6a41fa0f6678.jpg",
+      "reserve_met": false,
+      "sold_date": "2026-12-10",
+      "sold_price": 112000,
+      "sold_price_usd": 112000,
+      "source": "bringatrailer",
+      "title": "1968 Shelby Mustang GT350 Convertible",
+      "url": "https://bringatrailer.com/listing/1968-shelby-mustang-gt350-convertible-18/",
+      "year": null,
+    },
+    {
+      "bat_listing_id": 128239216,
+      "bat_model_slug": null,
+      "currency": "USD",
+      "has_reserve": false,
+      "location": "US",
+      "make": null,
+      "mileage": 49000,
+      "model": null,
+      "outcome": "sold",
+      "photo_url": "https://bringatrailer.com/wp-content/uploads/2026/12/toureg-149-scaled-3e929d0132308d826cfca219aa03b4cf-yxh4RA-1-copy-2026-12-03-np0-d93a0bab55077c7e7825d80e4b4b6689.jpg",
+      "reserve_met": true,
+      "sold_date": "2026-12-10",
+      "sold_price": 25000,
+      "sold_price_usd": 25000,
+      "source": "bringatrailer",
+      "title": "49k-Mile 2011 Volkswagen Touareg Sport TDI",
+      "url": "https://bringatrailer.com/listing/2011-volkswagen-touareg-8-2/",
+      "year": null,
+    },
+  ],
+  "split": {
+    "make": "Mercedes-Benz",
+    "model": "300SL Roadster",
+  },
+}
+`;
+
+exports[`ingest money paths > freezes live fixture parsing and URL/name normalization 1`] = `
+{
+  "count": 3,
+  "makes": [
+    "Land Rover",
+    null,
+  ],
+  "rows": [
+    {
+      "bat_listing_id": 122707979,
+      "country_code": "US",
+      "currency": "USD",
+      "current_bid": 211930,
+      "ends_at": "2026-12-11T18:00:00.000Z",
+      "excerpt": "This black 1986 Porsche 911 Turbo coupe was specified with Can-Can Red leather front sport seats and is powered by a turbocharged 3.3-liter ",
+      "fetched_at": "2026-12-15T12:00:00.000Z",
+      "make": null,
+      "no_reserve": false,
+      "thumbnail_url": "https://bringatrailer.com/wp-content/uploads/2026/09/T7_0461-scaled-copy-2026-11-03-8ej-f5bae252cb15470684dcc5c2efab1db1.jpg",
+      "title": "31-Years-Owned, 33k-Mile 1986 Porsche 911 Turbo Coupe",
+      "url": "https://bringatrailer.com/listing/1986-porsche-911-turbo-coupe-86/",
+      "year": 1986,
+    },
+    {
+      "bat_listing_id": 127816408,
+      "country_code": "US",
+      "currency": "USD",
+      "current_bid": 301000,
+      "ends_at": "2026-12-11T18:05:00.000Z",
+      "excerpt": "This Blu Corsa 2018 Ferrari 488 Spider has 1,700 miles and is powered by a twin-turbocharged 3.9-liter V8 linked to a seven-speed F1 dual-cl",
+      "fetched_at": "2026-12-15T12:00:00.000Z",
+      "make": null,
+      "no_reserve": false,
+      "thumbnail_url": "https://bringatrailer.com/wp-content/uploads/2026/11/T7_8877-scaled-copy-2026-11-25-c3e-fc3dfd23cc5502e2e779ed6651cd5e20.jpg",
+      "title": "1,700-Mile 2018 Ferrari 488 Spider",
+      "url": "https://bringatrailer.com/listing/2018-ferrari-488-spider-71/",
+      "year": 2018,
+    },
+    null,
+  ],
+  "shape": [
+    true,
+    false,
+  ],
+  "slugs": [
+    "mercedes-benz",
+    "alfa-romeo",
+  ],
+}
+`;
+
+exports[`ingest money paths > freezes retry timing and injected-sleep behavior 1`] = `
+{
+  "calls": 3,
+  "delays": [
+    100,
+    500,
+  ],
+  "retryAfter": [
+    2000,
+    2000,
+    null,
+  ],
+  "sleeps": [
+    100,
+    500,
+  ],
+  "status": 200,
+}
+`;
+
+exports[`ingest money paths > freezes shape validation, Cars and Bids normalization, and runlog decisions 1`] = `
+{
+  "cnb": [
+    {
+      "bid_count": 20,
+      "currency": "USD",
+      "has_reserve": false,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "reserve_met": true,
+      "sold_date": "2026-12-14",
+      "sold_price": 50000,
+      "sold_price_usd": 50000,
+      "source": "carsandbids",
+      "title": "1990 Porsche",
+      "url": "https://carsandbids.com/auctions/abc/1990-porsche",
+      "year": 1990,
+    },
+  ],
+  "either": true,
+  "nullable": true,
+  "runlog": {
+    "days": 1,
+    "env": 7,
+    "overdue": "Stale: the daily results ingest has not succeeded on record (limit 36 h). Check ingest_runs and the "ingest" Edge Function logs.",
+    "stale": true,
+    "summary": "### Daily results ingest
+
+| | |
+|---|---|
+| Status | succeeded |
+| Fetched | — |
+| Inserted | 3 |
+| Skipped | 1 |
+| Removed | 0 |
+| Latest auction date | 2026-12-14 |
+| Duration | 60 s |
+| Started | 2026-12-15T10:00:00Z |
+",
+  },
+  "validation": {
+    "rejected": 1,
+    "valid": [
+      {
+        "value": 1,
+      },
+    ],
+  },
+}
+`;

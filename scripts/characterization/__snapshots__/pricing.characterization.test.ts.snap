@@ -1,0 +1,739 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pricing money paths > freezes displayed dollar formatting 1`] = `
+[
+  [
+    -1250000,
+    "$-1,250,000",
+    "$-1.3M",
+  ],
+  [
+    -999,
+    "$-999",
+    "$-999",
+  ],
+  [
+    0,
+    "$0",
+    "$0",
+  ],
+  [
+    0.5,
+    "$1",
+    "$1",
+  ],
+  [
+    999,
+    "$999",
+    "$999",
+  ],
+  [
+    1000,
+    "$1,000",
+    "$1k",
+  ],
+  [
+    12345,
+    "$12,345",
+    "$12k",
+  ],
+  [
+    999999,
+    "$999,999",
+    "$1000k",
+  ],
+  [
+    1000000,
+    "$1,000,000",
+    "$1.0M",
+  ],
+  [
+    12500000,
+    "$12,500,000",
+    "$13M",
+  ],
+]
+`;
+
+exports[`pricing money paths > freezes history, index, segments, and metric edge cases 1`] = `
+{
+  "carried": [
+    {
+      "level": 100,
+      "published": true,
+    },
+    {
+      "level": 100,
+      "published": false,
+    },
+    {
+      "level": 110,
+      "published": true,
+    },
+  ],
+  "history": {
+    "monthLabels": [
+      "Feb 2026",
+      "Mar 2026",
+      "Apr 2026",
+    ],
+    "observed": [
+      true,
+      false,
+      true,
+    ],
+    "priceHistory": [
+      80000,
+      80000,
+      95000,
+    ],
+    "sampleSizes": [
+      6,
+      0,
+      7,
+    ],
+  },
+  "index": {
+    "latest": {
+      "constituents": 11,
+      "label": "Apr 2026",
+      "level": 110,
+      "month": "2026-04-01",
+      "provisional": true,
+      "published": true,
+      "windowSales": 6,
+    },
+    "levels": [
+      100,
+      100,
+      100,
+      110,
+    ],
+    "points": [
+      {
+        "constituents": 9,
+        "label": "Jan 2026",
+        "level": 100,
+        "month": "2026-01-01",
+        "provisional": false,
+        "published": true,
+        "windowSales": 2,
+      },
+      {
+        "constituents": 8,
+        "label": "Feb 2026",
+        "level": 100,
+        "month": "2026-02-01",
+        "provisional": false,
+        "published": false,
+        "windowSales": 0,
+      },
+      {
+        "constituents": 10,
+        "label": "Mar 2026",
+        "level": 100,
+        "month": "2026-03-01",
+        "provisional": false,
+        "published": false,
+        "windowSales": 4,
+      },
+      {
+        "constituents": 11,
+        "label": "Apr 2026",
+        "level": 110,
+        "month": "2026-04-01",
+        "provisional": true,
+        "published": true,
+        "windowSales": 6,
+      },
+    ],
+  },
+  "metrics": {
+    "changes": [
+      -10,
+      0,
+      10,
+    ],
+    "domain": [
+      1,
+      9,
+    ],
+    "pct": "−0.1%",
+    "percent": [
+      0,
+      -10,
+      -10,
+    ],
+    "windows": [
+      [
+        2,
+        3,
+      ],
+      [
+        1,
+        2,
+        3,
+      ],
+    ],
+    "ytd": 2,
+  },
+  "parse": [
+    null,
+    null,
+    0,
+    12.5,
+  ],
+  "regions": [
+    "German",
+    undefined,
+  ],
+  "segments": [
+    {
+      "basis": "Every model that clears the sales threshold.",
+      "key": "Market",
+      "kind": "market",
+      "latest": {
+        "constituents": 11,
+        "level": 110,
+        "month": "2026-04-01",
+        "provisional": true,
+        "published": true,
+        "windowSales": 6,
+      },
+      "levels": [
+        100,
+        100,
+        100,
+        110,
+      ],
+      "name": "Borsa Collector Car Index",
+      "points": [
+        {
+          "constituents": 9,
+          "level": 100,
+          "month": "2026-01-01",
+          "provisional": false,
+          "published": true,
+          "windowSales": 2,
+        },
+        {
+          "constituents": 8,
+          "level": 100,
+          "month": "2026-02-01",
+          "provisional": false,
+          "published": false,
+          "windowSales": 0,
+        },
+        {
+          "constituents": 10,
+          "level": 100,
+          "month": "2026-03-01",
+          "provisional": false,
+          "published": false,
+          "windowSales": 4,
+        },
+        {
+          "constituents": 11,
+          "level": 110,
+          "month": "2026-04-01",
+          "provisional": true,
+          "published": true,
+          "windowSales": 6,
+        },
+      ],
+      "unpublishedMonths": 2,
+    },
+  ],
+}
+`;
+
+exports[`pricing money paths > freezes model-family and quantile boundary behavior 1`] = `
+{
+  "familyName": [
+    "911",
+    "Unknown",
+  ],
+  "mapped": {
+    "auctionVolume": 1,
+    "avgPrice": 100,
+    "id": "porsche/911",
+    "lastSaleDate": null,
+    "make": "Porsche",
+    "model": "911",
+    "monthLabels": [
+      "Feb 2026",
+    ],
+    "observed": [
+      true,
+    ],
+    "parentId": undefined,
+    "priceHistory": [
+      100,
+    ],
+    "sampleSizes": [
+      5,
+    ],
+    "totalSales": 2,
+    "yearEnd": 0,
+    "yearStart": 0,
+  },
+  "quantiles": [
+    null,
+    10,
+    50,
+    100,
+  ],
+}
+`;
+
+exports[`pricing money paths > freezes price model mapping, effects, thresholds, and estimate 1`] = `
+{
+  "drivers": {
+    "meanYear": 1985,
+    "mileageElasticity": -0.2,
+    "mileageRaw": -0.3,
+    "nMiles": 12,
+    "nSales": 50,
+    "refMiles": 40000,
+    "shares": {
+      "foreign_spec": 0.1,
+      "long_owned": 0.1,
+      "manual": 0.6,
+      "no_reserve": 0.5,
+      "one_owner": 0.2,
+    },
+    "slug": "porsche/911",
+  },
+  "effects": [
+    0.12749685157937568,
+    -0.12944943670387588,
+    0,
+    "+8.9%",
+    "−12%",
+  ],
+  "estimate": 99937.07619413643,
+  "terms": {
+    "manual": {
+      "coef": 0.12,
+      "n": 20,
+      "se": 0.04,
+      "term": "manual",
+    },
+    "mileage": {
+      "coef": -0.2,
+      "n": 30,
+      "se": 0.1,
+      "term": "mileage",
+    },
+    "model_year": {
+      "coef": 0.03,
+      "n": 50,
+      "se": 0.02,
+      "term": "model_year",
+    },
+  },
+  "thresholds": [
+    true,
+    true,
+    true,
+  ],
+}
+`;
+
+exports[`pricing money paths > freezes sales, bands, garage arithmetic, and relevance 1`] = `
+{
+  "bands": [],
+  "counts": [
+    {
+      "t": "2024-01-01",
+      "v": 1,
+    },
+    {
+      "t": "2026-01-01",
+      "v": 1,
+    },
+    {
+      "t": "2026-06-01",
+      "v": 1,
+    },
+    {
+      "t": "2026-11-01",
+      "v": 1,
+    },
+  ],
+  "garage": {
+    "gain": {
+      "amount": -10,
+      "percent": -10,
+    },
+    "money": [
+      110000,
+      12500,
+      null,
+      null,
+    ],
+    "portfolio": [
+      {
+        "t": "2026-01-01",
+        "v": 50000,
+      },
+      {
+        "t": "2026-02-01",
+        "v": 55000,
+      },
+      {
+        "t": "2026-10-01",
+        "v": 135000,
+      },
+      {
+        "t": "2026-11-01",
+        "v": 145000,
+      },
+      {
+        "t": "2026-12-01",
+        "v": 155000,
+      },
+    ],
+    "refs": [
+      {
+        "slug": "porsche/911",
+        "year": 1978,
+      },
+      {
+        "slug": "porsche/911",
+        "year": null,
+      },
+    ],
+    "totals": {
+      "change": {
+        "amount": 40000,
+        "percent": 66.66666666666666,
+      },
+      "costBasis": 60000,
+      "costedCount": 1,
+      "costedValue": 100000,
+      "marketValue": 155000,
+    },
+  },
+  "markers": [
+    {
+      "href": "https://example.test/1",
+      "label": "1991 Porsche 911",
+      "t": "2026-01-10",
+      "v": 50000,
+      "variant": "sold",
+    },
+    {
+      "href": "https://example.test/2",
+      "label": "1992 Porsche 911",
+      "t": "2026-06-10",
+      "v": 100000,
+      "variant": "sold",
+    },
+    {
+      "href": "https://example.test/3",
+      "label": "1993 Porsche 911",
+      "t": "2025-12-10",
+      "v": 75000,
+      "variant": "bid",
+    },
+    {
+      "href": "https://example.test/4",
+      "label": "1994 Porsche 911",
+      "t": "2024-01-01",
+      "v": 10000,
+      "variant": "sold",
+    },
+    {
+      "href": "https://example.test/5",
+      "label": "1995 Porsche 911",
+      "t": "2026-11-20",
+      "v": 125000,
+      "variant": "sold",
+    },
+  ],
+  "recent": [
+    {
+      "id": 1,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-01-10",
+      "soldPrice": 50000,
+      "title": "1991 Porsche 911",
+      "url": "https://example.test/1",
+      "year": 1991,
+    },
+    {
+      "id": 2,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-06-10",
+      "soldPrice": 100000,
+      "title": null,
+      "url": "https://example.test/2",
+      "year": 1992,
+    },
+    {
+      "id": 3,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "bid_to",
+      "soldDate": "2025-12-10",
+      "soldPrice": 75000,
+      "title": "1993 Porsche 911",
+      "url": "https://example.test/3",
+      "year": 1993,
+    },
+    {
+      "id": 5,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-11-20",
+      "soldPrice": 125000,
+      "title": "1995 Porsche 911",
+      "url": "https://example.test/5",
+      "year": 1995,
+    },
+  ],
+  "relevance": {
+    "eligible": true,
+    "filtered": [
+      {
+        "auctionVolume": 18,
+        "avgPrice": 100000,
+        "id": "porsche/911",
+        "lastSaleDate": "2026-12-01",
+        "make": "Porsche",
+        "model": "911",
+        "monthLabels": [
+          "Oct 2026",
+          "Nov 2026",
+          "Dec 2026",
+        ],
+        "observed": [
+          true,
+          true,
+          true,
+        ],
+        "priceHistory": [
+          80000,
+          90000,
+          100000,
+        ],
+        "sampleSizes": [
+          8,
+          6,
+          7,
+        ],
+        "totalSales": 80,
+        "yearEnd": 1989,
+        "yearStart": 1974,
+      },
+    ],
+    "ranked": [
+      {
+        "auctionVolume": 12,
+        "avgPrice": 600000,
+        "id": "ford/gt",
+        "lastSaleDate": "2026-12-01",
+        "make": "Ford",
+        "model": "GT",
+        "monthLabels": [
+          "Oct 2026",
+          "Nov 2026",
+          "Dec 2026",
+        ],
+        "observed": [
+          true,
+          true,
+          true,
+        ],
+        "priceHistory": [
+          80000,
+          90000,
+          100000,
+        ],
+        "sampleSizes": [
+          8,
+          6,
+          7,
+        ],
+        "totalSales": 80,
+        "yearEnd": 2006,
+        "yearStart": 2005,
+      },
+      {
+        "auctionVolume": 18,
+        "avgPrice": 100000,
+        "id": "porsche/911",
+        "lastSaleDate": "2026-12-01",
+        "make": "Porsche",
+        "model": "911",
+        "monthLabels": [
+          "Oct 2026",
+          "Nov 2026",
+          "Dec 2026",
+        ],
+        "observed": [
+          true,
+          true,
+          true,
+        ],
+        "priceHistory": [
+          80000,
+          90000,
+          100000,
+        ],
+        "sampleSizes": [
+          8,
+          6,
+          7,
+        ],
+        "totalSales": 80,
+        "yearEnd": 1989,
+        "yearStart": 1974,
+      },
+    ],
+  },
+  "sorted": [
+    {
+      "id": 5,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-11-20",
+      "soldPrice": 125000,
+      "title": "1995 Porsche 911",
+      "url": "https://example.test/5",
+      "year": 1995,
+    },
+    {
+      "id": 2,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-06-10",
+      "soldPrice": 100000,
+      "title": null,
+      "url": "https://example.test/2",
+      "year": 1992,
+    },
+    {
+      "id": 3,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "bid_to",
+      "soldDate": "2025-12-10",
+      "soldPrice": 75000,
+      "title": "1993 Porsche 911",
+      "url": "https://example.test/3",
+      "year": 1993,
+    },
+    {
+      "id": 1,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-01-10",
+      "soldPrice": 50000,
+      "title": "1991 Porsche 911",
+      "url": "https://example.test/1",
+      "year": 1991,
+    },
+    {
+      "id": 4,
+      "make": "Porsche",
+      "mileage": 0,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2024-01-01",
+      "soldPrice": 10000,
+      "title": "1994 Porsche 911",
+      "url": "https://example.test/4",
+      "year": 1994,
+    },
+  ],
+  "stats": {
+    "count": 3,
+    "dollarVolume": 275000,
+    "lowest": {
+      "id": 1,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-01-10",
+      "soldPrice": 50000,
+      "title": "1991 Porsche 911",
+      "url": "https://example.test/1",
+      "year": 1991,
+    },
+    "mostRecent": {
+      "id": 5,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-11-20",
+      "soldPrice": 125000,
+      "title": "1995 Porsche 911",
+      "url": "https://example.test/5",
+      "year": 1995,
+    },
+    "top": {
+      "id": 5,
+      "make": "Porsche",
+      "mileage": 42000,
+      "model": "911",
+      "outcome": "sold",
+      "soldDate": "2026-11-20",
+      "soldPrice": 125000,
+      "title": "1995 Porsche 911",
+      "url": "https://example.test/5",
+      "year": 1995,
+    },
+  },
+  "value": null,
+  "years": [
+    {
+      "count": 1,
+      "median": 50000,
+      "p25": 50000,
+      "p75": 50000,
+      "year": 1991,
+    },
+    {
+      "count": 1,
+      "median": 100000,
+      "p25": 100000,
+      "p75": 100000,
+      "year": 1992,
+    },
+    {
+      "count": 1,
+      "median": 10000,
+      "p25": 10000,
+      "p75": 10000,
+      "year": 1994,
+    },
+    {
+      "count": 1,
+      "median": 125000,
+      "p25": 125000,
+      "p75": 125000,
+      "year": 1995,
+    },
+  ],
+}
+`;
