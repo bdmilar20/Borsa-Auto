@@ -36,7 +36,11 @@ const effectImports = {
 const serverImports = {
   patterns: [
     {
-      group: ["**/scripts/**", "**/api/**", "**/supabase/functions/**", "node:*", "fs", "fs/*", "path", "os", "child_process", "crypto"],
+      regex: "^(\\.\\./)+(scripts|api|supabase)(/|$)|^@/\\.\\./",
+      message: SERVER_MESSAGE,
+    },
+    {
+      group: ["node:*", "fs", "fs/*", "path", "os", "child_process", "crypto"],
       message: SERVER_MESSAGE,
     },
   ],
@@ -95,6 +99,8 @@ export default tseslint.config(
       "@typescript-eslint/no-empty-object-type": "off",
       "borsa/no-comments": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
+      "borsa/no-double-cast": "off",
+      "borsa/no-raw-timers": "off",
     },
   },
 );
