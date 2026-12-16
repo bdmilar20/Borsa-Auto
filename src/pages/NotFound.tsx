@@ -1,14 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import BrandLogo from "@/components/brand/BrandLogo";
 
 /** Public, so it stands alone rather than inside the signed-in app chrome. */
 const NotFound = () => {
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    document.title = "Not found · Borsa Auto";
-  }, []);
+  useDocumentTitle("Not found");
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 text-center">

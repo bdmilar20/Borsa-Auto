@@ -33,7 +33,7 @@ import { toggleWatch, useWatchlist } from "@/lib/watchlist";
 import { RangeKey, formatCount, formatUsd, monthsIn } from "@/lib/marketMetrics";
 import { valueBand } from "@/lib/valueBand";
 import { formatDay } from "@/lib/timeAxis";
-import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANALYSIS"];
 

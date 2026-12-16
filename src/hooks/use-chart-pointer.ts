@@ -1,19 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
-import type { PlotRect } from "./ChartBody";
-import { nearestIndex, type ChartView } from "./stockChartModel";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { PlotRect } from "@/components/charts/ChartBody";
+import { nearestIndex, type ChartView } from "@/components/charts/stockChartModel";
 
-/** Pointer travel, in px, before a press becomes a drag. */
 const DRAG_THRESHOLD = 4;
-/** Pointer distance, in px, within which a sale marker is "hovered". */
 const MARKER_REACH = 12;
 
-/**
- * Hover, drag-to-measure and keyboard reading for the stock chart. Returns the
- * hovered month and measuring anchor as indexes into `view.times`, the
- * hovered sale as an index into `view.dots`, and the handlers and ref for the
- * chart box.
- */
 export function useChartPointer(view: ChartView | null) {
   const [plot, setPlot] = useState<PlotRect | null>(null);
   const onPlot = useCallback(
@@ -36,7 +27,6 @@ export function useChartPointer(view: ChartView | null) {
   const drag = useRef<{ x: number; idx: number; id: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // A new window invalidates indexes held against the old one.
   useEffect(() => {
     setHover(null);
     setAnchor(null);
@@ -54,7 +44,6 @@ export function useChartPointer(view: ChartView | null) {
     return { idx: nearestIndex(view.times, t), x };
   };
 
-  /** Index into `view.dots` of the sale within reach of the pointer, if any. */
   const nearestDot = (x: number, y: number): number | null => {
     if (!view || !plot || view.dots.length === 0) return null;
     const [d0, d1] = view.xDomain;
@@ -86,7 +75,7 @@ export function useChartPointer(view: ChartView | null) {
     const hit = xToIndex(e.clientX);
     if (!hit) return;
     setHover(hit.idx);
-    if (e.pointerType === "touch") return; // touch scrubs rather than measuring
+    if (e.pointerType === "touch") return;
     if (!inPlot(e)) return;
     drag.current = { x: hit.x, idx: hit.idx, id: e.pointerId };
     setAnchor(hit.idx);

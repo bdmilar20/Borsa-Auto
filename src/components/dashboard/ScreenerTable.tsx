@@ -8,7 +8,7 @@ import { useMarketModels } from "@/lib/auctionsQueries";
 import { toInterests, usePreferences } from "@/lib/preferences";
 import { rankByRelevance } from "@/lib/relevance";
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
-import { usePersistentState } from "@/lib/usePersistentState";
+import { usePersistentState } from "@/hooks/use-persistent-state";
 import { cn } from "@/lib/utils";
 import { RangeKey, monthsIn, sharedDomain, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import ScreenerFilters from "./screener/ScreenerFilters";

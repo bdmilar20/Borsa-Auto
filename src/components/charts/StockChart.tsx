@@ -11,7 +11,7 @@ import ChartUnderlay from "./ChartUnderlay";
 import ReadoutHeader from "./ReadoutHeader";
 import { layoutFor } from "./layout";
 import { tickStep } from "./niceTicks";
-import { useChartPointer } from "./useChartPointer";
+import { useChartPointer } from "@/hooks/use-chart-pointer";
 import { PERCENT_FORMAT, USD_FORMAT } from "./adapters";
 import {
   buildView,

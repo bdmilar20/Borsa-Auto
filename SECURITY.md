@@ -33,3 +33,7 @@ check is missing. The service-role key is used only inside the function runtime.
 `scripts/checks/data.ts` refuses service-role keys so its contracts test the public grants
 and RLS boundary, while `scripts/ingest/supabase.ts` sends its server-only secret in
 `apikey` and never in an end-user authorization header.
+
+The two-factor gate in `src/hooks/use-mfa-required.ts` fails open when the assurance level
+cannot be read: the app only shows public market data, and the one sensitive server action,
+`delete_own_account`, checks the `aal2` claim itself.

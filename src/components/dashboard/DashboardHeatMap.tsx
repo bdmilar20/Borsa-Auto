@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Panel from "@/components/dashboard/Panel";
 import { usePanelFrame } from "@/components/dashboard/panelFrame";
@@ -6,7 +6,8 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { HeatCell, HeatGroup, buildHeatCells, colourCap } from "@/lib/dashboardHeat";
 import { RangeKey, formatPct, monthsIn, rangeLabel } from "@/lib/marketMetrics";
-import { usePersistentState } from "@/lib/usePersistentState";
+import { usePersistentState } from "@/hooks/use-persistent-state";
+import { useSize } from "@/hooks/use-size";
 import { squarify } from "@/lib/treemap";
 import { cn } from "@/lib/utils";
 
@@ -26,24 +27,6 @@ const STEPS = [0.14, 0.26, 0.38, 0.5] as const;
 /** Content tiers by tile size: a name and figures, a short label and change, or colour alone. */
 const FULL = { w: 120, h: 58 };
 const SHORT = { w: 54, h: 34 };
-
-/**
- * Live size of an element, so the treemap lays out against real pixels. Returns a
- * callback ref (not a ref object) because the box only mounts once data arrives.
- */
-function useSize<T extends HTMLElement>() {
-  const [el, setEl] = useState<T | null>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    if (!el) return;
-    const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [el]);
-  return [setEl, size] as const;
-}
 
 /**
  * Market heat map: a squarified treemap where area is trailing-12-month sales and

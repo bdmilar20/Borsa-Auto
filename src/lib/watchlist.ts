@@ -1,9 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useAuth } from "@/lib/useAuth";
+import { useSyncExternalStore } from "react";
+import { useDefaultWatchlistSync } from "@/hooks/use-default-watchlist-sync";
 import {
   DEFAULT_WATCHLIST_NAME,
-  useSaveWatchlist,
-  useWatchlists,
   type Watchlist,
 } from "@/lib/preferences";
 
@@ -23,8 +21,7 @@ import {
  */
 
 const KEY = "borsa.watchlist.v1";
-/** The user whose list the local copy mirrors, so it never leaks into another account. */
-const OWNER_KEY = "borsa.watchlist.owner.v1";
+export const WATCHLIST_OWNER_KEY = "borsa.watchlist.owner.v1";
 
 function read(): string[] {
   if (typeof window === "undefined") return [];
@@ -88,57 +85,27 @@ export const findDefaultWatchlist = (lists: Watchlist[]): Watchlist | undefined 
 export const localIdsFor = (owner: string | null, userId: string, local: string[]): string[] =>
   owner && owner !== userId ? [] : local;
 
+export function getWatchlistIds(): string[] {
+  return ids;
+}
+
+export function commitWatchlist(next: string[]) {
+  commit(next);
+}
+
+export function registerWatchlistPush(handler: (next: string[]) => void): () => void {
+  push = handler;
+  return () => {
+    if (push === handler) push = null;
+  };
+}
+
+export function pushWatchlist(next: string[]) {
+  push?.(next);
+}
+
 /** Union keeping `remote` order first, then local-only additions. */
 export const mergeIds = (remote: string[], local: string[]): string[] => [
   ...remote,
   ...local.filter((x) => !remote.includes(x)),
 ];
-
-function useDefaultWatchlistSync() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const { watchlists, source, isSuccess } = useWatchlists();
-  const save = useSaveWatchlist();
-  const saveRef = useRef(save.mutate);
-  saveRef.current = save.mutate;
-  const defaultRef = useRef<Watchlist | undefined>();
-  defaultRef.current = findDefaultWatchlist(watchlists);
-  const hydratedFor = useRef<string | null>(null);
-
-  const live = Boolean(userId) && isSuccess && source === "supabase";
-
-  // Register the push handler while sync is live.
-  useEffect(() => {
-    if (!live) return;
-    const handler = (next: string[]) => {
-      saveRef.current({
-        id: defaultRef.current?.id,
-        name: DEFAULT_WATCHLIST_NAME,
-        modelSlugs: next,
-        position: 0,
-      });
-    };
-    push = handler;
-    return () => {
-      if (push === handler) push = null;
-    };
-  }, [live]);
-
-  // Merge once per user: remote list plus anything saved locally while signed out.
-  useEffect(() => {
-    if (!live || !userId || hydratedFor.current === userId) return;
-    hydratedFor.current = userId;
-    const remote = defaultRef.current?.modelSlugs ?? [];
-    let owner: string | null = null;
-    try {
-      owner = window.localStorage.getItem(OWNER_KEY);
-      window.localStorage.setItem(OWNER_KEY, userId);
-    } catch {
-      // Storage unavailable; treat the local list as unowned.
-    }
-    const merged = mergeIds(remote, localIdsFor(owner, userId, ids));
-    const same = merged.length === ids.length && merged.every((x, i) => x === ids[i]);
-    if (!same) commit(merged);
-    if (merged.length !== remote.length) push?.(merged);
-  }, [live, userId]);
-}

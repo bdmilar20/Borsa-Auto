@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import MakeMark from "@/components/shared/MakeMark";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { describe } from "@/lib/carContext";
@@ -27,17 +27,17 @@ const thisYear = new Date().getFullYear();
 
 /** Add or edit one owned car. */
 const CarSheet = ({ open, onOpenChange, models, car, initialSlug = null, onSave }: CarSheetProps) => {
-  const [slug, setSlug] = useState<string | null>(null);
-  const [year, setYear] = useState("");
-  const [price, setPrice] = useState("");
-  const [date, setDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const [slug, setSlug] = useState<string | null>(() => car?.modelSlug ?? initialSlug);
+  const [year, setYear] = useState(() => (car?.year ? String(car.year) : ""));
+  const [price, setPrice] = useState(() => (car?.purchasePrice ? String(car.purchasePrice) : ""));
+  const [date, setDate] = useState(() => car?.purchaseDate ?? "");
+  const [notes, setNotes] = useState(() => car?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [prev, setPrev] = useState({ open, car, initialSlug });
 
-  // Load the car (or a blank form) each time the sheet opens.
-  useEffect(() => {
-    if (!open) return;
+  if (open && (!prev.open || prev.car !== car || prev.initialSlug !== initialSlug)) {
+    setPrev({ open, car, initialSlug });
     setSlug(car?.modelSlug ?? initialSlug);
     setYear(car?.year ? String(car.year) : "");
     setPrice(car?.purchasePrice ? String(car.purchasePrice) : "");
@@ -45,7 +45,9 @@ const CarSheet = ({ open, onOpenChange, models, car, initialSlug = null, onSave 
     setNotes(car?.notes ?? "");
     setError(null);
     setBusy(false);
-  }, [open, car, initialSlug]);
+  } else if (!open && prev.open) {
+    setPrev({ open, car, initialSlug });
+  }
 
   const model = models.find((m) => m.id === slug);
 

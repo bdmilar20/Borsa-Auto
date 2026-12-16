@@ -10,10 +10,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import BrandLogo from "@/components/brand/BrandLogo";
-import { nextFrame, whenIdle } from "@/lib/timers";
+import { useCommandPalette } from "@/hooks/use-command-palette";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import { cn } from "@/lib/utils";
 
 /* `short` is what fits a 375px bar; the full label returns from `sm` up. */
@@ -24,35 +25,8 @@ const navItems = [
   { label: "Research", short: "Research", path: "/research" },
 ];
 
-// Kept out of the entry chunk: the palette brings cmdk, the dialog and the full
-// model list query, none of which a page needs to paint. The chunk is fetched
-// when the browser is idle and the palette mounts closed as soon as it lands,
-// as it did when it was bundled: Radix's focus return depends on the dialog
-// mounting closed and opening later, not mounting open. The model list itself
-// (~360 KB) waits for intent: hover or focus on the search field, or opening it.
-type PaletteComponent = (typeof import("@/components/command/CommandPalette"))["default"];
-let palette: Promise<PaletteComponent> | null = null;
-const loadPalette = () =>
-  (palette ??= import("@/components/command/CommandPalette").then(
-    (module) => module.default,
-    (error) => {
-      palette = null;
-      throw error;
-    },
-  ));
-
 const TopNav = () => {
   const location = useLocation();
-  const [searchOpen, setSearchOpen] = useState(false);
-  // Where keyboard focus was when the palette opened, so closing it puts focus
-  // back there instead of on <body> (WCAG 2.4.3). The palette opens without a
-  // Radix trigger, so Radix has nothing to return focus to on its own.
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const searchOpenRef = useRef(false);
-  useEffect(() => {
-    searchOpenRef.current = searchOpen;
-  }, [searchOpen]);
-  const [Palette, setPalette] = useState<PaletteComponent | null>(null);
   const queryClient = useQueryClient();
   // Imported on demand so the query code stays out of the entry chunk.
   const prefetchModels = useCallback(() => {
@@ -61,51 +35,8 @@ const TopNav = () => {
       () => {},
     );
   }, [queryClient]);
-  const cancelOpenFrame = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    let live = true;
-    const cancelIdle = whenIdle(
-      () =>
-        loadPalette().then(
-          (component) => live && setPalette(() => component),
-          () => {},
-        ),
-      1500,
-    );
-    return () => {
-      live = false;
-      cancelIdle();
-      cancelOpenFrame.current?.();
-    };
-  }, []);
-
-  // Opens search, first waiting for the palette's chunk if it has not landed.
-  // Presses while it loads are ignored: the shortcut toggles, and a second
-  // press must not close a palette the user has not yet seen open.
-  const loading = useRef(false);
-  const paletteRef = useRef<PaletteComponent | null>(null);
-  paletteRef.current = Palette;
-  const openSearch = useCallback((from: HTMLElement | null) => {
-    returnFocus.current = from;
-    prefetchModels();
-    if (paletteRef.current) return setSearchOpen(true);
-    if (loading.current) return;
-    loading.current = true;
-    loadPalette()
-      .then((component) => {
-        setPalette(() => component);
-        // Open on the next frame, after the dialog has mounted closed.
-        cancelOpenFrame.current?.();
-        cancelOpenFrame.current = nextFrame(() => {
-          cancelOpenFrame.current = null;
-          setSearchOpen(true);
-        });
-      })
-      .catch(() => {})
-      .finally(() => {
-        loading.current = false;
-      });
-  }, [prefetchModels]);
+  const { Palette, searchOpen, setSearchOpen, openSearch, toggleSearch, returnFocus } =
+    useCommandPalette(prefetchModels);
   const { session } = useAuth();
   const navigate = useNavigate();
 
@@ -113,19 +44,18 @@ const TopNav = () => {
   // capture phase so a component that stops key events (the chart owns keyboard
   // focus for its crosshair) cannot swallow it, and accepts `code` as well as `key`
   // so a synthetic event that sets only one of them still works.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
+  useWindowEvent(
+    "keydown",
+    (event) => {
       const isK = event.key?.toLowerCase() === "k" || event.code === "KeyK";
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && isK) {
         event.preventDefault();
-        if (event.repeat || loading.current) return;
-        if (searchOpenRef.current) setSearchOpen(false);
-        else openSearch(document.activeElement as HTMLElement | null);
+        if (event.repeat) return;
+        toggleSearch(document.activeElement as HTMLElement | null);
       }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [openSearch]);
+    },
+    { capture: true },
+  );
 
   const signOut = async () => {
     await supabase.auth.signOut();

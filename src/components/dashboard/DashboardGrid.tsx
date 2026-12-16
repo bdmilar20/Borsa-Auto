@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { GripVertical } from "lucide-react";
+import { useBodyDragCursor } from "@/hooks/use-body-drag-cursor";
+import { useDashboardGridGesture, type MoveGesture } from "@/hooks/use-dashboard-grid-gesture";
+import { useFocusMapEntry } from "@/hooks/use-focus-map-entry";
 import { PanelChromeContext, type PanelChrome } from "@/components/dashboard/panelFrame";
 import {
   GRID_COLS,
@@ -26,12 +28,10 @@ import {
   rowsToPx,
   sameLayout,
   swapPanels,
-  type DropZone,
   type GridItem,
   type GridLayout,
 } from "@/lib/dashboardGrid";
 import { PANEL_TITLES, type PanelId } from "@/lib/dashboardLayout";
-import { eachFrame } from "@/lib/timers";
 import { cn } from "@/lib/utils";
 
 interface DashboardGridProps {
@@ -41,34 +41,6 @@ interface DashboardGridProps {
   renderPanel: (id: PanelId) => ReactNode;
 }
 
-type MoveGesture = {
-  kind: "move";
-  id: PanelId;
-  startX: number;
-  startY: number;
-  /** Past the drag threshold; before that a press is still a click. */
-  active: boolean;
-  x: number;
-  y: number;
-  target: { id: PanelId; zone: DropZone } | null;
-  preview: GridLayout | null;
-};
-type ResizeGesture = {
-  kind: "resize";
-  id: PanelId;
-  startX: number;
-  startY: number;
-  right: boolean;
-  bottom: boolean;
-  start: GridLayout;
-  draft: GridLayout;
-  x: number;
-  y: number;
-};
-type Gesture = MoveGesture | ResizeGesture;
-
-const DRAG_THRESHOLD = 4;
-const SCROLL_EDGE = 64;
 const INTERACTIVE = 'button, a, input, select, textarea, label, [role="button"], [role="link"], [role="tab"]';
 
 const gridStyle: CSSProperties = {
@@ -110,21 +82,9 @@ const KEY_DIRECTION: Record<string, "left" | "right" | "up" | "down"> = {
 const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGridProps) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const gripRefs = useRef(new Map<PanelId, HTMLButtonElement>());
-  const [gesture, setGesture] = useState<Gesture | null>(null);
-  const gestureRef = useRef<Gesture | null>(null);
   const [announcement, setAnnouncement] = useState("");
   /** Grip to refocus once a keyboard move has re-rendered the grid. */
   const refocus = useRef<PanelId | null>(null);
-
-  const update = useCallback((next: Gesture | null) => {
-    gestureRef.current = next;
-    setGesture(next);
-  }, []);
-
-  // Leaving edit mode mid-gesture drops the gesture.
-  useEffect(() => {
-    if (!editing) update(null);
-  }, [editing, update]);
 
   /** Grid geometry in viewport px, read fresh because the page may scroll mid-drag. */
   const metrics = useCallback(() => {
@@ -168,75 +128,17 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
     [layout, metrics],
   );
 
-  // Pointer tracking for the active gesture, plus Escape to cancel and
-  // auto-scroll when dragging near the top or bottom of the window.
-  const active = gesture !== null;
-  useEffect(() => {
-    if (!active) return;
-    let lastY = 0;
+  const { gesture, update } = useDashboardGridGesture({
+    editing,
+    layout,
+    onChange,
+    metrics,
+    dropAt,
+    resizePanel,
+    describePlacement,
+    onAnnounce: setAnnouncement,
+  });
 
-    const onMove = (e: PointerEvent) => {
-      const g = gestureRef.current;
-      if (!g) return;
-      lastY = e.clientY;
-      if (g.kind === "move") {
-        const moved = Math.hypot(e.clientX - g.startX, e.clientY - g.startY) >= DRAG_THRESHOLD;
-        if (!g.active && !moved) return;
-        update({ ...g, active: true, x: e.clientX, y: e.clientY, ...dropAt(g.id, e.clientX, e.clientY) });
-      } else {
-        const m = metrics();
-        if (!m) return;
-        let next = g.start;
-        if (g.right) next = resizePanel(next, g.id, "right", Math.round((e.clientX - g.startX) / m.colPitch));
-        if (g.bottom) next = resizePanel(next, g.id, "bottom", Math.round((e.clientY - g.startY) / m.rowPitch));
-        update({ ...g, x: e.clientX, y: e.clientY, draft: sameLayout(next, g.draft) ? g.draft : next });
-      }
-    };
-
-    const onUp = () => {
-      const g = gestureRef.current;
-      update(null);
-      if (!g) return;
-      const next = g.kind === "move" ? (g.active ? g.preview : null) : g.draft;
-      if (next && !sameLayout(next, layout)) {
-        onChange(next);
-        const item = next.find((it) => it.i === g.id);
-        if (item) setAnnouncement(`${PANEL_TITLES[g.id]} placed at ${describePlacement(item)}.`);
-      }
-    };
-
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      update(null);
-      setAnnouncement("Cancelled.");
-    };
-
-    // Scroll while the pointer rests near the window's top or bottom edge.
-    const stopScroll = eachFrame(() => {
-      const g = gestureRef.current;
-      if (g && (g.kind === "resize" || g.active)) {
-        const speed =
-          lastY < SCROLL_EDGE ? -(SCROLL_EDGE - lastY) / 4 : lastY > window.innerHeight - SCROLL_EDGE ? (lastY - (window.innerHeight - SCROLL_EDGE)) / 4 : 0;
-        if (speed !== 0) window.scrollBy(0, speed);
-      }
-    });
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      stopScroll();
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("keydown", onKey, true);
-    };
-  }, [active, dropAt, layout, metrics, onChange, update]);
-
-  // The page's cursor follows the gesture, and text selection is off meanwhile.
   const cursor =
     gesture?.kind === "resize"
       ? gesture.right && gesture.bottom
@@ -249,23 +151,9 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
           ? "not-allowed"
           : "grabbing"
         : null;
-  useEffect(() => {
-    if (!cursor) return;
-    const { style } = document.body;
-    const prev = [style.cursor, style.userSelect];
-    style.cursor = cursor;
-    style.userSelect = "none";
-    return () => {
-      [style.cursor, style.userSelect] = prev;
-    };
-  }, [cursor]);
+  useBodyDragCursor(cursor);
 
-  // Keyboard moves re-render the grid in a new reading order; keep focus on the grip.
-  useEffect(() => {
-    if (!refocus.current) return;
-    gripRefs.current.get(refocus.current)?.focus();
-    refocus.current = null;
-  }, [layout]);
+  useFocusMapEntry(gripRefs, refocus, layout);
 
   const startMove = (id: PanelId) => (e: ReactPointerEvent<HTMLElement>) => {
     if (!editing || e.button !== 0) return;

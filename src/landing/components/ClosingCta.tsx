@@ -1,5 +1,5 @@
 import { LOGIN_URL, SIGNUP_URL } from "../config";
-import { revealClass, useReveal } from "../lib/useReveal";
+import { revealClass, useReveal } from "@/hooks/use-reveal";
 
 const ClosingCta = () => {
   const { ref, visible } = useReveal<HTMLDivElement>();
