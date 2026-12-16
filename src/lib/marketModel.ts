@@ -53,7 +53,7 @@ export interface ModelStatsRow {
   sales_12m: number;
   last_sale_date: string | null;
   first_month: string;
-  monthly_median: (number | null)[];
+  monthly_median: (number | null)[] | null;
   /** Sales behind each rolling median; absent on rows from before the column existed. */
   monthly_count?: number[] | null;
   /** The BaT page a variant was split from (`lamborghini/aventador` for the SVJ); null for a page itself. */
@@ -144,7 +144,7 @@ const monthLabel = (year: number, monthIndex: number): string => {
 export function fillHistory(
   medians: (number | null)[],
   firstMonth: string,
-  counts?: number[] | null,
+  counts?: (number | string)[] | null,
 ): { priceHistory: number[]; monthLabels: string[]; observed: boolean[]; sampleSizes?: number[] } {
   const start = medians.findIndex((v) => v != null && v > 0);
   if (start === -1) return { priceHistory: [], monthLabels: [], observed: [] };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { briefNarrative, movement, withArticle, type NarrativeFacts } from "./researchNarrative";
+import { defined } from "@/test/defined";
 
 const base: NarrativeFacts = {
   subject: "Porsche",
@@ -78,7 +79,7 @@ describe("briefNarrative", () => {
   });
 
   it("drops the five-year clause when the history is shorter than five years", () => {
-    const s = briefNarrative({ ...base, index: { ...base.index!, change5y: null } });
+    const s = briefNarrative({ ...base, index: { ...defined(base.index), change5y: null } });
     expect(s[0]).toBe("The Porsche index stood at 130.00 in November 2026, up 4.3% over the year.");
   });
 

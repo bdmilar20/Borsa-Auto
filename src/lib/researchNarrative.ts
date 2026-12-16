@@ -136,7 +136,8 @@ function moversSentence(f: NarrativeFacts): string | null {
     return `${lead} the ${g.name} rose most (${signed(g.change)}) and the ${l.name} fell most (${signed(l.change)}) over ${f.moverWindow}.`;
   }
   if (g) return `${lead} the ${g.name} rose most (${signed(g.change)}) over ${f.moverWindow}, and none fell.`;
-  return `${lead} the ${l!.name} fell most (${signed(l!.change)}) over ${f.moverWindow}, and none rose.`;
+  if (!l) throw new Error("Mover sentence has neither a gainer nor a loser");
+  return `${lead} the ${l.name} fell most (${signed(l.change)}) over ${f.moverWindow}, and none rose.`;
 }
 
 /** The brief's summary as sentences, at most four. */

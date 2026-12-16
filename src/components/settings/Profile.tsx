@@ -6,7 +6,8 @@ import { solidButton } from "./settingsUi";
 
 const Profile = () => {
   const { session } = useAuth();
-  const user = session!.user;
+  if (!session) throw new Error("Profile requires an authenticated session");
+  const user = session.user;
   const meta = user.user_metadata ?? {};
   const [name, setName] = useState<string>(meta.full_name ?? meta.name ?? "");
   const [busy, setBusy] = useState(false);

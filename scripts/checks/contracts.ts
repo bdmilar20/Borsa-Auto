@@ -334,7 +334,7 @@ export function modelPriceChecks(rows: ModelPriceRow[], now: Date): CheckResult[
 
   const badYears = rows
     .filter((r) => r.year_min !== null && r.year_max !== null)
-    .filter((r) => r.year_min! > r.year_max! || r.year_min! < 1885 || r.year_max! > maxYear)
+    .filter((r) => r.year_min !== null && r.year_max !== null && (r.year_min > r.year_max || r.year_min < 1885 || r.year_max > maxYear))
     .map((r) => `${r.slug}: ${r.year_min}-${r.year_max}`);
   out.push(result(ds, `accepted_range(1885 <= year_min <= year_max <= ${maxYear})`, "error", badYears, "ok", "rows"));
 
@@ -421,12 +421,12 @@ export function freshnessChecks(rows: FreshnessRow[], now: Date): CheckResult[] 
   for (const [source, limits] of Object.entries(FRESHNESS_HOURS)) {
     const row = bySource.get(source);
     const at = row ? Date.parse(row.last_at) : NaN;
-    if (!Number.isFinite(at)) {
+    if (!row || !Number.isFinite(at)) {
       out.push({ dataset: ds, check: `freshness(${source})`, severity: "error", ok: false, detail: row ? `unreadable time ${row.last_at}` : "source missing" });
       continue;
     }
     const hours = (now.getTime() - at) / HOUR;
-    const age = `${hours.toFixed(1)} h old (${row!.last_at})`;
+    const age = `${hours.toFixed(1)} h old (${row.last_at})`;
     if (hours > limits.error) {
       out.push({ dataset: ds, check: `freshness(${source}) < ${limits.error} h`, severity: "error", ok: false, detail: age });
     } else if (limits.warn !== null && hours > limits.warn) {

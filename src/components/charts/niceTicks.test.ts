@@ -1,33 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { decimalsForStep, logTicks, niceTicks, tickStep } from "./niceTicks";
 import { INDEX_FORMAT, PERCENT_FORMAT, USD_FORMAT } from "./adapters";
+import { defined } from "@/test/defined";
 
 describe("axis labels follow the tick step", () => {
   it("never repeats a label on a zoomed index span", () => {
     const ticks = niceTicks(103.2, 104.8);
     const step = tickStep(ticks);
-    const labels = ticks.map((v) => INDEX_FORMAT.axisAt!(v, step));
+    const axisAt = defined(INDEX_FORMAT.axisAt);
+    const labels = ticks.map((v) => axisAt(v, step));
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels.join(" ")).toMatch(/\.\d/);
   });
 
   it("keeps a wide index span whole", () => {
-    expect(INDEX_FORMAT.axisAt!(105, 5)).toBe("105");
+    expect(defined(INDEX_FORMAT.axisAt)(105, 5)).toBe("105");
   });
 
   it("prints dollars in full when the step is under a thousand", () => {
     const ticks = niceTicks(85_100, 85_700);
     const step = tickStep(ticks);
-    const labels = ticks.map((v) => USD_FORMAT.axisAt!(v, step));
+    const axisAt = defined(USD_FORMAT.axisAt);
+    const labels = ticks.map((v) => axisAt(v, step));
     expect(new Set(labels).size).toBe(labels.length);
-    expect(USD_FORMAT.axisAt!(85_000, 20_000)).toBe("$85k");
-    expect(USD_FORMAT.axisAt!(1_500_000, 500_000)).toBe("$1.5M");
+    expect(defined(USD_FORMAT.axisAt)(85_000, 20_000)).toBe("$85k");
+    expect(defined(USD_FORMAT.axisAt)(1_500_000, 500_000)).toBe("$1.5M");
   });
 
   it("adds decimals to percent labels on a narrow span", () => {
     const ticks = niceTicks(-0.4, 0.9);
     const step = tickStep(ticks);
-    const labels = ticks.map((v) => PERCENT_FORMAT.axisAt!(v, step));
+    const labels = ticks.map((v) => defined(PERCENT_FORMAT.axisAt)(v, step));
     expect(new Set(labels).size).toBe(labels.length);
   });
 });

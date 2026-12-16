@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toCollectorIndex, type CollectorIndexRow } from "@/lib/collectorIndex";
 import { changeOver } from "@/lib/marketMetrics";
+import { defined } from "@/test/defined";
 
 const row = (month_start: string, level: number | string | null, extra: Partial<CollectorIndexRow> = {}) => ({
   month_start,
@@ -60,6 +61,6 @@ describe("toCollectorIndex", () => {
 
   it("feeds changeOver directly", () => {
     const idx = toCollectorIndex([row("2020-01-01", 100), row("2020-02-01", 120)]);
-    expect(changeOver(idx!.levels, 1)).toBeCloseTo(20);
+    expect(changeOver(defined(idx).levels, 1)).toBeCloseTo(20);
   });
 });

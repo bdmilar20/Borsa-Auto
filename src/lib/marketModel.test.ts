@@ -12,6 +12,7 @@ import {
   toMarketModel,
   type ModelStatsRow,
 } from "@/lib/marketModel";
+import { defined } from "@/test/defined";
 
 const row = (overrides: Partial<ModelStatsRow> = {}): ModelStatsRow => ({
   slug: "acura/nsx",
@@ -118,7 +119,7 @@ describe("fillHistory edge cases", () => {
   });
 
   it("reads a non-numeric count as zero sales", () => {
-    const counts = [7, "x" as unknown as number];
+    const counts = [7, "x"];
     expect(fillHistory([100, 110], "2024-01-01", counts).sampleSizes).toEqual([7, 0]);
   });
 });
@@ -170,7 +171,7 @@ describe("toMarketModel mapping", () => {
   });
 
   it("handles a missing median array", () => {
-    expect(toMarketModel(row({ monthly_median: null as unknown as number[] }))).toBeNull();
+    expect(toMarketModel(row({ monthly_median: null }))).toBeNull();
   });
 
   it("skips a row with no model name", () => {
@@ -196,24 +197,24 @@ describe("quantile edge cases", () => {
 });
 
 describe("familyOf", () => {
-  const parent = toMarketModel(row({ slug: "lamborghini/aventador", model: "Aventador" }))!;
-  const svj = toMarketModel(
+  const parent = defined(toMarketModel(row({ slug: "lamborghini/aventador", model: "Aventador" })));
+  const svj = defined(toMarketModel(
     row({ slug: "lamborghini/aventador-svj", model: "Aventador SVJ", parent_slug: "lamborghini/aventador", monthly_median: [500] }),
-  )!;
-  const sv = toMarketModel(
+  ));
+  const sv = defined(toMarketModel(
     row({ slug: "lamborghini/aventador-sv", model: "Aventador SV", parent_slug: "lamborghini/aventador", monthly_median: [400] }),
-  )!;
+  ));
   // The 300SL shape from production: the BaT page has no priced row, only variants naming it.
-  const gullwing = toMarketModel(
+  const gullwing = defined(toMarketModel(
     row({ slug: "mercedes-benz/300sl-gullwing", make: "Mercedes-Benz", model: "300SL Gullwing", parent_slug: "mercedes-benz/300sl", monthly_median: [1_555_500] }),
-  )!;
-  const roadster = toMarketModel(
+  ));
+  const roadster = defined(toMarketModel(
     row({ slug: "mercedes-benz/300sl-roadster", make: "Mercedes-Benz", model: "300SL Roadster", parent_slug: "mercedes-benz/300sl", monthly_median: [1_300_000] }),
-  )!;
+  ));
   const models = [parent, svj, sv, gullwing, roadster];
 
   it("files a variant under its model, with siblings cheapest first", () => {
-    const family = familyOf(svj.id, models)!;
+    const family = defined(familyOf(svj.id, models));
     expect(family.id).toBe("lamborghini/aventador");
     expect(family.name).toBe("Aventador");
     expect(family.root).toBe(parent);
@@ -225,19 +226,19 @@ describe("familyOf", () => {
   });
 
   it("keeps a model with no variants as a family of one", () => {
-    const nsx = toMarketModel(row())!;
+    const nsx = defined(toMarketModel(row()));
     expect(familyOf(nsx.id, [nsx])).toEqual({ id: "acura/nsx", name: "NSX", root: nsx, variants: [] });
   });
 
   it("finds a model with no priced row through the variants that name it", () => {
-    const family = familyOf("mercedes-benz/300sl", models)!;
+    const family = defined(familyOf("mercedes-benz/300sl", models));
     expect(family.root).toBeNull();
     expect(family.name).toBe("300SL");
     expect(family.variants.map((v) => v.model)).toEqual(["300SL Roadster", "300SL Gullwing"]);
   });
 
   it("gives a variant of a model with no row its siblings and the model's page", () => {
-    const family = familyOf(gullwing.id, models)!;
+    const family = defined(familyOf(gullwing.id, models));
     expect(family.id).toBe("mercedes-benz/300sl");
     expect(family.root).toBeNull();
     expect(family.variants).toHaveLength(2);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "@/test/defined";
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
 import { LATE_AFTER, STAGES } from "@/lib/dataQuality";
@@ -162,7 +163,7 @@ describe("modelPriceChecks", () => {
   });
 
   it("fails a negative or zero median but allows gaps", () => {
-    const medians = model().monthly_median!.slice();
+    const medians = defined(model().monthly_median).slice();
     medians[3] = null;
     expect(failed(modelPriceChecks([model({ monthly_median: medians })], NOW))).toEqual([]);
     medians[7] = -5;
