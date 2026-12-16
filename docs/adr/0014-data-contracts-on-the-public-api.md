@@ -52,7 +52,12 @@ row-level security. An RLS gap is exactly the failure that returns zero rows sil
     - `is_priced` and the exclusion reason agree with the classifier.
     - Warn when sell-through leaves 60–90% (78.6% measured on 2026-12-11).
   - **data_freshness():** warn and error ages per source, from the published refresh
-    schedule. The newest sale must be under 48 h old, and the hourly views under 24 h.
+    schedule. The newest sale must be under 72 h old, and the hourly views under 24 h.
+    (Amended 2026-12-15: it was 48 h, but the sale date is a calendar date read as its
+    midnight and the morning ingest adds only yesterday's sales, so an on-time pipeline
+    reached 55 h before each ingest. 72 h is the footer's rule, 2 days × 1.5, and fails
+    after two missed ingests. GitHub fires the 07:50 schedule up to 20 h late, which is
+    when the 48 h limit tripped on 2026-12-15 and 2026-12-16.)
 - **Runner:** `scripts/checks/data.ts` reads the views through the REST API with the anon
   key, paging past the 1000-row cap. It refuses a service-role key.
   - It prints every result and exits 1 on any error.

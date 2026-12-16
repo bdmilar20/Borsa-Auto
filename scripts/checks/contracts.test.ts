@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDEX_PARAMS } from "@/lib/collectorIndex";
 import { SEGMENTS } from "@/lib/indexSegments";
-import { STAGES } from "@/lib/dataQuality";
+import { LATE_AFTER, STAGES } from "@/lib/dataQuality";
 import {
   FRESHNESS_HOURS,
   FUNNEL_STAGES,
@@ -252,9 +252,22 @@ describe("freshnessChecks", () => {
     expect(failed(freshnessChecks(fresh(), NOW))).toEqual([]);
   });
 
-  it("fails a latest sale older than 48 hours", () => {
-    const rows = fresh().map((r) => (r.source === "latest_result" ? { ...r, last_at: hoursAgo(49) } : r));
-    expect(failed(freshnessChecks(rows, NOW))).toEqual(["error: freshness(latest_result) < 48 h"]);
+  it("fails a latest sale older than the footer's late rule", () => {
+    expect(FRESHNESS_HOURS.latest_result.error).toBe(48 * LATE_AFTER);
+    const rows = fresh().map((r) => (r.source === "latest_result" ? { ...r, last_at: hoursAgo(73) } : r));
+    expect(failed(freshnessChecks(rows, NOW))).toEqual(["error: freshness(latest_result) < 72 h"]);
+  });
+
+  it("passes yesterday's sale date in the hours before the morning ingest", () => {
+    const before = new Date("2026-12-16T06:30:00Z");
+    const rows = fresh().map((r) => (r.source === "latest_result" ? { ...r, last_at: "2026-12-14T00:00:00+00:00" } : { ...r, last_at: before.toISOString() }));
+    expect(failed(freshnessChecks(rows, before))).toEqual([]);
+  });
+
+  it("fails once two morning ingests are missed", () => {
+    const later = new Date("2026-12-17T07:50:00Z");
+    const rows = fresh().map((r) => (r.source === "latest_result" ? { ...r, last_at: "2026-12-14T00:00:00+00:00" } : { ...r, last_at: later.toISOString() }));
+    expect(failed(freshnessChecks(rows, later))).toEqual(["error: freshness(latest_result) < 72 h"]);
   });
 
   it("warns, then fails, as the live sync falls behind", () => {
