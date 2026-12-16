@@ -1,6 +1,7 @@
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { sleep } from "@/lib/timers";
 
 // Tells React this is a test environment, so `act` flushes effects without warnings.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,7 +38,7 @@ export async function waitFor(check: () => void, timeoutMs = 2000): Promise<void
       return;
     } catch (error) {
       if (Date.now() - start > timeoutMs) throw error;
-      await act(() => new Promise((r) => setTimeout(r, 10)));
+      await act(() => sleep(10));
     }
   }
 }

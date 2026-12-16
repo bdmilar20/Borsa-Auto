@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Link2, Printer } from "lucide-react";
 import DeltaBadge from "@/components/shared/DeltaBadge";
@@ -6,6 +6,7 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import PanelMessage from "@/components/shared/PanelMessage";
 import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
+import { after } from "@/lib/timers";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,11 +28,16 @@ const shortDate = (iso: string | null) =>
 /** Copy link and print. Hidden on paper. */
 export function ShareActions() {
   const [copied, setCopied] = useState(false);
+  const cancelReset = useRef<(() => void) | null>(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      cancelReset.current?.();
+      cancelReset.current = after(2000, () => {
+        cancelReset.current = null;
+        setCopied(false);
+      });
     } catch {
       // Clipboard can be refused (permissions, insecure context); the URL bar still has it.
     }
