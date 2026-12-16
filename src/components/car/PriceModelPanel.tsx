@@ -24,7 +24,6 @@ const CHOICES: { key: Choice; label: string }[] = [
   { key: "no", label: "No" },
 ];
 
-/** The same quiet chips as the chart's range selector. */
 const ChoiceChips = ({
   value,
   onChange,
@@ -78,14 +77,6 @@ const Row = ({
   </li>
 );
 
-/**
- * What moves this model's price, and an estimate for one specific car.
- *
- * Every control starts at "Typical", which is the mix of cars behind the model
- * median, so the estimate opens at the median and only moves when the reader
- * says something about their car. Weights come from the hedonic model in
- * `src/lib/priceModel.ts`; this component applies them and fits nothing.
- */
 const PriceModelPanel = ({
   slug,
   median,

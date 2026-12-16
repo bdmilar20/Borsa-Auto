@@ -9,8 +9,6 @@ const Sessions = () => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  // Only leave the page once the server has revoked every session; otherwise
-  // the user would be told they are signed out everywhere when they are not.
   const signOutEverywhere = async () => {
     setBusy(true);
     setNote(null);

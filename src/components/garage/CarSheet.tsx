@@ -12,9 +12,7 @@ interface CarSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   models: MarketModel[];
-  /** The car being edited; null adds a new one. */
   car: GarageCar | null;
-  /** Model to preselect when adding, e.g. from a car page's "Add to My Garage". */
   initialSlug?: string | null;
   onSave: (input: SaveGarageInput) => Promise<void> | void;
 }
@@ -25,7 +23,6 @@ const inputCls =
 
 const thisYear = new Date().getFullYear();
 
-/** Add or edit one owned car. */
 const CarSheet = ({ open, onOpenChange, models, car, initialSlug = null, onSave }: CarSheetProps) => {
   const [slug, setSlug] = useState<string | null>(() => car?.modelSlug ?? initialSlug);
   const [year, setYear] = useState(() => (car?.year ? String(car.year) : ""));

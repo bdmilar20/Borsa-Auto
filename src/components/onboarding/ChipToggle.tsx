@@ -8,10 +8,6 @@ interface ChipToggleProps {
   className?: string;
 }
 
-/**
- * A square, monotone toggle. Selected reads as a foreground border on a raised
- * ground: no colour, because colour in this app means price movement.
- */
 const ChipToggle = ({ selected, onToggle, children, className }: ChipToggleProps) => (
   <button
     type="button"

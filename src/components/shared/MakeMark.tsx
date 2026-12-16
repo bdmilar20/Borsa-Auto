@@ -1,10 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * A monogram tile for a make. Deliberately not a logo: no external images, no
- * network, no trademark exposure. Curated abbreviations for the makes BaT lists
- * most, initials for everything else.
- */
 
 const ABBREVIATIONS: Record<string, string> = {
   Porsche: "Po", BMW: "BMW", "Mercedes-Benz": "MB", Ferrari: "Fe", Lamborghini: "Lo",
@@ -22,7 +17,6 @@ const ABBREVIATIONS: Record<string, string> = {
   Bugatti: "Bu", Opel: "Op", Alpina: "Ap", Iso: "Is", Jensen: "Je", TVR: "TVR", AC: "AC",
 };
 
-/** Curated abbreviation, else initials of the first two words, else the first two letters. */
 function makeAbbreviation(make: string): string {
   const known = ABBREVIATIONS[make];
   if (known) return known;

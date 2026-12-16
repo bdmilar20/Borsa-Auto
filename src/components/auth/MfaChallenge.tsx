@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AuthShell, { Field, FormNote, SubmitButton } from "@/components/auth/AuthShell";
 
-/** Second step for accounts with an authenticator app: the session stays at aal1 until this passes. */
 const MfaChallenge = () => {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +20,6 @@ const MfaChallenge = () => {
     }
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() });
     setBusy(false);
-    // On success the session upgrades to aal2 and RequireAuth renders the page.
     if (error) setNote(error.message);
   };
 

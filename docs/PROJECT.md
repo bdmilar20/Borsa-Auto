@@ -612,6 +612,17 @@ Things that have cost a debugging round before.
   onboarded, or the app redirects to `/welcome`.
 - **Recharts 3** reports `activeTooltipIndex` as a string, and its `accessibilityLayer`
   puts a focus box on the SVG; it is off, and the chart wrapper owns keyboard focus.
+- **Component invariants.** `src/components/layout/TopNav.tsx` handles the command shortcut
+  in capture phase so chart keyboard handling cannot swallow it; `src/components/shared/WatchStar.tsx`
+  keeps watched state visible on touch layouts; and `src/components/dashboard/ScreenerRow.tsx`
+  keeps the model link as the keyboard path while row clicks remain a mouse shortcut.
+- **Chart and sample rules.** `src/components/car/MileageScatter.tsx` clips only the mileage
+  axis at the 98th percentile while retaining every sale in median bands. Chart summaries and
+  changes remain subject to the five-sale endpoint rule covered by
+  `src/components/charts/stockChartModel.test.ts` and `tests/a11y.spec.ts`.
+- **Layout stability.** `src/components/car/CarStatStrip.tsx`, `src/components/car/ModelPhoto.tsx`,
+  `src/components/dashboard/HeadlineIndex.tsx`, and `src/components/dashboard/MarketSnapshot.tsx`
+  reserve loading/caption space so late data does not move content below it.
 - Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
   (shared Vite dep cache). Restart the landing server.
 - `public/landing/*.webp` are captures of the app that the landing site crops (boxes in

@@ -11,11 +11,6 @@ import { formatCount, formatUsd, formatUsdCompact, toPercentChange, windowOf } f
 import { formatDay } from "@/lib/timeAxis";
 import { THREE_YEARS } from "./screenerModel";
 
-/**
- * Low-to-high of the last 12 months of monthly prices, with a tick where the
- * model trades now. Neutral on purpose: position within a range is not a change,
- * so green and red stay out of it.
- */
 const RangeBar = ({ history }: { history: number[] }) => {
   const year = windowOf(history, 12);
   if (year.length < 2) return <span className="text-muted-foreground">—</span>;
@@ -42,16 +37,11 @@ const RangeBar = ({ history }: { history: number[] }) => {
 
 interface ScreenerRowProps {
   car: MarketModel;
-  /** Null when too few sales sit at either end of the window to quote a change. */
   change: number | null;
-  /** Months in the selected range, for the trend sparkline. */
   months: number;
-  /** The y-domain every row's sparkline shares, so the column reads across rows. */
   trendDomain: [number, number];
   selected: boolean;
-  /** The compare tray is full and this row is not in it. */
   atCapacity: boolean;
-  /** Something is selected for comparison, so every checkbox stays visible. */
   comparing: boolean;
   onToggleCompare: (id: string) => void;
   onOpen: (id: string) => void;
@@ -60,10 +50,6 @@ interface ScreenerRowProps {
 const ScreenerRow = ({ car, change, months, trendDomain, selected, atCapacity, comparing, onToggleCompare, onOpen }: ScreenerRowProps) => {
   const label = `${car.make} ${car.model}`;
   return (
-    // A real row with a real link in it: `role="link"` on the <tr> took
-    // the row out of the table for screen readers and nested the
-    // compare and track buttons inside a link. The row click stays
-    // as a mouse shortcut; the name link is the keyboard path.
     <tr
       onClick={() => onOpen(car.id)}
       className={cn(
@@ -89,9 +75,6 @@ const ScreenerRow = ({ car, change, months, trendDomain, selected, atCapacity, c
             selected
               ? "border-foreground bg-foreground"
               : "border-muted-foreground hover:border-foreground",
-            // Hidden until the row is hovered, unless something is
-            // already selected — mid-comparison the checkboxes are
-            // the interface and hiding them would be hostile.
             !selected &&
               !comparing &&
               "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
@@ -116,8 +99,6 @@ const ScreenerRow = ({ car, change, months, trendDomain, selected, atCapacity, c
       <td className="hidden whitespace-nowrap px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground xl:table-cell">
         {segmentOf(car)}
       </td>
-      {/* Figures right-align so their digits line up column-wise —
-          left-aligned prices of different lengths cannot be scanned. */}
       <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono text-[13px] font-medium tabular-nums text-foreground sm:px-4">
         {formatUsd(car.avgPrice)}
       </td>

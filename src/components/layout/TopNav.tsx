@@ -17,7 +17,6 @@ import { useCommandPalette } from "@/hooks/use-command-palette";
 import { useWindowEvent } from "@/hooks/use-window-event";
 import { cn } from "@/lib/utils";
 
-/* `short` is what fits a 375px bar; the full label returns from `sm` up. */
 const navItems = [
   { label: "Dashboard", short: "Home", path: "/dashboard" },
   { label: "My Garage", short: "Garage", path: "/garage" },
@@ -28,7 +27,6 @@ const navItems = [
 const TopNav = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
-  // Imported on demand so the query code stays out of the entry chunk.
   const prefetchModels = useCallback(() => {
     import("@/lib/auctionsQueries").then(
       (queries) => queries.prefetchMarketModels(queryClient),
@@ -40,10 +38,6 @@ const TopNav = () => {
   const { session } = useAuth();
   const navigate = useNavigate();
 
-  // ⌘K (Ctrl+K elsewhere) opens the command palette from any page. Listens in the
-  // capture phase so a component that stops key events (the chart owns keyboard
-  // focus for its crosshair) cannot swallow it, and accepts `code` as well as `key`
-  // so a synthetic event that sets only one of them still works.
   useWindowEvent(
     "keydown",
     (event) => {
@@ -64,8 +58,6 @@ const TopNav = () => {
 
   return (
     <>
-      {/* Direction A app bar: true black, 1px rules between tabs, mono labels,
-          and a 2px inset rule under the active tab instead of a pill. */}
       <header className="fixed left-0 right-0 top-0 z-40 flex h-14 print:hidden items-stretch border-b border-border bg-background/90 px-3 backdrop-blur-xl sm:px-6">
         <Link to="/dashboard" className="mr-2 flex items-center sm:mr-10">
           <BrandLogo wordmarkClassName="hidden text-[12px] md:inline" markClassName="h-[18px] w-[18px]" />
@@ -97,16 +89,11 @@ const TopNav = () => {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-4">
-          {/* A command field, not a button: Bloomberg's command line, reached with ⌘K. */}
           <button
             type="button"
             onClick={(e) => openSearch(e.currentTarget)}
             onPointerEnter={prefetchModels}
             onFocus={prefetchModels}
-            // Named by its text, not an aria-label: the label must contain what
-            // sighted users read (WCAG 2.5.3). Below lg only the icon shows (on a
-            // tablet the full nav leaves no room for the field), so the sr-only
-            // span names it there.
             aria-keyshortcuts="Meta+K Control+K"
             className="flex h-10 w-10 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground sm:h-8 sm:w-8 lg:w-[300px] lg:justify-start lg:gap-2 lg:px-2.5 xl:w-[340px]"
           >

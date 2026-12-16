@@ -3,16 +3,11 @@ import TopNav from "./TopNav";
 interface AppLayoutProps {
   children: React.ReactNode;
   rightPanel?: React.ReactNode;
-  /** Replaces the top nav; the route skeletons pass an inert bar (see RouteSkeletons). */
   header?: React.ReactNode;
 }
 
-/* Fluid: the app fills the viewport instead of sitting in a fixed-width column.
-   Pages give panels more columns as the window grows (see MarketMovers). The
-   2560px ceiling only stops ultra-wide monitors from stretching rows absurdly. */
 const AppLayout = ({ children, rightPanel, header = <TopNav /> }: AppLayoutProps) => (
   <div className="min-h-screen bg-background">
-    {/* First tab stop: jump past the nav to the page (WCAG 2.4.1). */}
     <a
       href="#main"
       className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:border focus:border-foreground focus:bg-background focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-foreground"

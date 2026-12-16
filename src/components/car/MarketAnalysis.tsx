@@ -4,7 +4,6 @@ import SectionLabel from "@/components/shared/SectionLabel";
 import { RangeKey, formatCount, formatUsd } from "@/lib/marketMetrics";
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
 
-/** The car page's Market Analysis tab: variants, one-year change, recent volume and distance from the high. */
 const MarketAnalysis = ({ car, models, range }: { car: MarketModel; models: MarketModel[]; range: RangeKey }) => {
   const peak = Math.max(...car.priceHistory);
   const change1yr = quotedChange(car, 12);

@@ -43,7 +43,6 @@ describe("starterWatchlist", () => {
     const list = starterWatchlist(models, { makes: [], eras: [], budget: null }, 6, NOW);
     expect(list).toHaveLength(6);
     expect(list.map((m) => m.id)).not.toContain("dead/car");
-    // Dollar volume: 120 x $90k beats 150 x $60k.
     expect(list[0].id).toBe("porsche/911");
   });
 

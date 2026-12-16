@@ -25,6 +25,8 @@ the base Aventador read $987k instead of $387k, and no variant could be searched
 
 ## Consequences
 
+**Governed code:** `src/components/car/VariantIndex.tsx`.
+
 - Prices describe one car each. The headline index fell from 97.14 to 91.75 when this
   shipped, because mix shift that had been read as appreciation was removed.
 - The rules are data and need maintenance as BaT adds models.

@@ -6,17 +6,6 @@ import { cn } from "@/lib/utils";
 const chip = "flex items-baseline gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors max-md:min-h-10 max-md:items-center";
 const idle = "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground";
 
-/**
- * The model and its variants, e.g. Aventador · SV · SVJ · Ultimae, each with its
- * current median. Make → model → variant is the tree classic-car markets use
- * (Classic.com segments a model's market by variant); BaT's own pages stop at
- * the model, so the variants come from `model_slug_rules`. Hidden when the
- * model has no variants. The chips navigate; `VariantTable` (market analysis
- * tab) compares the variants' figures side by side.
- *
- * A model with no priced row of its own (every sale filed under a variant) still
- * leads the row, without a price, and links to its page listing the variants.
- */
 const ModelFamily = ({ car, family }: { car: MarketModel; family: Family | null }) => {
   if (!family || family.variants.length === 0) return null;
   const members = family.root ? [family.root, ...family.variants] : family.variants;

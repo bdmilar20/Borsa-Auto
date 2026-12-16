@@ -61,32 +61,12 @@ const KEY_DIRECTION: Record<string, "left" | "right" | "up" | "down"> = {
   ArrowDown: "down",
 };
 
-/**
- * The dashboard as a tiling grid (see `dashboardGrid.ts` for the rules).
- *
- * Normal mode is a static CSS grid: nothing listens for drags, so nothing
- * moves by accident. In edit mode each panel's header is a drag handle and its
- * right and bottom edges resize it.
- *
- * - Drag a header onto another panel: the middle swaps the two, an edge splits
- *   that panel. While dragging, every panel that would move is outlined where
- *   it will land, so the result is visible before the drop.
- * - Drag an edge: the shared edge moves, live, snapping to whole cells.
- * - Keyboard: the grip in each header takes focus; arrow keys swap with the
- *   neighbour in that direction, Shift + arrows resize.
- *
- * Built on CSS grid placement rather than a layout library: the static
- * dashboard needs no measuring or JavaScript positioning (no layout shift on
- * load), and the editing rules are a small pure module with its own tests.
- */
 const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGridProps) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const gripRefs = useRef(new Map<PanelId, HTMLButtonElement>());
   const [announcement, setAnnouncement] = useState("");
-  /** Grip to refocus once a keyboard move has re-rendered the grid. */
   const refocus = useRef<PanelId | null>(null);
 
-  /** Grid geometry in viewport px, read fresh because the page may scroll mid-drag. */
   const metrics = useCallback(() => {
     const rect = boxRef.current?.getBoundingClientRect();
     if (!rect) return null;
@@ -108,7 +88,6 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
     [metrics],
   );
 
-  /** What dropping the dragged panel at a viewport point would do. */
   const dropAt = useCallback(
     (id: PanelId, cx: number, cy: number): Pick<MoveGesture, "target" | "preview"> => {
       const m = metrics();
@@ -281,11 +260,6 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
   );
 };
 
-/**
- * Edge handles, centred in the gap so they sit on the line shared with the
- * neighbour. A short tick shows where each is; the whole edge lights up on
- * hover or while dragging. The grid's own right edge has none.
- */
 const ResizeHandles = ({
   item,
   onStart,
@@ -333,11 +307,6 @@ const ResizeHandles = ({
   );
 };
 
-/**
- * Outlines of where things land if the dragged panel is dropped here: the
- * dragged panel solid, any panel it displaces dashed. A drop that would break
- * a minimum size shows the target dashed with a note instead.
- */
 const MovePreview = ({
   gesture,
   layout,

@@ -4,19 +4,12 @@ import { MIN_BAND_SALES, type ValueBand } from "@/lib/valueBand";
 
 interface ValueBandCardProps {
   band: ValueBand | null;
-  /** The model's current median price. */
   median: number;
-  /** The model's five-year high. */
   peak: number;
   loading: boolean;
 }
 
-/**
- * Where the current median sits inside the range buyers actually paid, which
- * the header price alone does not say.
- */
 const ValueBandCard = ({ band, median, peak, loading }: ValueBandCardProps) => {
-  // Clamped so the marker cannot hang off the rounded ends of the track.
   const valuePosition = band
     ? Math.min(97, Math.max(3, ((median - band.p25) / (band.p75 - band.p25 || 1)) * 100))
     : 50;

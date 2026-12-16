@@ -3,30 +3,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsd, formatCount } from "@/lib/marketMetrics";
 import { saleNote } from "@/lib/saleTitle";
 
-/** Four columns when the strip is 600px or wider, otherwise two (see below). */
 const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
 
-/**
- * The stat strip under the index chart: fixed market context, none of it moves
- * with the window. Every figure covers the trailing 12 months of auction results.
- *
- * All neutral type: green and red are reserved for price appreciation and
- * depreciation, and none of these is a price change. Sell-through rising is good
- * news, but colouring it green would teach the reader that green means "up and
- * to the right", which makes the rest of the page unreadable.
- *
- * Cells sit on a 1px rule (grid gap over a border-coloured backdrop). Columns
- * follow the strip's own width, not the viewport's, since the panel can be
- * resized: four across from 600px, two across below, never an odd three that
- * would leave a hole showing the backdrop.
- */
 const MarketSnapshot = () => {
   const { data: snapshot, isError } = useMarketSnapshot();
   const { data: models } = useMarketModels();
 
-  // Sold count comes from the already-loaded model stats, so it is there as soon
-  // as the rest of the dashboard is. The auctions-table figures arrive later (and
-  // retry on a cold database), so they show a skeleton, not a dash, until then.
   const sold12m = models ? models.reduce((sum, m) => sum + m.auctionVolume, 0) : null;
 
   const sold = snapshot?.sales12m;
@@ -35,10 +17,8 @@ const MarketSnapshot = () => {
   const sellThrough = sold != null && decided > 0 ? `${Math.round((sold / decided) * 100)}%` : null;
 
   const top = snapshot?.topSale;
-  // The car first, then the sale date: a milestone title starts "Lot #250,000", which reads as a price when cut short.
   const topName = top ? saleNote(top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" "), top.soldDate) : undefined;
 
-  // `null` renders a skeleton; a string renders as-is.
   const stats: { label: string; value: string | null; note?: string }[] = [
     { label: "Sold · 12 mo", value: sold12m == null ? null : formatCount(sold12m) },
     {

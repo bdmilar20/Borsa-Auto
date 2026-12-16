@@ -1,15 +1,9 @@
-/** Commands that work on a fresh clone without any Supabase credentials. */
 const OFFLINE_COMMANDS: [string, string][] = [
   ["npm test", "unit tests"],
   ["npx playwright test", "browser tests; every Supabase call is stubbed"],
   ["npm run dev:landing", "the landing site, on :8081"],
 ];
 
-/**
- * Shown in place of the app when a local run has no Supabase project
- * configured, so a fresh clone explains itself instead of throwing on load.
- * Deployed builds always have both variables and never reach it.
- */
 const MissingEnv = ({ names }: { names: string[] }) => (
   <main className="mx-auto max-w-2xl px-6 py-16 font-sans text-foreground">
     <p className="section-label">Local setup</p>

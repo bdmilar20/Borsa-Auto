@@ -17,15 +17,8 @@ import { useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
 
 const SUGGESTION_COUNT = 8;
-/** Rows past this show only from `xl`, where the column is tall enough to use them. */
 const BASE_ROWS = 4;
 
-/**
- * One tracked (or suggested) model: identity, trend over the window, price and
- * change. The row is a real link; the star is its sibling so the two never nest.
- * Below `sm` the sparkline goes and the name may wrap, so a name is never cut to
- * "Mercedes-B…".
- */
 const Row = ({
   car,
   months,
@@ -33,10 +26,8 @@ const Row = ({
 }: {
   car: MarketModel;
   months: number;
-  /** Hidden below `xl`; the column only has room for it on wide screens. */
   extra?: boolean;
 }) => {
-  // Null where too few sales sit at either end of the window: the same dash the screener shows.
   const change = quotedChange(car, months);
   return (
     <li
@@ -81,13 +72,6 @@ const SubHeader = ({ children }: { children: string }) => (
   </div>
 );
 
-/**
- * The user's tracked models as a full-height column beside the index (Koyfin's
- * watchlist). Under them, a "trending" list fills the column on wide screens:
- * the user's own makes when they gave interests, otherwise the most traded
- * models. When nothing is tracked, that same list is the body, with a one-click
- * star on each row.
- */
 const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: string }) => {
   const watchlist = useWatchlist();
   const frame = usePanelFrame();
@@ -96,8 +80,6 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
   const { preferences } = usePreferences();
   const personalised = preferences.interestsMakes.length + preferences.interestsEras.length > 0;
 
-  // Ids that no longer resolve (renamed models, pre-live mock ids) drop out
-  // silently rather than rendering as broken rows.
   const tracked = useMemo(() => {
     const byId = new Map(models.map((m) => [m.id, m]));
     return watchlist.map((id) => byId.get(id)).filter((m): m is MarketModel => Boolean(m));
@@ -107,7 +89,6 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
     const interests = toInterests(preferences);
     const taken = new Set(tracked.map((m) => m.id));
     const pool = models.filter((m) => !taken.has(m.id));
-    // With interests, narrow to them; if that leaves too few, fall back to the whole market.
     const narrowed = personalised ? filterToInterests(pool, interests) : pool;
     const source = narrowed.length >= 3 ? narrowed : pool;
     return rankByRelevance(source, interests).slice(0, SUGGESTION_COUNT);

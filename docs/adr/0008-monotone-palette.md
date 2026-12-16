@@ -21,5 +21,7 @@ and green was used for success states and status dots.
 
 ## Consequences
 
+**Governed code:** `src/components/shared/Sparkline.tsx`.
+
 - Any colour on screen is a price move, so moves are found at a glance.
 - Status needs another channel (text, weight, icon), which is a deliberate constraint.
