@@ -591,6 +591,16 @@ Things that have cost a debugging round before.
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Browser storage is optional.** `src/lib/preferences.ts` ignores localStorage read,
   write and clear failures so private browsing or a full quota cannot break the app.
+- **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
+  `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
+  user to `safeNext(next)`. Without either, it waits while loading or while a nonempty
+  `code` remains in the query, even after loading ends. Otherwise it redirects to login.
+- **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Default
+  watchlist sync keeps remote order and appends local-only IDs unless a different owner
+  is recorded. If reading or writing the owner throws, `useDefaultWatchlistSync` treats
+  the owner as null and can merge another user's IDs into the signed-in account.
+- **Chunk reloads.** `src/main.tsx` sets a sessionStorage guard before reloading on
+  `vite:preloadError`. Each window `load` clears it, so later failures can reload again.
 - **Statement timeouts.** The API roles are short: `anon` 3 s and `authenticated` 8 s
   (`statement_timeout` role settings), so any public read must hit an index or a
   materialized view; a filtered count over `auctions` fails with HTTP 500. MCP requests

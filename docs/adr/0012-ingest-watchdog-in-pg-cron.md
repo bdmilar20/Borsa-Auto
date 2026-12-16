@@ -2,7 +2,7 @@
 
 - Status: Accepted; the GitHub restart is superseded by [0015](0015-schedule-ingest-in-pg-cron.md)
 - Date: 2026-12-10
-- Governed code: `src/lib/dataQuality.ts`, `scripts/ingest/runlog.ts`
+- Governed code: `src/lib/dataQuality.ts`, `scripts/ingest/runlog.ts`, `src/pages/DataQuality.tsx`
 
 ## Context
 

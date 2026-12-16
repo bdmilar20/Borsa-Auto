@@ -29,7 +29,6 @@ import {
 import { useMakeIndexes, useScopeStats, useSummaryStats } from "@/lib/researchQueries";
 import { cn } from "@/lib/utils";
 
-/** Makes shown before "Show all": the top dozen by sales cover most of the market. */
 const TOP_MAKES = 12;
 const ARCHIVE_MONTHS = 12;
 
@@ -42,11 +41,6 @@ interface Row {
   index: IndexPoint[];
 }
 
-/**
- * One line per brief: what sold, at what price, and the index if it can be quoted.
- * The indexes load apart from the stats, so until they land the index cell says
- * it is loading rather than claiming the basket is too thin.
- */
 function BriefTable({ rows, asOf, label, indexLoading }: { rows: Row[]; asOf: string; label: string; indexLoading: boolean }) {
   return (
     <div className="relative overflow-x-auto">
@@ -157,7 +151,6 @@ const Research = () => {
     });
   }, [summary.data, segmentPoints]);
 
-  // State of the market headline: the latest complete month against a year earlier.
   const cur = market.data && asOf ? monthStats(market.data, asOf) : null;
   const prior = market.data && asOf ? monthStats(market.data, monthsBefore(asOf, 12)) : null;
   const marketPts = asOf ? pointsUpTo(segmentPoints.get("Market") ?? [], asOf) : [];
@@ -225,13 +218,11 @@ const Research = () => {
               },
             ]}
           />
-          {/* Held open while the month loads: the links wrap to three 24px rows on a phone. */}
           {archive.length === 0 && summary.isLoading && <div className="mt-4 h-[72px] sm:h-12 lg:h-6" aria-hidden />}
           {archive.length > 0 && (
             <nav aria-label="Monthly briefs" className="mt-4 flex flex-wrap items-center gap-x-4 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
               <span>Earlier months:</span>
               {archive.slice(1).map((m) => (
-                // min-h-6: a 24px target (WCAG 2.2 2.5.8); the wrapped rows sat 21px apart.
                 <Link key={m} to={briefPath(MARKET_SCOPE, m)} className="inline-flex min-h-6 items-center hover:text-foreground">
                   {new Date(`${m}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}
                 </Link>
@@ -245,7 +236,6 @@ const Research = () => {
             <SectionLabel id="make-briefs">Makes · twelve months to {asOf ? monthLong(asOf) : "last month"}</SectionLabel>
             <span className="font-mono text-[11px] text-muted-foreground">{makeRows.length ? `${makeRows.length} makes with 100+ sales` : ""}</span>
           </div>
-          {/* Loading holds the loaded height of twelve rows and the "Show all" button. */}
           <div className={cn("mt-3", summary.isLoading && "min-h-[513px]")}>
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
@@ -268,7 +258,6 @@ const Research = () => {
 
         <section aria-labelledby="segment-briefs">
           <SectionLabel id="segment-briefs">Segments · price tiers and countries</SectionLabel>
-          {/* The loaded table's height, measured at 375, 640, 768 and 1024px (notes wrap in between). */}
           <div
             className={cn(
               "mt-3",

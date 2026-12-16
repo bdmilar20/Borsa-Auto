@@ -22,7 +22,6 @@ import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
 import { cn } from "@/lib/utils";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
-/** Padding and row height for every panel; the density toggle swaps these two numbers. */
 const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
   comfortable: { "--dash-pad": "16px", "--dash-row": "52px" } as CSSProperties,
   compact: { "--dash-pad": "10px", "--dash-row": "36px" } as CSSProperties,
@@ -31,21 +30,6 @@ const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
 const toolbarButton =
   "inline-flex h-7 items-center gap-1.5 border border-border px-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-/**
- * The dashboard owns two pieces of state: the time window, set by the index
- * chart's range buttons, and the panel layout.
- *
- * The window: every panel reads it, so the movers, the indexes, the screener's
- * change column and the heat map all measure the same thing. It persists as the
- * `defaultRange` preference (Supabase, or localStorage until the migration is
- * applied). Older builds kept it in `borsa.dashboard.range`; that key is still
- * written, and read when the preference is still at its default.
- *
- * The layout: a tiling grid on screens `lg` and up (`DashboardGrid`), one per
- * breakpoint, stored in the `layout.grid` preference once the user arranges it;
- * below `lg`, one column in the grid's reading order. "Arrange" toggles edit
- * mode; outside it the grid is static.
- */
 const Dashboard = () => {
   useDocumentTitle("Dashboard");
   const { preferences } = usePreferences();
@@ -53,10 +37,8 @@ const Dashboard = () => {
   const [legacyRange, setLegacyRange] = usePersistentState<string>("borsa.dashboard.range", DEFAULT_PREFERENCES.defaultRange);
   const breakpoint = useDashboardBreakpoint();
   const [editRequested, setEditRequested] = useState(false);
-  // Narrow screens cannot edit; the request is remembered for when the window widens.
   const editing = editRequested && breakpoint !== "flow";
 
-  // The chart offers CHART_RANGES only; a stored 3Y (from the old chips) would select nothing.
   const usable = (key: unknown): RangeKey | undefined =>
     isRangeKey(key) && CHART_RANGES.includes(key) ? key : undefined;
   const fromPrefs = usable(preferences.defaultRange);
@@ -74,7 +56,6 @@ const Dashboard = () => {
   const stored: StoredGrids = preferences.layout.grid ?? {};
   const visible = visiblePanels(order, hidden);
   const gridKey: GridBreakpoint = breakpoint === "flow" ? "lg" : breakpoint;
-  // Keyed on contents: `visible` is a new array every render.
   const visibleKey = visible.join();
   const storedLayout = stored[gridKey];
   const layout = useMemo(
@@ -90,7 +71,6 @@ const Dashboard = () => {
     [gridKey, preferences.layout, updatePreferences],
   );
 
-  /** Hiding or showing a panel re-tiles every layout the user has saved. */
   const togglePanel = (id: PanelId) => {
     const nextHidden = toggleHidden(hidden, id);
     const nextVisible = visiblePanels(order, nextHidden);

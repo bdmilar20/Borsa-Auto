@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
-- Governed code: `scripts/ingest/bat.ts`, `src/lib/marketModel.ts`
+- Governed code: `scripts/ingest/bat.ts`, `src/lib/marketModel.ts`, `src/pages/CarDetail.tsx`
 
 ## Context
 
