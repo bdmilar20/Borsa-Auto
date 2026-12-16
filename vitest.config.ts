@@ -5,20 +5,48 @@ import path from "path";
 export default defineConfig({
   plugins: [react()],
   test: {
-    environment: "jsdom",
-    env: { TZ: "UTC" },
-    globals: true,
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.ts"],
-    // `npm run test:coverage`. Untested files are listed too (they count as 0%),
-    // so the report shows what has no tests, not only how well tested files do.
+    projects: [
+      {
+        resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+        test: {
+          name: "jsdom",
+          environment: "jsdom",
+          env: { TZ: "UTC" },
+          globals: true,
+          setupFiles: ["./src/test/setup.ts"],
+          include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.ts"],
+          exclude: [
+            "scripts/api/waitlist-notification.test.ts",
+            "scripts/ingest/http.test.ts",
+            "scripts/ingest/supabase.test.ts",
+            "scripts/ingest/fixtures.test.ts",
+          ],
+        },
+      },
+      {
+        resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+        test: {
+          name: "node",
+          environment: "node",
+          env: { TZ: "UTC" },
+          globals: true,
+          setupFiles: ["./src/test/setup.ts"],
+          include: [
+            "scripts/api/waitlist-notification.test.ts",
+            "scripts/ingest/http.test.ts",
+            "scripts/ingest/supabase.test.ts",
+            "scripts/ingest/fixtures.test.ts",
+          ],
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
       exclude: [
         "**/*.{test,spec}.{ts,tsx}",
         "src/test/**",
-        "src/components/ui/**", // generated shadcn
+        "src/components/ui/**",
         "src/main.tsx",
         "**/*.d.ts",
       ],

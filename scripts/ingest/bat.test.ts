@@ -141,7 +141,6 @@ describe("decodeEntities", () => {
 
   it("decodes hex and named entities, once", () => {
     expect(decodeEntities("Alfa Romeo Giulia &#x2013; Sprint &amp; Spider")).toBe("Alfa Romeo Giulia – Sprint & Spider");
-    // Decoding once: an escaped entity stays an entity, as the source meant.
     expect(decodeEntities("&amp;#215;")).toBe("&#215;");
   });
 

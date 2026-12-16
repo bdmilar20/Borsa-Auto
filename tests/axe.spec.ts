@@ -1,12 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, daysAgo, monthStart } from "./fixtures/app";
 
-/**
- * Automated WCAG 2.2 A/AA scan of every route, on stubbed data. Fails on
- * serious and critical violations only: axe's minor and moderate findings are
- * often judgement calls, and a gate that cries wolf gets switched off.
- * Keyboard and screen-reader behaviour it cannot see lives in a11y.spec.ts.
- */
 test.use({
   data: {
     models: [
@@ -58,12 +52,9 @@ const SEVERE = new Set(["serious", "critical"]);
 
 for (const { path, ready } of ROUTES) {
   test(`axe: ${path} has no serious or critical WCAG violations`, async ({ page }) => {
-    // Reduced motion stops skeleton pulses, which axe would otherwise catch
-    // mid-fade and report as low contrast.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: ready }).first()).toBeVisible();
-    // Let queries settle so the scan sees the loaded page, not a skeleton.
     await page.waitForLoadState("networkidle");
 
     const results = await new AxeBuilder({ page })

@@ -1,12 +1,3 @@
-// Runs the data contracts in contracts.ts against the live public API.
-//
-//   npm run check:data
-//
-// Reads with the anon key, exactly as a signed-out visitor does, so a view that
-// row-level security or a revoked grant hides fails here too. It never needs, and
-// refuses, the service-role key. Exits 1 when any error-severity check fails, and
-// writes a job summary plus annotations when it runs in GitHub Actions
-// (.github/workflows/data-contracts.yml). Decision: ADR 0014.
 
 import { appendFile } from "node:fs/promises";
 import { fetchWithRetry } from "../ingest/http.ts";
@@ -38,7 +29,6 @@ function targetFromEnv(env: NodeJS.ProcessEnv): Target {
   const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error("Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see .env.example).");
-  // The contract is what the public sees; a privileged key would hide RLS gaps.
   if (key.startsWith("sb_secret_") || /"role"\s*:\s*"service_role"/.test(decodeJwtPayload(key))) {
     throw new Error("check:data reads with the anon key only; refusing a service-role key.");
   }
@@ -59,7 +49,6 @@ function headers(t: Target): Record<string, string> {
   return { apikey: t.key, Authorization: `Bearer ${t.key}` };
 }
 
-/** Every row of a view, paged past PostgREST's 1000-row cap. `query` must order the rows. */
 async function selectAll<T>(t: Target, query: string): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -83,7 +72,6 @@ async function rpc<T>(t: Target, fn: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** A dataset that cannot be read at all is itself a failed contract. */
 async function guarded(dataset: string, run: () => Promise<CheckResult[]>): Promise<CheckResult[]> {
   try {
     return await run();
@@ -127,7 +115,6 @@ async function main(): Promise<number> {
       guarded("data_freshness()", async () => freshnessChecks(await rpc<FreshnessRow[]>(t, "data_freshness"), now)),
     ])
   ).flat();
-  // The segment checks compare against the headline series, so they run after it.
   results.push(
     ...(await guarded("collector_index_segments", async () =>
       segmentChecks(

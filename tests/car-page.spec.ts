@@ -1,12 +1,5 @@
 import { test, expect, daysAgo, monthStart, type ModelStatsRow, type SaleRow } from "./fixtures/app";
 
-/**
- * /car/:make/:model end to end, against data written here.
- *
- * The model: 60 monthly medians rising $1,000 a month from $100,000 to $159,000,
- * with a $170,000 spike at month 50 (the five-year high) and no sales in month
- * 58, which must carry month 57's price forward rather than interpolate.
- */
 const MEDIANS = Array.from({ length: 60 }, (_, i) => (i === 58 ? null : i === 50 ? 170_000 : 100_000 + i * 1_000));
 
 const eType: ModelStatsRow = {
@@ -43,18 +36,13 @@ test.use({ data: { models: [eType], sales: SALES } });
 test.describe("car page", () => {
   test("headline price, change and stat strip come from the model's own data", async ({ page }) => {
     await page.goto("/car/jaguar/e-type");
-    // The readout header (title, price, change, strip) renders above the plot.
     const chart = page.getByRole("main");
 
     await expect(page.getByRole("heading", { level: 1, name: "Jaguar E-Type" })).toBeVisible();
     await expect(chart.getByText("212 sales on Bring a Trailer", { exact: false })).toBeVisible();
-    // 5Y is the default window: $100,000 → $159,000. Anchored, because the
-    // chart's screen-reader summary also contains "(+59.0%)".
     await expect(chart.getByText(/^↑ \+59\.0%$/)).toBeVisible();
     await expect(chart.getByText("over 5 years")).toBeVisible();
 
-    // The strip: rolling median and count from the stats row, the rest from sold
-    // lots only. The $140,000 bid-to never becomes the lowest sale.
     const strip = (label: string) => chart.getByText(label, { exact: true }).locator("..");
     await expect(strip("Median")).toContainText("$159,000");
     await expect(strip("Sales · 12 mo")).toContainText("31");
@@ -69,7 +57,6 @@ test.describe("car page", () => {
     const chart = page.getByRole("main");
     await expect(chart.getByText(/^↑ \+59\.0%$/)).toBeVisible();
 
-    // 1Y: thirteen points, $147,000 → $159,000 = +8.2%.
     await page.getByRole("button", { name: "1Y, 1 year" }).click();
     await expect(chart.getByText(/^↑ \+8\.2%$/)).toBeVisible();
     await expect(chart.getByText("over 1 year")).toBeVisible();
@@ -83,7 +70,6 @@ test.describe("car page", () => {
 
     await page.keyboard.press("End");
     await expect(plot.getByText("$159,000", { exact: true })).toBeVisible();
-    // Month 58 had no sales: it reads month 57's $157,000, not a midpoint ($158,000).
     await page.keyboard.press("ArrowLeft");
     await expect(plot.getByText("$157,000", { exact: true })).toBeVisible();
     await expect(page.getByText("$158,000", { exact: true })).toHaveCount(0);
@@ -106,9 +92,7 @@ test.describe("car page", () => {
     await page.getByRole("button", { name: "COMPARABLE SALES" }).click();
     const lots = page.getByRole("row").filter({ hasText: "Lot" });
 
-    // Newest first by default.
     await expect(lots.first()).toContainText("Lot 1");
-    // Price: highest first on the first click, lowest on the second.
     const price = page.getByRole("button", { name: "Price", exact: true });
     await price.click();
     await expect(page.getByRole("columnheader", { name: "Price", exact: true })).toHaveAttribute("aria-sort", "descending");
@@ -128,7 +112,6 @@ test.describe("car page", () => {
     const tile = (label: string) => page.getByText(label, { exact: true }).locator("..");
     await expect(tile("Appreciation Rate")).toContainText("+8.2%");
     await expect(tile("Sold · 12 mo")).toContainText("31");
-    // $159,000 of the $170,000 high.
     await expect(tile("Of 5-yr high")).toContainText("94%");
   });
 
@@ -151,11 +134,6 @@ test.describe("car page", () => {
   });
 });
 
-/**
- * A model page with no priced row of its own: every 300SL sale on BaT is filed
- * under the Gullwing or Roadster (ADR 0005), so `mercedes-benz/300sl` is only
- * named by its variants' `parent_slug`, as in production.
- */
 const sl = (slug: string, model: string, median: number, years: [number, number]): ModelStatsRow => ({
   slug,
   make: "Mercedes-Benz",
@@ -186,7 +164,6 @@ test.describe("model priced only by variant", () => {
     await expect(page.getByText("There is no single price for the 300SL", { exact: false })).toBeVisible();
     await expect(page.getByText("Model not found")).toHaveCount(0);
 
-    // Each variant's own median, cheapest first; nothing is computed for the 300SL itself.
     const rows = page.getByRole("table", { name: /Variants of the Mercedes-Benz 300SL/ }).getByRole("row");
     await expect(rows.nth(1)).toContainText("300SL Roadster");
     await expect(rows.nth(1)).toContainText("$1,300,000");
@@ -214,11 +191,6 @@ test.describe("model priced only by variant", () => {
   });
 });
 
-/**
- * The VW military family from production: no row for `volkswagen/military`, two
- * priced variants, and the Schwimmwagen, whose one sale is older than the
- * five-year series, so it has a row but no priced month.
- */
 const vw = (slug: string, model: string, median: number | null, lastSale: string, total: number): ModelStatsRow => ({
   slug,
   make: "Volkswagen",

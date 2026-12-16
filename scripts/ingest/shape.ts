@@ -1,9 +1,3 @@
-// Runtime checks for the payloads ingest reads from BaT.
-//
-// BaT's feeds are undocumented and change without notice, so every item is
-// checked against the fields ingest relies on before it is mapped to a row.
-// The scheduled workflows run these scripts with no `npm install`, so this is
-// a few plain guards rather than a schema library (see ADR 0013).
 
 export type Check = (value: unknown) => boolean;
 
@@ -19,7 +13,6 @@ export const either =
   (v) =>
     checks.some((check) => check(v));
 
-/** One check per field of T, so the compiler flags a field added to T without one. */
 export type Shape<T> = { [K in keyof T]-?: Check };
 
 export function matches<T>(value: unknown, shape: Shape<T>): value is T {
@@ -28,11 +21,6 @@ export function matches<T>(value: unknown, shape: Shape<T>): value is T {
   return Object.entries<Check>(shape).every(([key, check]) => check(record[key]));
 }
 
-/**
- * Keeps the items that match `shape`. One malformed item is dropped and counted
- * rather than failing the run; a list where nothing matches means the feed has
- * changed shape, and that throws instead of quietly ingesting nothing.
- */
 export function validItems<T>(items: unknown[], shape: Shape<T>, source: string): { valid: T[]; rejected: number } {
   const valid = items.filter((item): item is T => matches(item, shape));
   const rejected = items.length - valid.length;

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defined } from "../../src/test/defined";
-import { makeFromUrl, parseLivePayload, slugifyMake, toLiveRow } from "./live";
+import { deleteStale, makeFromUrl, parseLivePayload, slugifyMake, toLiveRow } from "./live";
 
 const makes = new Map([
   ["mercedes-benz", "Mercedes-Benz"],
@@ -77,7 +77,6 @@ describe("toLiveRow", () => {
       no_reserve: false,
       country_code: "US",
     });
-    // The CDN resize query is dropped so the photo is one URL run to run.
     expect(row.thumbnail_url).toBe("https://bringatrailer.com/x.jpg");
     expect(row.ends_at).toBe(new Date(1_796_839_388_000).toISOString());
     expect(row.fetched_at).toBe(now.toISOString());
@@ -86,6 +85,7 @@ describe("toLiveRow", () => {
   it("drops a lot with no year: BaT sets it on vehicles only", () => {
     expect(toLiveRow(listing({ year: null, title: "Illuminated Phillips 66 Sign" }), makes, now)).toBeNull();
     expect(toLiveRow(listing({ year: "" }), makes, now)).toBeNull();
+    expect(toLiveRow(listing({ url: "http://bringatrailer.com/listing/1" }), makes, now)).toBeNull();
     expect(toLiveRow(listing({ url: "javascript:alert(1)" }), makes, now)).toBeNull();
   });
 
@@ -100,5 +100,21 @@ describe("toLiveRow", () => {
 
   it("decodes entities in titles", () => {
     expect(defined(toLiveRow(listing({ title: "1988 GMC Jimmy 4&#215;4" }), makes, now)).title).toBe("1988 GMC Jimmy 4×4");
+  });
+});
+
+describe("deleteStale", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the same cutoff when a stale-row delete is retried", async () => {
+    const fetchMock = vi.fn(async () => Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const cutoff = new Date("2026-12-09T18:00:00.000Z");
+    await deleteStale({ url: "https://example.test", secretKey: "secret" }, cutoff);
+    await deleteStale({ url: "https://example.test", secretKey: "secret" }, cutoff);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://example.test/rest/v1/live_auctions?fetched_at=lt.2026-12-09T18%3A00%3A00.000Z",
+      "https://example.test/rest/v1/live_auctions?fetched_at=lt.2026-12-09T18%3A00%3A00.000Z",
+    ]);
   });
 });

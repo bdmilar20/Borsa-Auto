@@ -1,8 +1,8 @@
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { dailyIngestOverdue, daysSince, formatSummary, isStale, maxDaysFromEnv, writeSummary } from "./runlog";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dailyIngestOverdue, daysSince, formatSummary, isStale, maxDaysFromEnv, recordRun, writeSummary } from "./runlog";
 
 const now = new Date("2026-12-10T12:00:00Z");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
@@ -84,5 +84,20 @@ describe("writeSummary", () => {
     await writeSummary("two", { GITHUB_STEP_SUMMARY: file });
     await writeSummary("ignored", {});
     expect(await readFile(file, "utf8")).toBe("one\ntwo\n");
+  });
+});
+
+describe("recordRun", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("resolves when the run log request fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
+    const run = {
+      job: "daily" as const,
+      startedAt: now,
+      finishedAt: now,
+      status: "failed" as const,
+    };
+    await expect(recordRun({ url: "https://example.test", secretKey: "secret" }, run)).resolves.toBeUndefined();
   });
 });

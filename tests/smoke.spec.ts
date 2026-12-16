@@ -1,13 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { cors, expect, fixtureSession, fixtureUser, markOnboarded, test } from "./fixtures/app";
 
-// Smoke tests are hermetic: the dev server runs with dummy Supabase env vars
-// (see playwright.config.ts) and tests/fixtures/app.ts answers every Supabase
-// call, so no credentials or network access are needed. The rows below are
-// this spec's data; the fixture serves them.
 
-// The auctions query filters sold_date to the last 90 days by default, so the
-// stub row's date must be recent.
 const recentDate = new Date(Date.now() - 5 * 86_400_000)
   .toISOString()
   .slice(0, 10);
@@ -29,8 +23,6 @@ const stubAuctionRow = {
   condition_notes: null,
 };
 
-// One model in `model_price_stats`: 60 monthly medians from $60k up to $90k,
-// with a gap the client must carry forward. Enough sales to rank as a mover.
 const firstMonth = new Date();
 firstMonth.setUTCDate(1);
 firstMonth.setUTCMonth(firstMonth.getUTCMonth() - 59);
@@ -50,7 +42,6 @@ const stubModelRow = {
   ),
 };
 
-// Three months of the headline index; the last is the current, provisional month.
 const indexMonth = (back: number) => {
   const d = new Date();
   d.setUTCDate(1);
@@ -87,11 +78,6 @@ const stubIndexRows = [
   },
 ];
 
-/**
- * The index family. Two segments are enough to prove the panel renders rows and
- * charts the selected one; `Market` is included because the panel must leave it
- * out (the headline panel already draws it).
- */
 const stubSegmentRows = ["Market", "German", "Blue Chip"].flatMap((segment) =>
   stubIndexRows.map((row, i) => ({
     segment,
@@ -104,11 +90,6 @@ const stubSegmentRows = ["Market", "German", "Blue Chip"].flatMap((segment) =>
   })),
 );
 
-/**
- * Two running auctions: one closing inside the hour and one tomorrow, so the
- * LIVE grid and the 24-hour ENDING SOON list each have something to show. Times
- * are relative to the run, because the page filters on "now".
- */
 const stubLiveAuctions = [
   {
     bat_listing_id: 991,
@@ -142,8 +123,6 @@ const stubLiveAuctions = [
   },
 ];
 
-// The price model: production's weights, and one model's mileage and mix.
-// Foreign spec never occurs on the stub model, so its control must not appear.
 const stubPriceTerms = [
   { term: "manual", coef: 0.0854, se: 0.0035, n: 44951 },
   { term: "no_reserve", coef: -0.3143, se: 0.0027, n: 75299 },
@@ -170,7 +149,6 @@ const stubDrivers = [
   },
 ];
 
-// The 911 SC's curated photo: a Commons thumbnail, answered below with a 1px PNG.
 const stubPhotoRows = [
   {
     slug: "porsche/911-sc",
@@ -207,7 +185,6 @@ const stubResearchStats = [
   statsRow({ kind: "market", key: "all", sold: 3189, bid_to: 958, median_price: 24000, sold_usd: 168_658_085, models: 1078 }),
   statsRow({ period_start: indexMonth(13), period_end: indexMonth(13), kind: "market", key: "all", sold: 2599, bid_to: 525, median_price: 23000 }),
 ];
-// Twenty-four months of a deep Porsche basket, so the brief may quote its index.
 const stubMakeIndex = Array.from({ length: 24 }, (_, i) => ({
   make: "Porsche",
   month_start: indexMonth(24 - i),
@@ -229,8 +206,6 @@ const stubResearchBands = [
   { band: 3, sold: 1000 },
 ];
 
-// The data quality views: a funnel that sums to 1,000 results, one late source
-// (live sync, three hours old on an hourly schedule) and passing self-checks.
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 const stubFunnel = [
   ["reserve_not_met", 200],
@@ -272,19 +247,10 @@ const stubDataQuality: Record<string, object[]> = {
   ],
 };
 
-// What GET /auth/v1/settings reports once the providers are switched on.
 const authSettings = {
   external: { google: true, github: true, email: true },
 };
 
-/**
- * Open the command palette with its shortcut and return the search input.
- *
- * The shortcut listener lives in TopNav, which mounts only once RequireAuth has
- * the session, MFA level and preferences, so an early press reaches nobody (CI
- * failed this way). Retry, but only while no dialog is mounted: the shortcut
- * toggles, and a second press on a palette that is still opening would shut it.
- */
 async function openPalette(page: Page, shortcut: "Meta+k" | "Control+k") {
   const dialog = page.getByRole("dialog");
   const input = dialog.getByPlaceholder(/search models/i);
@@ -345,7 +311,6 @@ test.describe("signed out", () => {
       page.getByRole("button", { name: "Continue with GitHub" }),
     ).toBeVisible();
 
-    // The email code sits behind "Other ways to sign in".
     await expect(page.getByLabel("Email")).toBeHidden();
     await page.getByRole("button", { name: "Other ways to sign in" }).click();
 
@@ -373,8 +338,6 @@ test.describe("signed out", () => {
     await expect(page.getByText("Live auctions is overdue right now.", { exact: false })).toBeVisible();
     await expect(page.locator('tr[data-alert="open"]')).toContainText("Restarted once");
     await expect(page.getByRole("table", { name: "Self-checks" }).getByText("Fail")).toHaveCount(0);
-    // The footer's freshness line reads the same function and links to its table.
-    // With no price-refresh row in the stub, the as-of time falls back to the last ingest, in UTC.
     await expect(page.getByRole("link", { name: /^Sales through \w{3} \d{1,2}, \d{4} · as of \w{3} \d{1,2}, \d{4} \d{2}:\d{2} UTC/ })).toHaveAttribute(
       "href",
       "/data#freshness",
@@ -384,8 +347,6 @@ test.describe("signed out", () => {
   });
 
   test("research briefs are public and built from the data (stubbed)", async ({ page }) => {
-    // Hold the make indexes back: until they land, the index cell must say it is
-    // loading, not that the basket is too thin to quote.
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/rest/v1/research_make_index**", async (route) => {
@@ -403,7 +364,6 @@ test.describe("signed out", () => {
     release();
     await expect(porsche).not.toContainText("Loading");
     await expect(porsche).not.toContainText("Not quoted");
-    // Nav marks Research as the current section.
     await expect(page.getByRole("link", { name: "Research", exact: true })).toHaveAttribute("aria-current", "page");
 
     await makes.getByRole("link", { name: "Porsche" }).click();
@@ -414,13 +374,11 @@ test.describe("signed out", () => {
     await expect(narrative).toContainText("4,085 cars sold in the twelve months to");
     await expect(narrative).toContainText("13.2% more than the year before");
     await expect(narrative).toContainText("the top sale was a 2005 Porsche Carrera GT at $4,568,000");
-    // The stub model's endpoints are too thin for a brief, so no mover is named.
     await expect(narrative).not.toContainText("rose most");
     await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Sales by price band" })).toContainText("1,000");
 
-    // The market brief lives under its month; an unknown make is a clear miss.
     await page.goto("/research/market/latest");
     await expect(page.getByRole("heading", { level: 1, name: "State of the market" })).toBeVisible();
     await expect(page.getByTestId("brief-narrative")).toContainText("3,189 cars sold in");
@@ -459,7 +417,6 @@ test.describe("first sign-in", () => {
     await page.getByRole("button", { name: "Open my dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    // Skipping still marks the user onboarded: no bounce back, even on reload.
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
@@ -505,13 +462,10 @@ test.describe("first sign-in", () => {
 });
 
 test.describe("signed in", () => {
-  // The fixture's default: signed in and through onboarding.
 
   test("root redirects to the dashboard and it renders", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/dashboard$/);
-    // Scoped to the nav wordmark: "Borsa Auto" appears elsewhere on the page,
-    // so a bare getByText matches several elements.
     const brandLink = page.getByRole("link", {
       name: "Borsa Auto",
       exact: true,
@@ -525,7 +479,6 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("link", { name: "Live Auctions" }),
     ).toBeVisible();
-    // The header carries only what works: no plan picker, no dead bell.
     const header = page.getByRole("banner").first();
     await expect(header.getByRole("button", { name: "Account" })).toBeVisible();
     await expect(header.getByText("Free plan")).toHaveCount(0);
@@ -537,7 +490,6 @@ test.describe("signed in", () => {
     const screener = page.locator("section", {
       has: page.locator("#screener-heading"),
     });
-    // $89,500 is the last stubbed median, the model's headline price.
     const row = screener.getByRole("row", { name: /Porsche 911 SC/ });
     await expect(row.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
     await expect(row.getByRole("cell", { name: "$89,500" })).toBeVisible();
@@ -559,14 +511,11 @@ test.describe("signed in", () => {
   }) => {
     await page.goto("/dashboard");
     const panel = page.getByRole("region", { name: /market indexes/i });
-    // Both stubbed segments render as rows, in SEGMENTS order: tiers before countries.
     const rows = panel.getByRole("button", { name: /models ·/ });
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toHaveAccessibleName(/Blue Chip Index/);
     await expect(rows.last()).toHaveAccessibleName(/German Index/);
-    // `Market` is in the stubbed data but belongs to the hero panel, not this list.
     await expect(panel.getByRole("button", { name: /Borsa Collector Car Index/ })).toHaveCount(0);
-    // Selecting a row charts it, with the membership rule spelled out under the chart.
     await rows.last().click();
     await expect(panel.getByText("Models from German makes.", { exact: false })).toBeVisible();
   });
@@ -574,7 +523,6 @@ test.describe("signed in", () => {
   test("the chart offers no window the monthly series cannot fill (stubbed)", async ({ page }) => {
     await page.goto("/dashboard");
     const ranges = page.getByRole("group", { name: /time range/i });
-    // A monthly index has no one-month window: it would hold two points.
     await expect(ranges.getByRole("button", { name: "1 month" })).toHaveCount(0);
     await expect(ranges.getByRole("button", { name: "3 months" })).toBeVisible();
   });
@@ -583,7 +531,6 @@ test.describe("signed in", () => {
     page,
   }) => {
     await page.goto("/dashboard");
-    // The index chart's buttons are the only time-range control on the page.
     await expect(page.getByRole("group", { name: /time range/i })).toHaveCount(1);
     await page.getByRole("button", { name: "3 months" }).click();
     await expect(page.getByText("Window 3 months")).toBeVisible();
@@ -609,13 +556,8 @@ test.describe("signed in", () => {
     page,
   }) => {
     await page.goto("/dashboard");
-    // Put focus in the chart's keyboard wrapper, the place a key handler is most likely to swallow it.
     await page.locator("[data-testid='headline-index-level']").click();
     await openPalette(page, "Meta+k");
-    // Radix registers the dialog as the top dismissable layer in a re-render one
-    // tick after it mounts and focuses the input; an Escape inside that gap is
-    // ignored as "not the top layer" (CI lost ~1 run in 15 to it). No person types
-    // that fast. Escape never reopens anything, so pressing until closed is safe.
     await expect(async () => {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 500 });
@@ -627,10 +569,8 @@ test.describe("signed in", () => {
     page.on("request", (request) => {
       if (request.url().includes("/rest/v1/model_price_stats")) fetches += 1;
     });
-    // Auctions shows no model data of its own, so only search could ask for it.
     await page.goto("/auctions");
     await expect(page.getByRole("heading", { level: 1, name: "Auctions" })).toBeVisible();
-    // Give the idle-time palette prefetch time to land and mount the palette.
     await page.waitForTimeout(2500);
     expect(fetches).toBe(0);
 
@@ -661,7 +601,6 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     const cell = (id: string) => page.locator(`[data-panel="${id}"]`);
     await expect(cell("watchlist")).toHaveAttribute("data-cell", /^8,\d+,4,/);
-    // Normal mode: no grips, no resize handles.
     await expect(page.getByRole("button", { name: /^Move or resize/ })).toHaveCount(0);
     await expect(page.locator("[data-resize]")).toHaveCount(0);
 
@@ -669,7 +608,6 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("edit-hint")).toBeVisible();
     await expect(page.getByRole("button", { name: "Move or resize Watchlist" })).toBeVisible();
 
-    // Drag the watchlist by its header onto the index panel's left edge.
     const from = await cell("watchlist").locator("header").boundingBox();
     const onto = await cell("index").boundingBox();
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -693,19 +631,16 @@ test.describe("signed in", () => {
     const cell = (id: string) => page.locator(`[data-panel="${id}"]`);
     await page.getByRole("button", { name: "Arrange" }).click();
 
-    // Shift+Left moves the index's right edge one column, and the watchlist takes it.
     await page.getByRole("button", { name: "Move or resize Collector Car Index" }).focus();
     await page.keyboard.press("Shift+ArrowLeft");
     await expect(cell("index")).toHaveAttribute("data-cell", /^0,\d+,7,/);
     await expect(cell("watchlist")).toHaveAttribute("data-cell", /^7,\d+,5,/);
-    // Arrow keys swap with the neighbour; focus stays on the grip.
     await page.keyboard.press("ArrowRight");
     await expect(cell("index")).toHaveAttribute("data-cell", /^5,\d+,7,/);
     await expect(page.getByRole("button", { name: "Move or resize Collector Car Index" })).toBeFocused();
 
     await page.getByRole("button", { name: "Reset layout" }).click();
     await expect(cell("index")).toHaveAttribute("data-cell", /^0,\d+,8,/);
-    // Escape leaves edit mode.
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("edit-hint")).toHaveCount(0);
   });
@@ -723,7 +658,6 @@ test.describe("signed in", () => {
   test("movers leave out thin markets; the watchlist suggests liquid models (stubbed)", async ({
     page,
   }) => {
-    // One liquid model rising, one thin market (3 sales) with a huge jump.
     const thin = {
       ...stubModelRow,
       slug: "yugo/gv",
@@ -748,7 +682,6 @@ test.describe("signed in", () => {
     await expect(movers.getByRole("link", { name: /Porsche 911 SC/ })).toBeVisible();
     await expect(movers.getByText("Yugo GV")).toHaveCount(0);
 
-    // Nothing tracked yet: suggestions, liquid model first, one click to track.
     const watchlist = page.locator("section", { has: page.locator("#watchlist-heading") });
     await expect(watchlist.getByText("Nothing tracked yet")).toBeVisible();
     await expect(watchlist.getByRole("listitem").first()).toContainText("Porsche 911 SC");
@@ -762,24 +695,19 @@ test.describe("signed in", () => {
     await page.goto("/dashboard");
     const chart = page.getByTestId("stock-chart").first();
     await expect(chart).toBeVisible();
-    // Wait for Recharts to lay out the plot before measuring.
     await expect(chart.locator(".recharts-cartesian-grid")).toBeVisible();
     const box = await chart.boundingBox();
     const y = box.y + box.height / 2;
 
-    // Hovering the first month reads that month's level in the header.
     await page.mouse.move(box.x + 30, y);
     await expect(page.getByTestId("headline-index-level")).toHaveText("100.00");
 
-    // Press-drag measures the span and then lets go of it: the window is
-    // the reader's to choose from the range buttons, and a drag never changes it.
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.6, y, { steps: 6 });
     await page.mouse.up();
     await expect(page.getByRole("button", { name: "Reset zoom" })).toHaveCount(0);
     await expect(page.getByTestId("headline-index-level")).toBeVisible();
 
-    // A mouse click never leaves a focus outline on the chart.
     await page.mouse.click(box.x + 40, y);
     const outline = await chart.evaluate((el) => getComputedStyle(el).outlineStyle);
     expect(outline).toBe("none");
@@ -808,7 +736,6 @@ test.describe("signed in", () => {
       page.getByRole("heading", { level: 1, name: "Porsche 911 SC" }),
     ).toBeVisible();
     await expect(page.getByText("$89,500").first()).toBeVisible();
-    // Stat strip, sale legend and breadcrumb come from the same stubbed rows.
     await expect(page.getByText("Sales · 12 mo")).toBeVisible();
     await expect(page.getByText("Individual sale")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
@@ -829,7 +756,6 @@ test.describe("signed in", () => {
       "https://commons.wikimedia.org/wiki/File:Porsche_911_SC.jpg",
     );
     await expect(page.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
-    // Listing photos are never rendered: no image may come from BaT.
     await expect(page.locator('img[src*="bringatrailer.com"]')).toHaveCount(0);
   });
 
@@ -853,33 +779,26 @@ test.describe("signed in", () => {
     const panel = page.getByTestId("price-model");
     const estimate = panel.getByTestId("price-estimate");
 
-    // Every control starts at the typical car, so the estimate is the median.
     await expect(estimate).toHaveText("$89,500");
     await expect(panel.getByText("At the model median.")).toBeVisible();
 
-    // Half the typical mileage, at this model's elasticity of -0.2: 2^0.2 = +15%.
     await panel.getByRole("textbox", { name: "Odometer, miles" }).fill("30000");
     await expect(panel.getByText("+15%", { exact: true })).toBeVisible();
     await expect(estimate).not.toHaveText("$89,500");
 
-    // A control appears only for an attribute that varies within the model.
     await expect(panel.getByRole("group", { name: "Manual gearbox" })).toBeVisible();
     await expect(panel.getByRole("group", { name: "Euro, JDM or RHD spec" })).toHaveCount(0);
 
-    // Back to typical mileage, then an automatic. 90% of these are manual, so an
-    // automatic sits 0.9 of the manual weight below: exp(-0.0854 x 0.9) - 1 = -7.4%.
     await panel.getByRole("textbox", { name: "Odometer, miles" }).fill("");
     await panel.getByRole("group", { name: "Manual gearbox" }).getByRole("button", { name: "No" }).click();
     await expect(panel.getByText("−7.4%", { exact: true })).toBeVisible();
 
-    // The invented value-factor card this replaced is gone.
     await expect(page.getByText("Matching numbers")).toHaveCount(0);
   });
 
   test("car page links a model and its variants: make, model, variant (stubbed)", async ({
     page,
   }) => {
-    // A variant split off the 911 SC page, priced well above it.
     const variant = {
       ...stubModelRow,
       slug: "porsche/911-sc-weissach",
@@ -905,7 +824,6 @@ test.describe("signed in", () => {
     await family.getByRole("link", { name: /911 SC Weissach/ }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Porsche 911 SC Weissach" })).toBeVisible();
-    // The breadcrumb runs through the parent model.
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "911 SC" }),
     ).toHaveAttribute("href", "/car/porsche/911-sc");
@@ -918,7 +836,6 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /porsche/i }),
     ).toBeVisible();
-    // The stat strip leads with the tracked-model count.
     await expect(page.getByText("Models tracked")).toBeVisible();
     await expect(page.getByRole("link", { name: "911 SC", exact: true }).first()).toBeVisible();
     await expect(
@@ -933,7 +850,6 @@ test.describe("signed in", () => {
     const models = page.getByRole("table");
     const thumb = models.getByRole("img", { name: "1981 Porsche 911 SC" });
     await expect(thumb).toBeVisible();
-    // The small Wikimedia width, never a listing photo; credit on hover.
     await expect(thumb).toHaveAttribute("src", /^https:\/\/upload\.wikimedia\.org\/.+\/500px-Porsche_911_SC\.jpg$/);
     await expect(thumb.locator("..")).toHaveAttribute("title", "1981 Porsche 911 SC. Photo: Test Author / CC BY-SA 4.0");
 
@@ -1018,12 +934,8 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Auctions" }),
     ).toBeVisible();
-    // The Supabase-backed table is on the RESULTS tab (default tab is LIVE).
     await page.getByRole("button", { name: "RESULTS" }).click();
-    // Row rendered from the stubbed Supabase response, not mock data.
     await expect(page.getByText("1981 Porsche 911 SC")).toBeVisible();
-    // "$85,000" also appears in the summary stats (avg price of the single
-    // stub row), so target the table cell specifically.
     await expect(page.getByRole("cell", { name: "$85,000" })).toBeVisible();
   });
 
@@ -1031,16 +943,13 @@ test.describe("signed in", () => {
     page,
   }) => {
     await page.goto("/auctions");
-    // Both running auctions are live; only the 45-minute one closes within 24 hours.
     await expect(page.getByText("2 Live Now")).toBeVisible();
     await expect(page.getByText("1 Ending Today")).toBeVisible();
 
     const firebird = page.getByRole("link", { name: /Pontiac Firebird/ });
     await expect(firebird).toBeVisible();
-    // A card goes to BaT: the bid and the bidding live there, not here.
     await expect(firebird).toHaveAttribute("href", /bringatrailer\.com\/listing\//);
     await expect(page.getByText("$30,750")).toBeVisible();
-    // The sync time is quoted so an hour-old bid is not read as live.
     await expect(page.getByText(/Synced \d{2}:\d{2}/)).toBeVisible();
 
     await page.getByRole("button", { name: "ENDING SOON" }).click();
@@ -1087,7 +996,6 @@ test.describe("signed in", () => {
       page.getByRole("heading", { level: 1, name: "Settings" }),
     ).toBeVisible();
     await expect(page.getByText("Google", { exact: true })).toBeVisible();
-    // Unlinked providers offer Connect; the only linked one can't be removed.
     await expect(page.getByRole("button", { name: "Connect" })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Disconnect" })).toHaveCount(
       0,

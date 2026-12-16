@@ -82,7 +82,6 @@ export default {
         lg: "var(--radius)",
         md: "max(0px, calc(var(--radius) - 2px))",
         sm: "max(0px, calc(var(--radius) - 4px))",
-        // Direction A is square-cornered; keep hand-written rounded-xl/2xl in step.
         xl: "var(--radius)",
         "2xl": "var(--radius)",
         DEFAULT: "var(--radius)",

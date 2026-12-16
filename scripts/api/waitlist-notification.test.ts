@@ -1,20 +1,13 @@
-// @vitest-environment node
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../../api/waitlist-notification";
 
-/**
- * The waitlist webhook (`api/waitlist-notification.ts`): HMAC and freshness
- * check, payload validation, then one email through Resend. Lives outside `api/`
- * because Vercel deploys every file there as a function.
- */
 
 const SECRET = "test-webhook-secret";
 const RESEND_ID = "4ef9a417-02e9-4d39-ad75-9611e0fcc33c";
 
 const record = {
   id: "0b6b6c7e-3f1a-4c2d-9a8b-1f2e3d4c5b6a",
-  // As Postgres serialises timestamptz in a webhook payload: microseconds, +00:00.
   created_at: "2026-12-11T12:34:56.123456+00:00",
   name: "Ada Lovelace",
   email: "ada@example.com",

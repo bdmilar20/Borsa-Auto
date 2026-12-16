@@ -1,14 +1,3 @@
-// Data contracts for the views the app and /methodology publish.
-//
-// Each check is one assertion in the dbt / Soda vocabulary (row_count, not_null,
-// unique, accepted_values, accepted_range, relationships, freshness) plus a few
-// checks specific to the index method (base month, no gaps). A check has a
-// severity: "error" fails the run, "warn" is reported and does not. Why this is a
-// hand-written suite over the public API rather than dbt, Soda or Great
-// Expectations: ADR 0014.
-//
-// The functions here are pure, so they are unit-tested against fixtures; data.ts
-// fetches the rows and reports.
 
 export type Severity = "error" | "warn";
 
@@ -17,7 +6,6 @@ export interface CheckResult {
   check: string;
   severity: Severity;
   ok: boolean;
-  /** What was measured; for a failure, the first offending values. */
   detail: string;
 }
 
@@ -52,11 +40,8 @@ export interface FreshnessRow {
   last_at: string;
 }
 
-// Mirrors INDEX_PARAMS in src/lib/collectorIndex.ts and the index migration;
-// contracts.test.ts fails if they drift.
 export const INDEX_BASE_MONTH = "2020-01-01";
 export const INDEX_BASE_LEVEL = 100;
-/** Mirrors SEGMENTS in src/lib/indexSegments.ts. */
 export const SEGMENT_KEYS = [
   "Market",
   "Blue Chip",
@@ -68,24 +53,11 @@ export const SEGMENT_KEYS = [
   "Italian",
   "Japanese",
 ] as const;
-/** model_price_stats carries five years of monthly points. */
 export const MEDIAN_POINTS = 60;
-/**
- * A month-on-month index move this large is possible but suspicious: each model's
- * relative is already clipped to 0.5–2 (ADR 0003), so it warns rather than fails.
- */
 export const MAX_MONTHLY_MOVE = 0.2;
 
 const HOUR = 3_600_000;
 
-/**
- * Per source of data_freshness(): warn and error ages, in hours. The errors are
- * set from the published refresh schedule in docs/PROJECT.md, with room for one
- * missed run. latest_result is a calendar date read as its midnight, and the
- * 06:42 ingest only adds yesterday's sales, so it is 55 h old just before an
- * on-time ingest; its limit is the footer's own rule (2 days x LATE_AFTER in
- * src/lib/dataQuality.ts), which fails from the midnight after one missed ingest.
- */
 export const FRESHNESS_HOURS: Record<string, { warn: number | null; error: number }> = {
   results_ingest: { warn: 30, error: 48 },
   latest_result: { warn: null, error: 72 },
@@ -97,7 +69,6 @@ export const FRESHNESS_HOURS: Record<string, { warn: number | null; error: numbe
   watchdog: { warn: 2, error: 6 },
 };
 
-// ---------- helpers ----------
 
 const SAMPLE = 5;
 
@@ -116,7 +87,6 @@ function result(dataset: string, check: string, severity: Severity, bad: unknown
   };
 }
 
-/** "2020-01-01" -> 24240 (months since year 0), for gap arithmetic. */
 export function monthIndex(month: string): number {
   const [y, m] = month.split("-").map(Number);
   return y * 12 + (m - 1);
@@ -156,7 +126,6 @@ export function unique<T>(dataset: string, rows: T[], name: string, key: (row: T
   return result(dataset, `unique(${name})`, "error", [...dupes], `${seen.size} distinct`, "duplicated keys");
 }
 
-/** Months in `months` (sorted or not) that are missing between the first and the last. */
 export function monthGaps(months: string[]): string[] {
   const idx = [...new Set(months.map(monthIndex))].sort((a, b) => a - b);
   const gaps: string[] = [];
@@ -168,13 +137,7 @@ export function monthGaps(months: string[]): string[] {
   return gaps;
 }
 
-// ---------- index series ----------
 
-/**
- * Checks one index series (the headline or one segment): base month, no gaps,
- * positive levels, plausible moves, only the latest month provisional, and the
- * latest month current.
- */
 export function seriesChecks(dataset: string, rows: IndexRow[], now: Date): CheckResult[] {
   const series = rows
     .filter((r): r is IndexRow & { month_start: string } => r.month_start !== null)
@@ -224,8 +187,6 @@ export function seriesChecks(dataset: string, rows: IndexRow[], now: Date): Chec
   out.push({
     dataset,
     check: "freshness(latest month)",
-    // One month behind happens for an hour after midnight on the 1st, before the
-    // :12 refresh; more than that means the refresh has stopped.
     severity: behind > 1 ? "error" : "warn",
     ok: behind <= 0,
     detail: `latest month ${latest}, current ${monthOf(now)}`,
@@ -256,8 +217,6 @@ export function segmentChecks(rows: SegmentRow[], headline: IndexRow[], now: Dat
   out.push(result(ds, "accepted_values(segment)", "error", [...present].filter((s) => !accepted.has(s)), `${present.size} segments`, "unknown segments"));
   out.push(result(ds, "every segment present", "error", SEGMENT_KEYS.filter((s) => !present.has(s)), "all present", "missing segments"));
 
-  // Each segment is a series in its own right; report a failing check once,
-  // naming the segments, instead of nine times.
   const bySegment = new Map<string, SegmentRow[]>();
   for (const r of rows) {
     if (r.segment === null) continue;
@@ -278,7 +237,6 @@ export function segmentChecks(rows: SegmentRow[], headline: IndexRow[], now: Dat
     out.push(result(ds, `${check}, per segment`, severity, failures, `${bySegment.size} segments`, "segments"));
   }
 
-  // relationships: the headline view is the Market segment, row for row.
   const market = new Map(rows.filter((r) => r.segment === "Market").map((r) => [r.month_start, toNumber(r.level)]));
   const mismatched = headline
     .filter((r) => market.get(r.month_start) !== toNumber(r.level))
@@ -288,7 +246,6 @@ export function segmentChecks(rows: SegmentRow[], headline: IndexRow[], now: Dat
   return out;
 }
 
-// ---------- model prices ----------
 
 export function modelPriceChecks(rows: ModelPriceRow[], now: Date): CheckResult[] {
   const ds = "model_price_stats";
@@ -319,8 +276,6 @@ export function modelPriceChecks(rows: ModelPriceRow[], now: Date): CheckResult[
   }
   out.push(result(ds, "accepted_range(monthly_median > 0)", "error", badMedian, "every median positive", "rows"));
 
-  // A model sold inside the five-year window has at least one median there; a
-  // model whose last sale is older legitimately has none.
   const noMedian = rows
     .filter((r) => r.last_sale_date && r.first_month && r.last_sale_date >= r.first_month)
     .filter((r) => (r.monthly_median ?? []).every((v) => v === null))
@@ -341,22 +296,12 @@ export function modelPriceChecks(rows: ModelPriceRow[], now: Date): CheckResult[
   const future = rows.filter((r) => r.last_sale_date && r.last_sale_date > today).map((r) => `${r.slug}: ${r.last_sale_date}`);
   out.push(result(ds, "last_sale_date not in the future", "error", future, `none after ${today}`, "rows"));
 
-  // A parent page with no stock vehicle lots of its own drops out of the view, so
-  // an orphan is a known edge case (ADR 0005), reported rather than failed.
   const orphans = rows.filter((r) => r.parent_slug && !slugs.has(r.parent_slug)).map((r) => `${r.slug} -> ${r.parent_slug}`);
   out.push(result(ds, "relationships(parent_slug -> slug)", "warn", orphans, "every parent present", "orphans"));
   return out;
 }
 
-// ---------- auctions, via the data-quality funnel ----------
 
-/**
- * The anon role has a 3 s statement timeout, and a filtered count over the
- * 255k-row `auctions` table takes longer, so the source table is checked through
- * `data_quality_funnel`: one row per stage, rebuilt daily at 07:40 UTC from every
- * `auctions` row. Measured bounds and the full profile: docs/PROJECT.md, Data
- * quality → Source profile.
- */
 export interface FunnelRow {
   stage: string | null;
   n: number | string | null;
@@ -364,7 +309,6 @@ export interface FunnelRow {
   reason_disagrees: number | string | null;
 }
 
-/** Mirrors STAGES in src/lib/dataQuality.ts; contracts.test.ts fails if they drift. */
 export const FUNNEL_STAGES = [
   "reserve_not_met",
   "no_result",
@@ -379,10 +323,6 @@ export const FUNNEL_STAGES = [
   "index",
 ] as const;
 
-/**
- * Sold share of all results (everything but `reserve_not_met`): 78.6% on
- * 2026-12-11. A move outside this band means outcomes are being misparsed.
- */
 export const SELL_THROUGH = [0.6, 0.9] as const;
 
 export function funnelChecks(rows: FunnelRow[]): CheckResult[] {
@@ -398,9 +338,7 @@ export function funnelChecks(rows: FunnelRow[]): CheckResult[] {
     { dataset: ds, check: "results > 0", severity: "error", ok: total > 0, detail: `${total} results` },
     unique(ds, rows, "stage", (r) => String(r.stage)),
     result(ds, "accepted_values(stage)", "error", rows.map((r) => String(r.stage)).filter((s) => !known.has(s)), `${rows.length} stages`, "unknown stages"),
-    // auctions.is_priced (kept by the ingest trigger) must match the classifier.
     result(ds, "is_priced agrees with the stage", "error", disagree("priced_flag_disagrees"), "0 rows disagree", "stages"),
-    // comparable_exclusion_reason() must use the same patterns as is_comparable_sale().
     result(ds, "exclusion reason agrees with is_comparable_sale", "error", disagree("reason_disagrees"), "0 rows disagree", "stages"),
     {
       dataset: ds,
@@ -412,7 +350,6 @@ export function funnelChecks(rows: FunnelRow[]): CheckResult[] {
   ];
 }
 
-// ---------- freshness ----------
 
 export function freshnessChecks(rows: FreshnessRow[], now: Date): CheckResult[] {
   const ds = "data_freshness()";
@@ -440,7 +377,6 @@ export function freshnessChecks(rows: FreshnessRow[], now: Date): CheckResult[] 
   return out;
 }
 
-// ---------- report ----------
 
 export interface Outcome {
   errors: CheckResult[];
@@ -448,7 +384,6 @@ export interface Outcome {
   passed: CheckResult[];
 }
 
-/** "0 failed, 1 warning, 39 passed". */
 export function counts({ errors, warnings, passed }: Outcome): string {
   return `${errors.length} failed, ${warnings.length} warning${warnings.length === 1 ? "" : "s"}, ${passed.length} passed`;
 }
@@ -465,7 +400,6 @@ function cell(text: string): string {
   return text.replace(/\|/g, "\\|").replace(/\n/g, " ");
 }
 
-/** Markdown for the GitHub job summary: failures first, then the full table. */
 export function toMarkdown(results: CheckResult[], now: Date): string {
   const outcome = summarize(results);
   const status = (r: CheckResult) => (r.ok ? "pass" : r.severity === "error" ? "**FAIL**" : "warn");

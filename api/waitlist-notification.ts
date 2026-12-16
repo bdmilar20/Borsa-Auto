@@ -1,8 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
-// Only Supabase's private outbox calls this route. A saved INSERT authorizes
-// each notification; browsers never get the webhook secret or email API key.
 const notification = z.object({
   type: z.literal("INSERT"),
   schema: z.literal("public"),
@@ -26,7 +24,6 @@ const label = (value: string | null) => value?.replaceAll("_", " ") || "Not prov
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.WAITLIST_WEBHOOK_SECRET;
   const apiKey = process.env.RESEND_API_KEY;
-  // The owner's inbox comes from the environment so no personal address is in the repo.
   const notifyTo = process.env.WAITLIST_NOTIFY_TO;
   if (!secret || !apiKey || !notifyTo) {
     return Response.json({ error: "Notifications are not configured." }, { status: 503 });
@@ -59,7 +56,6 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const record = parsed.data.record;
-  // Plain text keeps visitor-supplied content out of HTML and email headers.
   const text = [
     "A new interest form response was saved to Borsa Auto.",
     `Name: ${record.name}`,

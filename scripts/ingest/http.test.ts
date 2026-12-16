@@ -1,10 +1,8 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import { fetchWithRetry, parseRetryAfter, retryDelayMs } from "./http";
 
 const respond = (status: number, headers: Record<string, string> = {}) => new Response(null, { status, headers });
 
-/** A fetch that plays back `outcomes` in order: a status, or an error to throw. */
 function scripted(outcomes: (number | Error)[]) {
   const calls: string[] = [];
   const fetchImpl: typeof fetch = async (url: string | URL | Request) => {

@@ -1,22 +1,9 @@
-// Runs the BaT ingest jobs inside Supabase, on pg_cron's schedule (ADR 0015).
-//
-// pg_cron calls public.invoke_ingest(job), which POSTs {"job": "live" | "daily"}
-// here with the shared secret from Vault in `x-ingest-secret`. The function
-// answers 202 at once and finishes the job in the background, so the caller's
-// request never waits on BaT. The jobs are the same code GitHub Actions runs
-// by hand (scripts/ingest/), and each records its own ingest_runs row.
-//
-// Deployed with verify_jwt off: the secret check below is the authentication,
-// and it fails closed when the secret or the check is missing.
 
 import { runDaily } from "../../../scripts/ingest/daily.ts";
 import { runLive } from "../../../scripts/ingest/live.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
-// The platform stops a function after 150 seconds of wall clock on the free
-// plan. The daily job stops looking up listings after this long, stores what
-// it has, and leaves the rest to the next scheduled call.
 const DAILY_BUDGET_MS = 100_000;
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";

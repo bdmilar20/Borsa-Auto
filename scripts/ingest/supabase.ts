@@ -1,8 +1,3 @@
-// Minimal PostgREST writer. Ingest runs outside the browser with a Supabase
-// secret key (sb_secret_...), which bypasses RLS; never ship it to the client.
-//
-// Requests go through fetchWithRetry: reads, and writes that are upserts on a
-// natural key, give the same result however many times they are repeated.
 
 import { fetchWithRetry } from "./http.ts";
 
@@ -21,14 +16,11 @@ export function targetFromEnv(env: NodeJS.ProcessEnv = process.env): SupabaseTar
 }
 
 const authHeaders = (target: SupabaseTarget) => ({
-  // Secret keys are not JWTs, so they go in apikey only, never Authorization.
   apikey: target.secretKey,
 });
 
-/** Returns which of `urls` are already in `auctions`. */
 export async function existingUrls(target: SupabaseTarget, urls: string[]): Promise<Set<string>> {
   const found = new Set<string>();
-  // Keep each request URL comfortably short.
   for (let i = 0; i < urls.length; i += 50) {
     const list = urls
       .slice(i, i + 50)
@@ -44,18 +36,6 @@ export async function existingUrls(target: SupabaseTarget, urls: string[]): Prom
   return found;
 }
 
-/**
- * Upserts rows on the unique `url` column.
- *
- * `ignore` keeps the first copy of a listing, which matters during backfill
- * because one listing can appear under more than one BaT model page.
- * `merge` refreshes existing rows and is what scheduled runs use.
- *
- * Returns how many rows the table kept. That can be fewer than were sent:
- * the auctions_before_insert trigger silently drops lots with no model year
- * in the payload or the URL (signs, wheels, luggage), and `ignore` drops
- * duplicates.
- */
 export async function upsertAuctions<Row extends { url: string }>(
   target: SupabaseTarget,
   rows: Row[],

@@ -1,13 +1,5 @@
 import { test, expect, daysAgo, monthStart, type ModelStatsRow, type SaleRow } from "./fixtures/app";
 
-/**
- * The car page's price drivers and model family, against data written here.
- *
- * A 993 with two variants and 30 recent sales over three model years: price
- * falls as mileage rises (a $10,000 drop per 10,000 miles from $150,000), so
- * the median-by-mileage line must run downhill, and 1997 cars carry a $20,000
- * premium over 1995 cars at the same mileage.
- */
 const flat = (price: number) => Array.from({ length: 60 }, (_, i) => price - (59 - i) * 100);
 
 const model = (slug: string, name: string, price: number, extra: Partial<ModelStatsRow> = {}): ModelStatsRow => ({
@@ -27,7 +19,6 @@ const model = (slug: string, name: string, price: number, extra: Partial<ModelSt
 const MODELS = [
   model("porsche/993", "993", 120_000),
   model("porsche/993-turbo", "993 Turbo", 250_000, { parent_slug: "porsche/993", sales_12m: 9 }),
-  // Two sales a month: too thin to quote a change at either end of the window.
   model("porsche/993-rs", "993 RS", 400_000, {
     parent_slug: "porsche/993",
     sales_12m: 2,
@@ -63,11 +54,8 @@ test.describe("car page price drivers", () => {
 
     const scatter = page.getByRole("img", { name: /Price against mileage for 30 recent results/ });
     await expect(scatter).toBeVisible();
-    // 29 sold dots plus five band medians; the bid-to is a diamond path.
     await expect(scatter.locator(".recharts-scatter-symbol")).toHaveCount(30 + 5);
     await expect(page.getByText("Log price scale", { exact: false })).toBeVisible();
-    // 29 sold split 5/6/6/6/6. Lowest band, 4k–20k mi: $130k…$146k plus one 1997
-    // at $158k, median $142,000. Highest, 96k–116k mi: median of $46k and $50k.
     await expect(page.getByText("Median $142,000 under 20k miles, $48,000 above 96k miles.")).toBeVisible();
   });
 
@@ -78,7 +66,6 @@ test.describe("car page price drivers", () => {
     const year = (y: number) => page.getByRole("row").filter({ hasText: String(y) }).first();
     await expect(year(1995)).toContainText("10");
     await expect(year(1997)).toContainText("10");
-    // 1997 rows carry the premium; 1996 sits between on mileage alone.
     const median = async (y: number) =>
       Number((await year(y).getByRole("cell").nth(2).innerText()).replace(/[^0-9]/g, ""));
     expect(await median(1997)).toBeGreaterThan(await median(1995));
@@ -86,7 +73,6 @@ test.describe("car page price drivers", () => {
 
   test("the model family compares every variant with its own change", async ({ page }) => {
     await page.goto("/car/porsche/993");
-    // Chips are labelled and carry the 12-month count on hover.
     await expect(page.getByText("Variants · median")).toBeVisible();
     const chips = page.getByRole("navigation", { name: "993 variants" });
     await expect(chips.getByRole("link", { name: /RS/ })).toHaveAttribute("title", /2 sold in 12 months/);
@@ -97,7 +83,6 @@ test.describe("car page price drivers", () => {
     const row = (name: string) => family.getByRole("row").filter({ has: page.getByText(name, { exact: true }) });
     await expect(row("993")).toHaveAttribute("aria-current", "page");
     await expect(row("993 Turbo")).toContainText("$250,000");
-    // 5Y: each series climbs $5,900 over its window, measured by changeOver.
     await expect(row("993 Turbo")).toContainText("+2.4%");
     await expect(row("993 RS")).toContainText("1995–1996");
     await expect(row("993 RS").getByRole("cell").nth(3)).toHaveText("—");

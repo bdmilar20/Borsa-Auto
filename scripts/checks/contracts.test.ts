@@ -27,7 +27,6 @@ import {
 
 const NOW = new Date("2026-12-11T08:00:00Z");
 
-/** Monthly rows from 2020-01 through 2026-12, the last provisional. */
 function series(level: (i: number) => number | string | null = (i) => (i === 0 ? 100 : 100 + i / 10)): IndexRow[] {
   const rows: IndexRow[] = [];
   for (let i = 0; i < 84; i++) {
