@@ -102,7 +102,7 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
   const months = monthsIn(range);
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
-  const interests = toInterests(preferences);
+  const interests = useMemo(() => toInterests(preferences), [preferences]);
   const hasInterests = interests.makes.length + interests.eras.length > 0;
   // null until the user picks; then the choice wins over the data-driven default.
   const [choice, setChoice] = useState<"all" | "mine" | null>(null);
@@ -110,8 +110,7 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
   const eligible = useMemo(() => models.filter((car) => isMoverEligible(car, months)), [models, months]);
   const mine = useMemo(
     () => (hasInterests ? filterToInterests(eligible, interests) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [eligible, hasInterests, preferences],
+    [eligible, hasInterests, interests],
   );
   // Default to the user's makes only when there are enough of them to fill a list.
   const scope = hasInterests ? (choice ?? (mine.length >= 3 ? "mine" : "all")) : "all";

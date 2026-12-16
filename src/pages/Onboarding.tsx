@@ -102,7 +102,8 @@ const Onboarding = () => {
   const next = () => setStepIndex((i) => Math.min(STEPS.length - 1, i + 1));
   const back = () => setStepIndex((i) => Math.max(0, i - 1));
 
-  const starter = useMemo(() => starterWatchlist(models, answers, 6), [models, answers.makes, answers.eras, answers.budget]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { makes, eras, budget } = answers;
+  const starter = useMemo(() => starterWatchlist(models, { makes, eras, budget }, 6), [models, makes, eras, budget]);
   const selectedIds = starter.map((m) => m.id).filter((id) => !unchecked.includes(id));
 
   const onboardedAt = preferences.onboardedAt ?? new Date().toISOString();

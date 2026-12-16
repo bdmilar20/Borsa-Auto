@@ -37,12 +37,15 @@ export const useAuthSettings = () =>
     staleTime: 60 * 60_000,
   });
 
+const hasControlCharacter = (text: string): boolean =>
+  [...text].some((ch) => {
+    const code = ch.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f;
+  });
+
 /** Same-origin paths only, so ?next= can't send someone off-site after sign-in. */
 export const safeNext = (next: string | null): string => {
-  // URL parsers drop tabs and newlines, so "/\t/evil.example" would become
-  // "//evil.example"; refuse any whitespace or control character outright.
-  // eslint-disable-next-line no-control-regex
-  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s\u0000-\u001f\u007f]/.test(next)) {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s]/.test(next) || hasControlCharacter(next)) {
     return "/dashboard";
   }
   return next;
