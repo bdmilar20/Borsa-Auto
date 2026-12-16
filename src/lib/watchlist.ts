@@ -5,6 +5,7 @@ import {
   type Watchlist,
 } from "@/lib/preferences";
 
+
 const KEY = "borsa.watchlist.v1";
 export const WATCHLIST_OWNER_KEY = "borsa.watchlist.owner.v1";
 

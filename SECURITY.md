@@ -44,6 +44,8 @@ uses PKCE for OAuth and a localhost placeholder only when configuration is missi
 delays. `RequireAuth` (`src/components/auth/RequireAuth.tsx`) is the gate for signed-in
 routes; its development-only `VITE_DEV_AUTH_BYPASS` path is compiled out of production
 builds. The public routes are `/login`, `/auth/callback`, `/methodology`, `/data`,
-`/research` and `/research/:kind/:slug`, and they read only public market data. `useAuth`
-must remain loading until the stored session is known, while `AuthCallback` waits for that
-state before redirecting so a valid OAuth return is not sent to login prematurely.
+`/research` and `/research/:kind/:slug`, and they read only public market data. The first
+Supabase auth event ends loading. `AuthCallback` immediately redirects OAuth errors to
+`/login`. Otherwise a session redirects to `safeNext(next)`. Without a session, it redirects
+to `/login` only when loading has ended and there is no nonempty `code`. With a code it
+keeps waiting even after loading ends.
