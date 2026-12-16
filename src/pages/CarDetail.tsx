@@ -37,22 +37,13 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANALYSIS"];
 
-/**
- * Resolves `/car/:make/:model` to a model, then renders it once loaded. A model
- * with no priced row of its own but with priced variants (ADR 0005) lists them
- * instead of reading "Model not found".
- */
 const CarDetail = () => {
   const { make, model } = useParams();
   const id = `${make}/${model}`;
   const { data: models, isLoading, isError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
   const split = !car && models ? familyOf(id, models) : null;
-  // A variant can sit under another make's page (Honda NSX-R under Acura), so
-  // the make shown is the one in the URL where a variant shares it.
   const splitMake = split && (split.variants.find((v) => v.id.startsWith(`${make}/`)) ?? split.variants[0]).make;
-  // A model with no sale in the five-year window is left out of `models`; its
-  // own row says when it last sold.
   const dormantQuery = useDormantModel(id, Boolean(models) && !car && !split);
   const dormant = dormantQuery.data ?? null;
   const loading = isLoading || dormantQuery.isLoading;
@@ -116,14 +107,12 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const markers = useMemo(() => (history ? salesToMarkers(history.sales) : undefined), [history]);
   const volume = useMemo(() => (history ? monthlySalesCounts(history.sales) : undefined), [history]);
   const hasBids = Boolean(history?.sales.some((x) => x.outcome === "bid_to"));
-  // Price drivers read the last two years, like the value band.
   const driverSales = useMemo(() => (history ? recentSales(history.sales) : []), [history]);
   const years = useMemo(() => yearBreakdown(driverSales), [driverSales]);
 
   const peak = Math.max(...car.priceHistory);
 
   const wide = useIsWide();
-  // Make → model → variant: a variant's breadcrumb runs through its model.
   const family = useMemo(() => familyOf(car.id, models), [car.id, models]);
   const parent = family && family.id !== car.id ? family : null;
   const rightPanel = (
@@ -146,8 +135,6 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         Add to My Garage
       </Link>
 
-      {/* Bound to the same store the dashboard rail reads, so starring here
-          shows up there. */}
       <button
         onClick={() => toggleWatch(car.id)}
         aria-pressed={watched}
@@ -181,11 +168,8 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
 
       <ModelFamily car={car} family={family} />
 
-      {/* On wide screens the photo heads the right panel; narrower, it leads the page. */}
       {!wide && <ModelPhoto slug={car.id} make={car.make} className="mb-6 max-w-xl" />}
 
-      {/* The chart owns the readout: hovering or dragging rewrites the price and
-          change beside the title, and falls back to the window's close. */}
       <StockChart
         points={points}
         format={USD_FORMAT}
@@ -240,8 +224,6 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
 
       <SaleChartLegend hasMarkers={Boolean(markers?.length)} hasBids={hasBids} hasVolume={Boolean(volume?.length)} />
 
-      {/* Content tabs */}
-      {/* Four labels outgrow a phone, so the row scrolls rather than widening the page. */}
       <div className="mt-6 mb-6 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
         {tabs.map((t, i) => (
           <button

@@ -41,4 +41,9 @@ cannot be read: the app only shows public market data, and the one sensitive ser
 Code-level security invariants are kept explicit here: `src/integrations/supabase/client.ts`
 uses PKCE for OAuth and a localhost placeholder only when configuration is missing, while
 `scripts/ingest/http.ts` retries only repeatable ingest requests and caps server-requested
-delays.
+delays. `RequireAuth` (`src/components/auth/RequireAuth.tsx`) is the gate for signed-in
+routes; its development-only `VITE_DEV_AUTH_BYPASS` path is compiled out of production
+builds. The public routes are `/login`, `/auth/callback`, `/methodology`, `/data`,
+`/research` and `/research/:kind/:slug`, and they read only public market data. `useAuth`
+must remain loading until the stored session is known, while `AuthCallback` waits for that
+state before redirecting so a valid OAuth return is not sent to login prematurely.

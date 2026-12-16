@@ -591,6 +591,12 @@ Things that have cost a debugging round before.
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Browser storage is optional.** `src/lib/preferences.ts` ignores localStorage read,
   write and clear failures so private browsing or a full quota cannot break the app.
+- **Auth and watchlist invariants.** `src/lib/useAuth.ts` keeps `loading` true until the
+  stored session is known; `src/pages/AuthCallback.tsx` waits for that state before deciding
+  where OAuth returns. `src/lib/watchlist.ts` uses one module store so all stars stay in sync,
+  merges local ids only when the browser is unowned or belongs to the current user, and keeps
+  remote order ahead of local-only ids. `src/main.tsx` retries one stale Vite chunk load per
+  tab, then stops retrying if the new build still cannot provide it.
 - **Statement timeouts.** The API roles are short: `anon` 3 s and `authenticated` 8 s
   (`statement_timeout` role settings), so any public read must hit an index or a
   materialized view; a filtered count over `auctions` fails with HTTP 500. MCP requests
