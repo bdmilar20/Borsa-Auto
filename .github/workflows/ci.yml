@@ -33,3 +33,24 @@ jobs:
       - run: npm run build:landing
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+
+  frozen-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Characterization tests change only in a test(characterization) PR
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD -- scripts/characterization)
+          if [ -n "$changed" ] && [[ "$TITLE" != test\(characterization\)* ]]; then
+            echo "::error::These files pin money-path behaviour and change only in a PR titled test(characterization): ..."
+            echo "$changed"
+            exit 1
+          fi

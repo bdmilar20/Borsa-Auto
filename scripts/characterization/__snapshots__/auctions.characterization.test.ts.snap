@@ -1,0 +1,171 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`auction-facing money paths > freezes live auction mapping, ordering, countdowns, bids, and sync labels 1`] = `
+{
+  "bids": [
+    "$12,500",
+    "No bids",
+    "£12,500",
+  ],
+  "ended": [
+    [
+      3,
+      true,
+    ],
+    [
+      1,
+      false,
+    ],
+    [
+      2,
+      false,
+    ],
+  ],
+  "ending": [
+    {
+      "countryCode": "US",
+      "currency": "USD",
+      "currentBid": 12500,
+      "endsAt": 1797339600000,
+      "excerpt": null,
+      "fetchedAt": 1797332400000,
+      "id": 1,
+      "make": "Porsche",
+      "noReserve": false,
+      "title": "1991 Porsche special",
+      "url": "https://example.test/1",
+      "year": 1991,
+    },
+  ],
+  "feed": {
+    "auctions": [
+      {
+        "countryCode": "US",
+        "currency": "USD",
+        "currentBid": 1000,
+        "endsAt": 1797249600000,
+        "excerpt": null,
+        "fetchedAt": 1797332400000,
+        "id": 3,
+        "make": "Porsche",
+        "noReserve": true,
+        "title": "1993 Porsche special",
+        "url": "https://example.test/3",
+        "year": 1993,
+      },
+      {
+        "countryCode": "US",
+        "currency": "USD",
+        "currentBid": 12500,
+        "endsAt": 1797339600000,
+        "excerpt": null,
+        "fetchedAt": 1797332400000,
+        "id": 1,
+        "make": "Porsche",
+        "noReserve": false,
+        "title": "1991 Porsche special",
+        "url": "https://example.test/1",
+        "year": 1991,
+      },
+      {
+        "countryCode": "US",
+        "currency": "GBP",
+        "currentBid": null,
+        "endsAt": 1797422400000,
+        "excerpt": null,
+        "fetchedAt": 1797332400000,
+        "id": 2,
+        "make": "Porsche",
+        "noReserve": false,
+        "title": "1992 Porsche special",
+        "url": "https://example.test/2",
+        "year": 1992,
+      },
+    ],
+    "fetchedAt": 1797332400000,
+  },
+  "sync": [
+    "Synced 06:59 AM",
+    null,
+  ],
+  "times": [
+    "1m",
+    "1h 1m",
+    "Ended",
+  ],
+}
+`;
+
+exports[`auction-facing money paths > freezes title/date notes and car-context classification 1`] = `
+{
+  "contexts": [
+    {
+      "collector": true,
+      "country": "German",
+      "decades": [
+        "1960s",
+      ],
+      "description": "1963–1967 · Sports · German",
+      "era": {
+        "decade": "1960s",
+        "label": "1963–1967",
+      },
+      "segment": "Sports",
+    },
+    {
+      "collector": false,
+      "country": "Japanese",
+      "decades": [
+        "2000s",
+        "2010s",
+        "2020s",
+      ],
+      "description": "2000–2020 · Japanese",
+      "era": {
+        "decade": "2010s",
+        "label": "2000–2020",
+      },
+      "segment": "Other",
+    },
+    {
+      "collector": true,
+      "country": "American",
+      "decades": [
+        "1940s",
+      ],
+      "description": "1940 · Classic · American",
+      "era": {
+        "decade": "1940s",
+        "label": "1940",
+      },
+      "segment": "Classic",
+    },
+    {
+      "collector": true,
+      "country": "Italian",
+      "decades": [],
+      "description": "Exotic · Italian",
+      "era": {
+        "decade": "Unknown",
+        "label": "",
+      },
+      "segment": "Exotic",
+    },
+  ],
+  "dates": [
+    "Dec 15, 2026",
+    "1986 Porsche 911 — Lot 42 · Dec 15, 2026",
+    "1986 Porsche 911",
+  ],
+  "titles": [
+    {
+      "lot": null,
+      "name": "1986 Porsche 911 Carrera — Lot 42",
+    },
+    {
+      "lot": null,
+      "name": "1995 BMW M3",
+    },
+  ],
+}
+`;
