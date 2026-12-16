@@ -6,11 +6,6 @@ import type { DormantModel, ModelFamily } from "@/lib/marketModel";
 import { formatCount } from "@/lib/marketMetrics";
 import { formatDay } from "@/lib/timeAxis";
 
-/**
- * The page of a model with no sale in the five-year window every price covers
- * (`DormantModel`). It shows when the model last sold and where its family is,
- * and no price: a median carried over five years would not be today's.
- */
 const DormantModelView = ({ model, family }: { model: DormantModel; family: ModelFamily | null }) => {
   const name = `${model.make} ${model.model}`;
   const years = model.yearStart === model.yearEnd ? `${model.yearStart}` : `${model.yearStart}–${model.yearEnd}`;

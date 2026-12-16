@@ -1,20 +1,13 @@
 import type { Preferences } from "@/lib/preferences";
 import { decodeOwned, encodeOwned, type OwnedRef } from "@/lib/garageMath";
 
-/**
- * The questionnaire's answers as the UI holds them, and the translation to and
- * from stored `Preferences`. Onboarding and Settings share these shapes so the
- * same question component edits the same data in both places.
- */
 
 export interface Answers {
   uses: string[];
   makes: string[];
-  /** Decade buckets (`1980s`), the form `relevance.ts` matches on. */
   eras: string[];
   owns: Preferences["ownsCollectorCar"];
   owned: OwnedRef[];
-  /** A `BUDGETS` key, `prefer-not`, or null when unanswered. */
   budget: string | null;
 }
 
@@ -45,7 +38,6 @@ export const USES = [
   { key: "curious", label: "Just curious" },
 ] as const;
 
-/** One chip per era; a chip stands for one or more decade buckets. */
 export const ERAS = [
   { label: "Pre-war", decades: ["1900s", "1910s", "1920s", "1930s"] },
   { label: "1940s", decades: ["1940s"] },
@@ -69,7 +61,6 @@ export interface BudgetBand {
   key: string;
   label: string;
   min: number;
-  /** Exclusive upper bound. */
   max: number;
 }
 

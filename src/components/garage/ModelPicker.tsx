@@ -11,12 +11,10 @@ interface ModelPickerProps {
   label: string;
   placeholder?: string;
   autoFocus?: boolean;
-  /** Models already chosen, left out of the results. */
   excludeIds?: string[];
   className?: string;
 }
 
-/** A combobox over the live model list: type, arrow to a result, Enter to pick. */
 const ModelPicker = ({ models, onPick, label, placeholder = "Search make or model", autoFocus, excludeIds, className }: ModelPickerProps) => {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);

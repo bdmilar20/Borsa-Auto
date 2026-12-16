@@ -2,13 +2,6 @@ import { MIN_YEAR_SALES, type YearRow } from "@/lib/comparables";
 import { formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
-/**
- * Sold results by model year: how many traded, the median, and the middle half
- * of prices drawn on one shared scale, so a premium year stands out as a band
- * sitting further right. Classic.com's market pages carry the same "model
- * year" view and caution on thin samples; years under `MIN_YEAR_SALES` sales
- * are dimmed and their median is left out of the comparison.
- */
 const YearBreakdown = ({ rows }: { rows: YearRow[] }) => {
   const solid = rows.filter((r) => r.count >= MIN_YEAR_SALES);
   const lo = Math.min(...solid.map((r) => r.p25));

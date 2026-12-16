@@ -15,25 +15,15 @@ const MODEL_LIMIT = 30;
 const SUGGESTED = 8;
 const MAKE_LIMIT = 4;
 
-/**
- * ⌘K: jump to any model or make. Results are ranked by relevance (how actively a
- * model trades, boosted for what the user follows), so the cars people actually
- * look for come first. Filtering is ours rather than cmdk's: the market is a few
- * thousand models and cmdk's fuzzy scorer would reorder what we already ranked.
- */
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The element to refocus on close; Radix only restores focus to a Dialog trigger. */
   returnFocus?: RefObject<HTMLElement | null>;
 }
 
 const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  // The palette mounts closed on every page, so it fetches the model list only
-  // once opened (TopNav prefetches it on hover or focus of the search field).
-  // After that the cached list serves every later open.
   const { data: models = [], isPending } = useMarketModels({ enabled: open });
   const { preferences } = usePreferences();
 

@@ -37,6 +37,8 @@ The project must stay free, so licensing photos from a stock or editorial servic
 
 ## Consequences
 
+**Governed code:** `src/components/shared/ModelThumb.tsx`.
+
 - Coverage is limited to models someone has reviewed: 291 models as of 2026-12-10, chosen by
   sales volume and price. Broad buckets that span several generations (an "X5 2000-2024", an
   "AMG" catch-all, hot rods) get no photo, because any one car would misrepresent most of the

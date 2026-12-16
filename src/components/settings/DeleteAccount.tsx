@@ -18,7 +18,6 @@ const DeleteAccount = () => {
       setBusy(false);
       return setNote(error.message);
     }
-    // The user row is gone server-side; drop the local tokens too.
     await supabase.auth.signOut({ scope: "local" });
     navigate("/login", { replace: true });
   };

@@ -5,12 +5,6 @@ import { useDataAsOf } from "@/lib/dataQualityQueries";
 
 const link = "transition-colors hover:text-foreground";
 
-/**
- * "Sales through Dec 9, 2026 · as of Dec 11, 2026 14:05 UTC": the newest sale
- * in the data and when prices were last recalculated, with its time zone, as
- * market data states an as-of time. Links to the freshness table on /data.
- * Quiet by design: muted text, no colour, and nothing until the date is known.
- */
 const DataAsOf = () => {
   const { data } = useDataAsOf();
   if (!data) return null;
@@ -27,7 +21,6 @@ const DataAsOf = () => {
   );
 };
 
-/** Compact footer for app pages. The landing site carries the full version. */
 const AppFooter = () => (
   <footer className="mt-16 border-t border-border py-6 text-xs text-muted-foreground">
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

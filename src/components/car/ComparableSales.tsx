@@ -16,7 +16,6 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "bid_to", label: "Bid to" },
 ];
 
-/** Which way a column sorts on its first click: newest, latest year, highest price, lowest miles. */
 const FIRST_DIR: Record<SaleSortKey, SortDir> = { date: "desc", year: "desc", price: "desc", mileage: "asc" };
 
 const SortHeader = ({
@@ -55,22 +54,13 @@ const SortHeader = ({
   );
 };
 
-/**
- * Every priced result for the model in the last five years, newest first and
- * sortable by date, model year, mileage and price: the comparable-sales table
- * Classic.com and Hagerty's past-sales pages lead with. Bid-to results stay in
- * (a buyer reading comps wants to see where bidding stopped) but are labelled
- * apart and can be filtered out. Rows link to the listing on BaT.
- */
 const ComparableSales = ({
   sales,
   fallbackName,
   complete,
 }: {
   sales: AuctionSale[];
-  /** "Porsche 993", for rows with no title. */
   fallbackName: string;
-  /** False when the history read was capped, so older results are missing. */
   complete: boolean;
 }) => {
   const [sort, setSort] = useState<{ key: SaleSortKey; dir: SortDir }>({ key: "date", dir: "desc" });
@@ -161,7 +151,6 @@ const ComparableSales = ({
                       name
                     )}
                   </td>
-                  {/* Neutral type: a missed reserve is a status, not a price move. */}
                   <td className="px-3 py-2.5 text-muted-foreground">{r.outcome === "sold" ? "Sold" : "Bid to"}</td>
                   <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">{formatUsd(r.soldPrice)}</td>
                 </tr>
