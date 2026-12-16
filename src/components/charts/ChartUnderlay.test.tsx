@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { defined } from "@/test/defined";
 import ChartUnderlay from "./ChartUnderlay";
 
 it("keeps sale and bid markers out of pointer handling even with a sale link", () => {
@@ -19,5 +20,11 @@ it("keeps sale and bid markers out of pointer handling even with a sale link", (
   );
   expect(container.querySelector("circle")?.closest("svg")).toHaveClass("pointer-events-none");
   expect(container.querySelector("path")?.closest("svg")).toHaveClass("pointer-events-none");
-  expect(container.querySelector("a, button, [tabindex]")).toBeNull();
+  expect(container.querySelector("a, button, [tabindex], [role]")).toBeNull();
+  const svg = defined(container.querySelector("svg"));
+  const overrides = Array.from(svg.querySelectorAll("*")).filter(el =>
+    /pointer-events-(auto|all)/.test(el.getAttribute("class") ?? "") ||
+    /pointer-events/.test(el.getAttribute("style") ?? "") ||
+    el.hasAttribute("pointer-events"));
+  expect(overrides).toEqual([]);
 });

@@ -64,9 +64,13 @@ it("requests local token removal only after account deletion succeeds", async ()
   expect(signOut).not.toHaveBeenCalled();
   expect(navigate).not.toHaveBeenCalled();
 
+  let finishSignOut = (_: { error: null }) => {};
+  signOut.mockReturnValueOnce(new Promise(resolve => { finishSignOut = resolve; }));
   await act(async () => submit.click());
   expect(signOut).toHaveBeenCalledWith({ scope: "local" });
-  expect(signOut).toHaveBeenCalledBefore(navigate);
+  expect(navigate).not.toHaveBeenCalled();
+
+  await act(async () => finishSignOut({ error: null }));
   expect(navigate).toHaveBeenCalledWith("/login", { replace: true });
 });
 
