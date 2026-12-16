@@ -1,4 +1,5 @@
 import { MIN_BAND_SALES, valueBand } from "./valueBand";
+import { defined } from "@/test/defined";
 
 const NOW = Date.UTC(2026, 11, 10);
 const sale = (soldPrice: number, soldDate = "2026-06-01", outcome: "sold" | "bid_to" = "sold") => ({
@@ -18,7 +19,7 @@ describe("valueBand", () => {
   });
 
   it("returns ordered percentiles of the sold prices", () => {
-    const band = valueBand([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((p) => sale(p)), NOW)!;
+    const band = defined(valueBand([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000].map((p) => sale(p)), NOW));
     expect(band.count).toBe(10);
     expect(band.p10).toBeLessThan(band.p25);
     expect(band.p25).toBeLessThan(band.p75);

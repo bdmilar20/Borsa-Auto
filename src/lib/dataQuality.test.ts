@@ -51,7 +51,7 @@ describe("toFunnel", () => {
   });
 
   it("reads bigint columns PostgREST returns as strings", () => {
-    const f = toFunnel([{ stage: "index", n: "12" as unknown as number, priced_flag_disagrees: 0, reason_disagrees: 0 }]);
+    const f = toFunnel([{ stage: "index", n: "12", priced_flag_disagrees: 0, reason_disagrees: 0 }]);
     expect(f.indexed).toBe(12);
   });
 

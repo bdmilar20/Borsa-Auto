@@ -19,9 +19,12 @@ describe("upsertAuctions", () => {
 
     await expect(upsertAuctions(target, rows, "merge")).resolves.toBe(2);
 
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const call = fetchMock.mock.calls[0];
+    if (!call) throw new Error("Expected Supabase fetch call");
+    const [url, init] = call;
+    if (!init) throw new Error("Expected Supabase fetch init");
     expect(url).toBe("https://example.supabase.co/rest/v1/auctions?on_conflict=url&select=url");
-    expect((init.headers as Record<string, string>).Prefer).toBe("resolution=merge-duplicates,return=representation");
+    expect(new Headers(init.headers).get("Prefer")).toBe("resolution=merge-duplicates,return=representation");
   });
 
   it("sends nothing for an empty batch", async () => {

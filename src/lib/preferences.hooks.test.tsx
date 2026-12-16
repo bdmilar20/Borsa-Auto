@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 import { argsOf, type Call, type Reply } from "@/test/supabaseFake";
 import { renderHook, waitFor } from "@/test/renderHook";
 
@@ -20,9 +20,26 @@ async function load() {
   supabaseFake.reset();
   const prefs = await import("@/lib/preferences");
   const { AuthContext } = await import("@/lib/useAuth");
+  const sessionFor = (id: string): Session => ({
+    access_token: "test",
+    refresh_token: "test",
+    expires_in: 3600,
+    expires_at: 4102444800,
+    token_type: "bearer",
+    user: {
+      id,
+      aud: "authenticated",
+      role: "authenticated",
+      email: `${id}@example.com`,
+      app_metadata: {},
+      user_metadata: {},
+      identities: [],
+      created_at: "2026-01-01T00:00:00Z",
+    } satisfies User,
+  });
   const as = (userId: string | null) => (children: ReactNode) => (
     <AuthContext.Provider
-      value={{ session: userId ? ({ user: { id: userId } } as unknown as Session) : null, loading: false }}
+      value={{ session: userId ? sessionFor(userId) : null, loading: false }}
     >
       {children}
     </AuthContext.Provider>

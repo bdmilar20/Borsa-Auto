@@ -98,9 +98,9 @@ export const STAGES: StageInfo[] = [
 
 export interface FunnelRow {
   stage: string;
-  n: number;
-  priced_flag_disagrees: number;
-  reason_disagrees: number;
+  n: number | string;
+  priced_flag_disagrees: number | string;
+  reason_disagrees: number | string;
 }
 
 export interface FunnelStage extends StageInfo {

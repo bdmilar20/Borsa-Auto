@@ -65,10 +65,14 @@ describe("waitlist notification webhook", () => {
     expect(await res.json()).toEqual({ ok: true, id: RESEND_ID });
 
     expect(fetch).toHaveBeenCalledTimes(1);
-    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const call = fetch.mock.calls[0];
+    if (!call) throw new Error("Expected Resend fetch call");
+    const [url, init] = call;
+    if (!init) throw new Error("Expected Resend fetch init");
     expect(url).toBe("https://api.resend.com/emails");
-    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe(`waitlist/${record.id}`);
-    const sent = JSON.parse(init.body as string);
+    expect(new Headers(init.headers).get("Idempotency-Key")).toBe(`waitlist/${record.id}`);
+    if (typeof init.body !== "string") throw new Error("Expected Resend request body");
+    const sent = JSON.parse(init.body);
     expect(sent.reply_to).toBe("ada@example.com");
     expect(sent.text).toContain("Role: private collector");
     expect(sent.text).toContain("Interests: price history, market index");

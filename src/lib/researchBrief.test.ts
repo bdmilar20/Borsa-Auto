@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MarketModel } from "./marketModel";
+import { defined } from "@/test/defined";
 import {
   asOfMonth,
   briefMovers,
@@ -56,20 +57,20 @@ describe("groupStats", () => {
       row({ period: "prior_ttm", period_start: "2024-12-01", period_end: "2025-11-01" }),
       row({ kind: "segment", key: "Blue Chip" }),
     ]);
-    const p = g.get("make:Porsche")!;
+    const p = defined(g.get("make:Porsche"));
     expect(p.months.map((m) => m.start)).toEqual(["2026-10-01", "2026-11-01"]);
-    expect(p.ttm!.sellThrough).toBe(75);
-    expect(p.priorTtm!.sold).toBe(100);
-    expect(g.get("segment:Blue Chip")!.months).toHaveLength(1);
+    expect(defined(p.ttm).sellThrough).toBe(75);
+    expect(defined(p.priorTtm).sold).toBe(100);
+    expect(defined(g.get("segment:Blue Chip")).months).toHaveLength(1);
     expect(asOfMonth(g.values())).toBe("2026-11-01");
   });
 
   it("reads numeric strings and treats a missing median as unknown", () => {
     const g = groupStats([row({ median_price: "61000", sold_usd: null })]);
-    const m = g.get("make:Porsche")!.months[0];
+    const m = defined(defined(g.get("make:Porsche")).months[0]);
     expect(m.median).toBe(61000);
     expect(m.soldUsd).toBe(0);
-    expect(groupStats([row({ median_price: null })]).get("make:Porsche")!.months[0].median).toBeNull();
+    expect(defined(defined(groupStats([row({ median_price: null })]).get("make:Porsche")).months[0]).median).toBeNull();
   });
 
   it("falls back to last month when no ttm row exists", () => {
@@ -125,11 +126,11 @@ describe("index", () => {
 
   it("measures 1Y and 5Y from the history through changeOver", () => {
     const levels = Array.from({ length: 61 }, (_, i) => 100 + i);
-    const t = indexTrend(series(levels))!;
+    const t = defined(indexTrend(series(levels)));
     expect(t.level).toBe(160);
     expect(t.change1y).toBeCloseTo(((160 - 148) / 148) * 100);
     expect(t.change5y).toBeCloseTo(60);
-    expect(indexTrend(series(levels.slice(0, 12)))!.change1y).toBeNull();
+    expect(defined(indexTrend(series(levels.slice(0, 12)))).change1y).toBeNull();
   });
 
   it("cuts the history at the brief's month", () => {
@@ -160,7 +161,7 @@ const model = (over: Partial<MarketModel>): MarketModel => {
 
 describe("movers", () => {
   it("never reads past the as-of month", () => {
-    const t = truncateTo(model({}), "2026-11-01")!;
+    const t = defined(truncateTo(model({}), "2026-11-01"));
     expect(t.priceHistory).toEqual([100, 100, 100, 100]);
     expect(t.monthLabels.slice(-1)[0]).toBe("Nov 2026");
     expect(t.sampleSizes).toHaveLength(4);

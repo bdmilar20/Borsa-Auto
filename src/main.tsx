@@ -19,6 +19,9 @@ if (missingSupabaseEnv.length > 0) {
   console.error(`Missing ${missingSupabaseEnv.join(", ")}: copy .env.example to .env and set them.`);
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("App root element is missing");
+
+createRoot(root).render(
   missingSupabaseEnv.length > 0 ? <MissingEnv names={missingSupabaseEnv} /> : <App />,
 );

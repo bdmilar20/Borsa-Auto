@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../../src/test/defined";
 import { makeFromUrl, parseLivePayload, slugifyMake, toLiveRow } from "./live";
 
 const makes = new Map([
@@ -67,7 +68,7 @@ describe("toLiveRow", () => {
   const now = new Date("2026-12-09T18:00:00Z");
 
   it("maps a running listing", () => {
-    const row = toLiveRow(listing(), makes, now)!;
+    const row = defined(toLiveRow(listing(), makes, now));
     expect(row).toMatchObject({
       bat_listing_id: 1,
       year: 1975,
@@ -94,10 +95,10 @@ describe("toLiveRow", () => {
   });
 
   it("treats a zero or missing bid as no bid, not as a price of zero", () => {
-    expect(toLiveRow(listing({ current_bid: 0 }), makes, now)!.current_bid).toBeNull();
+    expect(defined(toLiveRow(listing({ current_bid: 0 }), makes, now)).current_bid).toBeNull();
   });
 
   it("decodes entities in titles", () => {
-    expect(toLiveRow(listing({ title: "1988 GMC Jimmy 4&#215;4" }), makes, now)!.title).toBe("1988 GMC Jimmy 4×4");
+    expect(defined(toLiveRow(listing({ title: "1988 GMC Jimmy 4&#215;4" }), makes, now)).title).toBe("1988 GMC Jimmy 4×4");
   });
 });

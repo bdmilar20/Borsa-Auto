@@ -28,11 +28,11 @@ const CarStatStrip = ({
     for (const label of ["Volume · 12 mo", "Lowest · 12 mo", "Top · 12 mo", "Most recent"]) {
       tiles.push({ label, value: "", note: " ", loading: true });
     }
-  } else if (stats && stats.count > 0) {
+  } else if (stats && stats.count > 0 && stats.lowest && stats.top) {
     tiles.push(
       { label: "Volume · 12 mo", value: formatUsdCompact(stats.dollarVolume) },
-      { label: "Lowest · 12 mo", value: formatUsd(stats.lowest!.soldPrice), note: formatDay(stats.lowest!.soldDate) },
-      { label: "Top · 12 mo", value: formatUsd(stats.top!.soldPrice), note: formatDay(stats.top!.soldDate) },
+      { label: "Lowest · 12 mo", value: formatUsd(stats.lowest.soldPrice), note: formatDay(stats.lowest.soldDate) },
+      { label: "Top · 12 mo", value: formatUsd(stats.top.soldPrice), note: formatDay(stats.top.soldDate) },
     );
   }
   if (!loading && stats?.mostRecent) {

@@ -1,6 +1,7 @@
 import { isoToMs } from "@/lib/timeAxis";
 import { USD_FORMAT } from "./adapters";
 import { buildView, describeView, nearestIndex, readoutFor, volumeBarsFor, type ReadoutState } from "./stockChartModel";
+import { defined } from "@/test/defined";
 
 const months = ["2024-01-01", "2024-02-01", "2024-03-01", "2024-04-01"].map(isoToMs);
 const series = [{ id: "v", name: "Price", points: [] }];
@@ -47,7 +48,7 @@ describe("buildView", () => {
   });
 
   it("keys chart rows by series id and marks the direction of the window", () => {
-    const v = view()!;
+    const v = defined(view());
     expect(v.data.map((r) => r.v)).toEqual([100, 120, 90, 110]);
     expect(v.up).toBe(true);
     expect(v.yDomain[0]).toBeLessThanOrEqual(90);
@@ -55,7 +56,7 @@ describe("buildView", () => {
   });
 
   it("with volume bars and no sale dots, drops the floor for the bars but adds no headroom", () => {
-    const v = view({ hasVolume: true })!;
+    const v = defined(view({ hasVolume: true }));
     // Line 90-120 (span 30); bars take 0.18 x 1.5 of the span below it.
     expect(v.yDomain[0]).toBeLessThanOrEqual(90 - 30 * 0.18 * 1.5);
     expect(v.yDomain[0]).toBeGreaterThanOrEqual(70);
@@ -63,7 +64,7 @@ describe("buildView", () => {
   });
 
   it("plots percent change from the window's start", () => {
-    const v = view({ percent: true, isMulti: true })!;
+    const v = defined(view({ percent: true, isMulti: true }));
     expect(v.rows[0].plotted[0]).toBe(0);
     expect(v.rows[0].plotted[1]).toBeCloseTo(20);
   });
@@ -73,7 +74,7 @@ describe("buildView", () => {
       { t: "2024-02-10", v: 115, ms: isoToMs("2024-02-10") },
       { t: "2024-02-12", v: 10_000, ms: isoToMs("2024-02-12") },
     ];
-    expect(view({ markerRows })!.dots.map((d) => d.v)).toEqual([115]);
+    expect(defined(view({ markerRows })).dots.map((d) => d.v)).toEqual([115]);
   });
 });
 
@@ -145,7 +146,7 @@ describe("describeView", () => {
 describe("volumeBarsFor", () => {
   it("scales bars to the busiest month and skips empty ones", () => {
     const plot = { x: 0, y: 0, width: 300, height: 100 };
-    const bars = volumeBarsFor(view()!, plot, new Map([[months[0], 2], [months[1], 4], [months[2], 0]]));
+    const bars = volumeBarsFor(defined(view()), plot, new Map([[months[0], 2], [months[1], 4], [months[2], 0]]));
     expect(bars.map((b) => b.t)).toEqual([months[0], months[1]]);
     expect(bars[1].h).toBeCloseTo(18);
     expect(bars[0].h).toBeCloseTo(9);

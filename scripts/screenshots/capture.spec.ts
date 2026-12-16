@@ -71,7 +71,9 @@ test("dashboard", async ({ page }) => {
   await page.screenshot({ path: `${OUT}/dashboard.png` });
   await page.screenshot({ path: `${OUT}/product-preview.png`, clip: { x: 0, y: 0, width: 1440, height: 1120 }, fullPage: true });
   const boxes = await page.evaluate(() => Object.fromEntries(["index", "watchlist", "movers"].map((k) => {
-    const r = document.querySelector(`[data-panel="${k}"]`)!.getBoundingClientRect();
+    const panel = document.querySelector(`[data-panel="${k}"]`);
+    if (!panel) throw new Error(`Panel is missing: ${k}`);
+    const r = panel.getBoundingClientRect();
     return [k, [r.x, r.y + window.scrollY, r.width, r.height].map((v) => Math.round(v * 1.5))];
   })));
   console.log("BOXES", JSON.stringify(boxes));

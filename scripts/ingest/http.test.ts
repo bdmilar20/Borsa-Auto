@@ -7,12 +7,12 @@ const respond = (status: number, headers: Record<string, string> = {}) => new Re
 /** A fetch that plays back `outcomes` in order: a status, or an error to throw. */
 function scripted(outcomes: (number | Error)[]) {
   const calls: string[] = [];
-  const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+  const fetchImpl: typeof fetch = async (url: string | URL | Request) => {
     calls.push(String(url));
     const next = outcomes.shift();
     if (next instanceof Error) throw next;
     return respond(next ?? 200);
-  }) as unknown as typeof fetch;
+  };
   return { fetchImpl, calls };
 }
 
@@ -73,10 +73,11 @@ describe("fetchWithRetry", () => {
 
   it("waits what Retry-After asks", async () => {
     const waits: number[] = [];
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(respond(429, { "Retry-After": "2" }))
-      .mockResolvedValueOnce(respond(200)) as unknown as typeof fetch;
+    let calls = 0;
+    const fetchImpl: typeof fetch = async () => {
+      calls += 1;
+      return respond(calls === 1 ? 429 : 200, calls === 1 ? { "Retry-After": "2" } : {});
+    };
     await fetchWithRetry("https://x.test/a", {}, { fetchImpl, sleep: async (ms) => void waits.push(ms) });
     expect(waits).toEqual([2_000]);
   });

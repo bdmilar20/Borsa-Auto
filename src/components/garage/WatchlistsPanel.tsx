@@ -130,12 +130,13 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
 
       {views.map((v) => {
         const id = v.list?.id ?? "default";
+        const list = v.list;
         const isRenaming = v.list && renaming === v.list.id;
         return (
           <section key={id} aria-labelledby={`wl-${id}`}>
             <div className="mb-3 flex items-center justify-between gap-3">
-              {isRenaming && v.list ? (
-                <form onSubmit={(e) => rename(e, v.list!)} className="flex items-center gap-2">
+              {isRenaming && list ? (
+                <form onSubmit={(e) => rename(e, list)} className="flex items-center gap-2">
                   <input
                     autoFocus
                     aria-label="New watchlist name"
@@ -158,14 +159,14 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                 <button type="button" onClick={() => setAdding(adding === id ? null : id)} className={buttonCls}>
                   {adding === id ? "Done" : "Add a model"}
                 </button>
-                {v.list && (
+                {list && (
                   <>
                     <button
                       type="button"
                       aria-label={`Rename ${v.name}`}
                       onClick={() => {
-                        setRenaming(v.list!.id);
-                        setRenameValue(v.list!.name);
+                        setRenaming(list.id);
+                        setRenameValue(list.name);
                       }}
                       className={iconButton}
                     >
