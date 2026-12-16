@@ -1,0 +1,91 @@
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { queryKeys } from "@/lib/queryKeys";
+import { defined } from "@/test/defined";
+import DeleteAccount from "./DeleteAccount";
+import Sessions from "./Sessions";
+import TwoFactor from "./TwoFactor";
+
+const { navigate, rpc, signOut, unenroll, enroll } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  rpc: vi.fn(),
+  signOut: vi.fn(),
+  unenroll: vi.fn(),
+  enroll: vi.fn(),
+}));
+
+vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
+vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: "u1" } } }) }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { rpc, auth: { signOut, mfa: { unenroll, enroll } } },
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+});
+
+function render(element: ReactNode) {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  act(() => root.render(element));
+  onTestFinished(() => { act(() => root.unmount()); container.remove(); });
+  return container;
+}
+
+it("keeps the user on settings and allows retry when global sign-out fails", async () => {
+  signOut.mockResolvedValue({ error: { message: "Revocation failed" } });
+  const page = render(<Sessions />);
+  const button = defined(page.querySelector("button"));
+  await act(async () => button.click());
+
+  expect(signOut).toHaveBeenCalledWith({ scope: "global" });
+  expect(navigate).not.toHaveBeenCalled();
+  expect(page.textContent).toContain("Revocation failed");
+  expect(button.disabled).toBe(false);
+});
+
+it("requests local token removal only after account deletion succeeds", async () => {
+  rpc.mockResolvedValueOnce({ error: { message: "Deletion failed" } }).mockResolvedValueOnce({ error: null });
+  signOut.mockResolvedValue({ error: null });
+  const form = defined(render(<DeleteAccount />).querySelector("form"));
+  const input = defined(form.querySelector("input"));
+  act(() => {
+    defined(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set).call(input, "delete");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const submit = defined(form.querySelector("button"));
+  await act(async () => submit.click());
+  expect(rpc).toHaveBeenCalledWith("delete_own_account");
+  expect(signOut).not.toHaveBeenCalled();
+  expect(navigate).not.toHaveBeenCalled();
+
+  await act(async () => submit.click());
+  expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(signOut).toHaveBeenCalledBefore(navigate);
+  expect(navigate).toHaveBeenCalledWith("/login", { replace: true });
+});
+
+it("clears all known unverified factors before starting TOTP enrollment", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.mfaFactors("u1"), {
+    all: [
+      { id: "old", status: "unverified" },
+      { id: "phone", status: "verified" },
+      { id: "abandoned", status: "unverified" },
+    ],
+    totp: [],
+  });
+  unenroll.mockResolvedValue({ error: null });
+  enroll.mockResolvedValue({ data: { id: "new", totp: { qr_code: "qr", secret: "key" } }, error: null });
+  const page = render(<QueryClientProvider client={client}><TwoFactor /></QueryClientProvider>);
+  await act(async () => defined(page.querySelector("button")).click());
+
+  expect(unenroll.mock.calls).toEqual([[{ factorId: "old" }], [{ factorId: "abandoned" }]]);
+  expect(unenroll.mock.invocationCallOrder[1]).toBeLessThan(enroll.mock.invocationCallOrder[0]);
+  expect(enroll).toHaveBeenCalledWith(expect.objectContaining({ factorType: "totp" }));
+});

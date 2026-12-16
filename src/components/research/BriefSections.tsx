@@ -29,7 +29,6 @@ export function ShareActions() {
       setCopied(true);
       resetCopy.schedule(2000, () => setCopied(false));
     } catch {
-      return;
     }
   };
   const btn =

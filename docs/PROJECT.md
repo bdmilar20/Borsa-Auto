@@ -613,13 +613,18 @@ Things that have cost a debugging round before.
 - **Recharts 3** reports `activeTooltipIndex` as a string, and its `accessibilityLayer`
   puts a focus box on the SVG; it is off, and the chart wrapper owns keyboard focus.
 - **Component invariants.** `src/components/layout/TopNav.tsx` handles the command shortcut
-  in capture phase so chart keyboard handling cannot swallow it; `src/components/shared/WatchStar.tsx`
-  keeps watched state visible on touch layouts; and `src/components/dashboard/ScreenerRow.tsx`
+  in capture phase so chart keyboard handling cannot swallow it. `src/components/shared/WatchStar.tsx`
+  always shows watched stars and also shows unwatched stars on touch devices with `hover: none`.
+  `src/components/dashboard/screener/ScreenerRow.tsx`
   keeps the model link as the keyboard path while row clicks remain a mouse shortcut.
-- **Chart and sample rules.** `src/components/car/MileageScatter.tsx` clips only the mileage
-  axis at the 98th percentile while retaining every sale in median bands. Chart summaries and
-  changes remain subject to the five-sale endpoint rule covered by
-  `src/components/charts/stockChartModel.test.ts` and `tests/a11y.spec.ts`.
+- **Chart and sample rules.** `src/components/car/MileageScatter.tsx` caps the mileage axis
+  by rounding the greater of 1,000 miles and the 98th percentile of plausible mileages
+  up to a tick. If at least 15 sold records have plausible mileage, it computes five median
+  bands from all such records, including off-chart sales. It displays only bands whose median
+  mileage falls within the axis.
+  In `src/components/charts/stockChartModel.ts`, `describeView` withholds the change if either
+  endpoint reports fewer than five sales. `readoutFor` computes single-series changes for the
+  visible range, hover and measurement without checking endpoint counts.
 - **Layout stability.** `src/components/car/CarStatStrip.tsx`, `src/components/car/ModelPhoto.tsx`,
   `src/components/dashboard/HeadlineIndex.tsx`, and `src/components/dashboard/MarketSnapshot.tsx`
   reserve loading/caption space so late data does not move content below it.
