@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { formatCount, formatUsd } from "@/lib/marketMetrics";
+import { every } from "@/lib/timers";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 
 type TabFilter = "live" | "ending-soon" | "results";
@@ -185,10 +186,7 @@ const EndingSoonList = ({
  */
 function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
+  useEffect(() => every(intervalMs, () => setNow(Date.now())), [intervalMs]);
   return now;
 }
 

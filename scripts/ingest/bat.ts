@@ -277,4 +277,4 @@ export async function fetchListingsPage(keywordPages: number[], page: number): P
   return parseListingsPage(await res.json());
 }
 
-export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export { sleep } from "./timers.ts";

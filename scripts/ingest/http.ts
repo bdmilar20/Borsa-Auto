@@ -7,6 +7,8 @@
 // GETs or read-only POSTs, and Supabase writes are upserts on a natural key or
 // deletes by a fixed cutoff. Why it is hand-rolled: ADR 0013.
 
+import { sleep as defaultSleep } from "./timers.ts";
+
 export interface RetryOptions {
   /** Attempts in total, the first included. */
   attempts?: number;
@@ -52,7 +54,7 @@ export async function fetchWithRetry(url: string, init: RequestInit = {}, option
     attempts = 5,
     timeoutMs = 30_000,
     fetchImpl = fetch,
-    sleep = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+    sleep = defaultSleep,
   } = options;
   for (let attempt = 1; ; attempt++) {
     let res: Response | null = null;

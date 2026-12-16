@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/useAuth";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import BrandLogo from "@/components/brand/BrandLogo";
+import { nextFrame, whenIdle } from "@/lib/timers";
 import { cn } from "@/lib/utils";
 
 /* `short` is what fits a 375px bar; the full label returns from `sm` up. */
@@ -60,17 +61,21 @@ const TopNav = () => {
       () => {},
     );
   }, [queryClient]);
+  const cancelOpenFrame = useRef<(() => void) | null>(null);
   useEffect(() => {
     let live = true;
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    idle(() =>
-      loadPalette().then(
-        (component) => live && setPalette(() => component),
-        () => {},
-      ),
+    const cancelIdle = whenIdle(
+      () =>
+        loadPalette().then(
+          (component) => live && setPalette(() => component),
+          () => {},
+        ),
+      1500,
     );
     return () => {
       live = false;
+      cancelIdle();
+      cancelOpenFrame.current?.();
     };
   }, []);
 
@@ -90,7 +95,11 @@ const TopNav = () => {
       .then((component) => {
         setPalette(() => component);
         // Open on the next frame, after the dialog has mounted closed.
-        requestAnimationFrame(() => setSearchOpen(true));
+        cancelOpenFrame.current?.();
+        cancelOpenFrame.current = nextFrame(() => {
+          cancelOpenFrame.current = null;
+          setSearchOpen(true);
+        });
       })
       .catch(() => {})
       .finally(() => {

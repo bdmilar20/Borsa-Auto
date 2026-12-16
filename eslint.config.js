@@ -46,7 +46,7 @@ const serverImports = {
   ],
 };
 
-const generated = ["src/components/ui/**", "src/integrations/supabase/types.ts"];
+const generated = ["src/components/ui/**", "src/hooks/use-toast.ts", "src/integrations/supabase/types.ts"];
 
 export default tseslint.config(
   { ignores: ["dist", "dist-landing", "test-results", "playwright-report", "coverage"] },
@@ -70,7 +70,7 @@ export default tseslint.config(
       "borsa/no-comments": "warn",
       "@typescript-eslint/no-non-null-assertion": "error",
       "borsa/no-double-cast": "error",
-      "borsa/no-raw-timers": "warn",
+      "borsa/no-raw-timers": "error",
     },
   },
   {

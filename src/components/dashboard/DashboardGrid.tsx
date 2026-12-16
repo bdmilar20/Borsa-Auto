@@ -31,6 +31,7 @@ import {
   type GridLayout,
 } from "@/lib/dashboardGrid";
 import { PANEL_TITLES, type PanelId } from "@/lib/dashboardLayout";
+import { eachFrame } from "@/lib/timers";
 import { cn } from "@/lib/utils";
 
 interface DashboardGridProps {
@@ -172,7 +173,6 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
   const active = gesture !== null;
   useEffect(() => {
     if (!active) return;
-    let frame = 0;
     let lastY = 0;
 
     const onMove = (e: PointerEvent) => {
@@ -214,23 +214,21 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
     };
 
     // Scroll while the pointer rests near the window's top or bottom edge.
-    const tick = () => {
+    const stopScroll = eachFrame(() => {
       const g = gestureRef.current;
       if (g && (g.kind === "resize" || g.active)) {
         const speed =
           lastY < SCROLL_EDGE ? -(SCROLL_EDGE - lastY) / 4 : lastY > window.innerHeight - SCROLL_EDGE ? (lastY - (window.innerHeight - SCROLL_EDGE)) / 4 : 0;
         if (speed !== 0) window.scrollBy(0, speed);
       }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+    });
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     window.addEventListener("keydown", onKey, true);
     return () => {
-      cancelAnimationFrame(frame);
+      stopScroll();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
