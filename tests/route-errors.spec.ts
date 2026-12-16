@@ -1,9 +1,5 @@
 import { daysAgo, expect, monthStart, test } from "./fixtures/app";
 
-/**
- * Pages are separate chunks. When one fails to load, the route shows a way to
- * recover instead of unmounting the app to a blank screen.
- */
 test.use({ data: { models: [], sales: [] } });
 
 test("a page whose chunk fails to load offers a reload", async ({ page }) => {
@@ -18,8 +14,6 @@ test("leaving a failed page clears the error", async ({ page }) => {
   await page.route(/\/src\/pages\/Garage\.tsx/, (route) => route.abort());
   await page.goto("/garage");
   await expect(page.getByRole("alert")).toBeVisible();
-  // Client-side, as a nav link would: the app stays mounted, so the boundary
-  // has to clear itself rather than be reset by a page load.
   await page.evaluate(() => {
     history.pushState({}, "", "/methodology");
     dispatchEvent(new PopStateEvent("popstate"));

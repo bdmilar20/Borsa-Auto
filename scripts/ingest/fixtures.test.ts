@@ -1,7 +1,3 @@
-// @vitest-environment node
-//
-// Parsers run against payloads captured from BaT (trimmed; see fixtures/), so a
-// change in the real feed's field types shows up here and not in production.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -28,7 +24,6 @@ describe("listings-filter fixture", () => {
       sold_price: 10_250,
       sold_price_usd: 10_250,
       sold_date: "2026-12-10",
-      // The feed sends no year; the insert trigger reads it from the URL.
       year: null,
       source: "bringatrailer",
     });
@@ -41,7 +36,6 @@ describe("listings-filter fixture", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const page = parseListingsPage(body);
     expect(page.items.map((i) => i.id)).toEqual([127875007, 128239216]);
-    // Paging still sees what BaT sent, so a dropped item cannot end the walk early.
     expect(page.received).toBe(3);
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();

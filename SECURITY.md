@@ -26,3 +26,10 @@ Expect an acknowledgement within a few days. This is a one-person project with n
 ## How it is built
 
 See the Security section of [`docs/PROJECT.md`](docs/PROJECT.md#security).
+
+`supabase/functions/ingest/index.ts` is deployed with `verify_jwt` off; its
+`x-ingest-secret` check is the authentication, and it fails closed when the secret or the
+check is missing. The service-role key is used only inside the function runtime.
+`scripts/checks/data.ts` refuses service-role keys so its contracts test the public grants
+and RLS boundary, while `scripts/ingest/supabase.ts` sends its server-only secret in
+`apikey` and never in an end-user authorization header.

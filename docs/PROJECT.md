@@ -323,11 +323,22 @@ against trimmed BaT payloads in `scripts/ingest/fixtures/`.
 | Running auctions | `live.ts` → `live_auctions` | pg_cron `ingest-live`, hourly ([ADR 0009](adr/0009-hourly-live-auction-sync.md), [0015](adr/0015-schedule-ingest-in-pg-cron.md)); `.github/workflows/live-auctions.yml` by hand |
 | Cars & Bids authorized export | `cars-and-bids.ts` | manual |
 
+Manual ingest commands use the local env files and Node 26. Run the resumable backfill with
+`node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/backfill.ts`
+and optionally add `--dry-run` or `--limit-models=N`; its state is
+`.cache/bat-backfill.json`, and a dry run writes `.cache/bat-backfill.ndjson`. Load that
+file with `node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/load.ts
+[.cache/bat-backfill.ndjson]`. Run the manual daily or live jobs with
+`node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/ingest/daily.ts
+[--days=3]` or `node --env-file-if-exists=.env --env-file-if-exists=.env.local
+scripts/ingest/live.ts [--dry-run]`. Run the public data contracts with `npm run check:data`.
+
 Scheduled runs go through the `ingest` Edge Function (`supabase/functions/ingest/`), which
 imports `runDaily` and `runLive` from these scripts and runs on Supabase's Deno runtime.
 pg_cron calls it through `public.invoke_ingest(job)` with the Vault secret `ingest_secret`;
-the function answers 202 and finishes in the background. A function run has 150 s, so the
-daily job stops after 100 s and the next call five minutes later carries on. Deploy it with
+the function answers 202 and finishes in the background. A function run has 150 s, so
+`runDaily` stops after `DAILY_BUDGET_MS` (100 s) and the next call five minutes later carries on.
+Deploy it with
 `supabase functions deploy ingest --no-verify-jwt` (the CLI bundles the relative imports).
 The manual workflows need repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. The daily
 run also keeps the free Supabase project from auto-pausing.
@@ -589,6 +600,9 @@ Things that have cost a debugging round before.
   → `dist-landing`). A push to `main` deploys both.
 - **Landing build:** `vite.config.landing.ts` needs `envDir: __dirname` (Vite defaults it to
   `root`), and the entry must live inside `landing/`.
+- **Screenshots:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`, run
+  `npx playwright test -c scripts/screenshots/capture.config.ts`; captures go to
+  `scripts/screenshots/out/`.
 - **Playwright reuses a server already on :8080.** If another worktree holds the port, set
   `PLAYWRIGHT_PORT=8093`. A server started with `VITE_DEV_AUTH_BYPASS=1` (local signed-out
   review, `.env.local` only, dev builds only) fails the auth tests; stop it first.

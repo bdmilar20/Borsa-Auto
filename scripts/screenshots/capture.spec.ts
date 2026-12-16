@@ -1,18 +1,3 @@
-/// <reference lib="dom" />
-/**
- * README and landing screenshots, captured from the local app reading production data.
- *
- *   npx playwright test -c scripts/screenshots/capture.config.ts
- *
- * Needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env (the dev server reads
- * them). Signed-in pages get a stub session; every data request is re-sent with the
- * public anon key, so nothing user-specific is read and nothing is written.
- * PNGs land in scripts/screenshots/out/ (gitignored). Convert to WebP at quality 82,
- * e.g. `cwebp -q 82 in.png -o out.webp`, into docs/images/ and public/landing/ (product-preview
- * becomes public/landing/dashboard.webp; the others are copies of the README images).
- * If the dashboard layout moves, update the crop boxes in
- * src/landing/components/Product.tsx from the BOXES line this prints.
- */
 import { test, type Page } from "@playwright/test";
 
 import { readFileSync } from "node:fs";
@@ -38,12 +23,10 @@ async function setup(page: Page, signedIn: boolean) {
     localStorage.setItem("borsa.prefs.v1", JSON.stringify({ ...p, onboardedAt: "2026-01-01T00:00:00Z" }));
     if (si) localStorage.setItem(k as string, JSON.stringify(s));
   }, [`sb-${REF}-auth-token`, session, signedIn] as const);
-  // Data reads go out with the public anon key; the stub session never reaches Supabase.
   await page.route("**/rest/v1/**", (route) => {
     const headers = { ...route.request().headers(), authorization: `Bearer ${KEY}` };
     return route.continue({ headers });
   });
-  // The user_* tables are closed to the anon key; show them empty, as for a new account.
   await page.route("**/rest/v1/user_*", (route) => route.fulfill({ json: [] }));
   await page.route("**/auth/v1/user**", (route) => route.fulfill({ json: user }));
   await page.route("**/auth/v1/factors**", (route) => route.fulfill({ json: [] }));
@@ -64,7 +47,6 @@ async function settle(page: Page) {
 test("dashboard", async ({ page }) => {
   await setup(page, true);
   await page.goto("/dashboard");
-  // Vite may reload the page once while it optimizes dependencies on a cold start.
   await page.locator('[data-panel="movers"]').waitFor({ timeout: 60_000 });
   await settle(page);
   await page.locator('[data-panel="movers"]').waitFor();

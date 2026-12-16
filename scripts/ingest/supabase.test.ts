@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { upsertAuctions } from "./supabase";
 
@@ -8,7 +7,6 @@ describe("upsertAuctions", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("returns the rows the table kept, not the rows sent", async () => {
-    // Three rows sent; the insert trigger drops the yearless lot, so PostgREST returns two.
     const fetchMock = vi.fn(async () =>
       Response.json([{ url: "https://bringatrailer.com/listing/a/" }, { url: "https://bringatrailer.com/listing/b/" }], {
         status: 201,
@@ -24,6 +22,8 @@ describe("upsertAuctions", () => {
     const [url, init] = call;
     if (!init) throw new Error("Expected Supabase fetch init");
     expect(url).toBe("https://example.supabase.co/rest/v1/auctions?on_conflict=url&select=url");
+    expect(new Headers(init.headers).get("apikey")).toBe(target.secretKey);
+    expect(new Headers(init.headers).get("Authorization")).toBeNull();
     expect(new Headers(init.headers).get("Prefer")).toBe("resolution=merge-duplicates,return=representation");
   });
 
