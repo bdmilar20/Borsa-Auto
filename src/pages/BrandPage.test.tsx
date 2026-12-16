@@ -3,6 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MarketModel } from "@/lib/marketModel";
+import { defined } from "@/test/defined";
+import type { ChartSeries } from "@/components/charts/types";
 import BrandPage from "./BrandPage";
 
 let models: MarketModel[];
@@ -13,11 +15,21 @@ vi.mock("@/lib/auctionsQueries", () => ({
 }));
 vi.mock("@/lib/preferences", () => ({
   usePreferences: () => ({ preferences: {} }),
-  toInterests: () => ({ makes: [], eras: [] }),
+  toInterests: () => ({ makes: [], eras: ["1990s"] }),
 }));
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
-vi.mock("@/components/charts/StockChart", () => ({ default: () => null }));
-vi.mock("@/components/shared/Sparkline", () => ({ default: () => null }));
+vi.mock("@/components/charts/StockChart", () => ({
+  default: ({ mode, series, range, onRangeChange }: {
+    mode: string; series: ChartSeries[]; range: string; onRangeChange: (key: string) => void;
+  }) => (
+    <button data-mode={mode} data-range={range} onClick={() => onRangeChange("3M")}>
+      {series.map(line => line.name).join(",")}
+    </button>
+  ),
+}));
+vi.mock("@/components/shared/Sparkline", () => ({
+  default: ({ data }: { data: number[] }) => <output>{data.join(",")}</output>,
+}));
 vi.mock("@/components/shared/WatchStar", () => ({ default: () => null }));
 
 function honda(model: string, avgPrice: number, auctionVolume = 10): MarketModel {
@@ -46,6 +58,7 @@ function renderBrand(data: MarketModel[]) {
     </MemoryRouter>,
   ));
   return {
+    container,
     rows: () => Array.from(container.querySelectorAll("tbody a"), link => link.textContent),
     median: Array.from(container.querySelectorAll("dt")).find(dt => dt.textContent === "Median of medians")?.nextElementSibling?.textContent,
     change: Array.from(container.querySelectorAll<HTMLButtonElement>("th button")).find(button => button.textContent === "Change"),
@@ -76,4 +89,45 @@ describe("BrandPage", () => {
   it("uses all prices when no model sold in the past year", () => {
     expect(renderBrand([honda("Civic", 15000, 0), honda("S2000", 35000, 0)]).median).toBe("$25,000");
   });
+});
+
+it("uses the data spelling and ranks by relevance including the preferred era", () => {
+  const page = renderBrand([
+    honda("Civic", 21000),
+    { ...honda("Prelude", 20000), yearStart: 1992, yearEnd: 1996 },
+    honda("Beat", 10000),
+  ]);
+  expect(page.container.querySelector("h1")).toHaveTextContent("Honda");
+  expect(page.rows()).toEqual(["Prelude", "Civic", "Beat"]);
+});
+
+it("charts the six most traded models in percent by default and offers dollars", () => {
+  const { container, rows } = renderBrand(Array.from({ length: 41 }, (_, i) => honda(`Civic ${i}`, 20000, i)));
+  const chart = defined(container.querySelector("[data-mode]"));
+  expect(chart.textContent).toBe("Civic 40,Civic 39,Civic 38,Civic 37,Civic 36,Civic 35");
+  expect(chart).toHaveAttribute("data-mode", "percent");
+  act(() => defined(container.querySelector<HTMLButtonElement>('[aria-label="Show prices"]')).click());
+  expect(chart).toHaveAttribute("data-mode", "price");
+  expect(rows()).toHaveLength(40);
+  act(() => defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Show all 41 models")).click());
+  expect(rows()).toHaveLength(41);
+});
+
+it("re-ranks quoted changes and rebases row trends when the chart window changes", () => {
+  const series = (model: string, first: number, second: number) => ({
+    ...honda(model, 20000),
+    priceHistory: [first, second, second, second, 20000],
+    monthLabels: ["Jan", "Feb", "Mar", "Apr", "May"].map(month => month + " 2025"),
+    sampleSizes: [10, 10, 10, 10, 10],
+  });
+  const page = renderBrand([series("Civic", 10000, 40000), series("Beat", 40000, 10000)]);
+  act(() => defined(page.change).click());
+  expect(page.rows()).toEqual(["Civic", "Beat"]);
+  expect(page.container.querySelector("tbody output")?.textContent).toBe("0,300,300,300,100");
+  const chart = defined(page.container.querySelector<HTMLButtonElement>("[data-range]"));
+  expect(chart).toHaveAttribute("data-range", "5Y");
+  act(() => chart.click());
+  expect(chart).toHaveAttribute("data-range", "3M");
+  expect(page.rows()).toEqual(["Beat", "Civic"]);
+  expect(page.container.querySelector("tbody output")?.textContent).toBe("0,0,0,100");
 });

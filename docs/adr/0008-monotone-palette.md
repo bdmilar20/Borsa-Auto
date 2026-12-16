@@ -13,13 +13,15 @@ and green was used for success states and status dots.
 ## Decision
 
 - Every grey is a pure neutral (hue 0). `--highlight`, a light neutral, carries emphasis.
-- Green (`text-up`) and red (`text-down`) are the only colours and mean only appreciation
+- Green (`text-up`) and red (`text-down`) are reserved for appreciation
   and depreciation. Never status, success, selection, sentiment or series identity.
+- OAuth provider marks retain their official appearance for recognition. The Google
+  mark in `ProviderIcon` uses brand colours and GitHub uses the current text colour.
 - Charts with several series get identity from luminance and dash pattern
   (`src/lib/seriesPalette.ts`).
 - No emoji in the UI.
 
 ## Consequences
 
-- Any colour on screen is a price move, so moves are found at a glance.
+- In market data, colour signals a price move, so moves are found at a glance.
 - Status needs another channel (text, weight, icon), which is a deliberate constraint.

@@ -43,9 +43,21 @@ uses PKCE for OAuth and a localhost placeholder only when configuration is missi
 `scripts/ingest/http.ts` retries only repeatable ingest requests and caps server-requested
 delays. `RequireAuth` (`src/components/auth/RequireAuth.tsx`) is the gate for signed-in
 routes; its development-only `VITE_DEV_AUTH_BYPASS` path is compiled out of production
-builds. The public routes are `/login`, `/auth/callback`, `/methodology`, `/data`,
-`/research` and `/research/:kind/:slug`, and they read only public market data. The first
-Supabase auth event ends loading. `AuthCallback` immediately redirects OAuth errors to
+builds.
+
+The marketing site can link directly to public `/methodology` and `/data`. The public
+`/research` index and shareable `/research/:kind/:slug` briefs use public market data.
+The root redirects to the gated dashboard and the catch-all 404 is public.
+
+`/login` and `/auth/callback` are public entry points. First-time users can create an
+account with Google, GitHub or an email code. Supabase handles the PKCE code exchange,
+session persistence in browser localStorage when available, and automatic token refresh.
+React subscribes to session changes. The first Supabase auth event ends loading.
+`AuthCallback` immediately redirects OAuth errors to
 `/login`. Otherwise a session redirects to `safeNext(next)`. Without a session, it redirects
 to `/login` only when loading has ended and there is no nonempty `code`. With a code it
 keeps waiting even after loading ends.
+
+Settings uses Supabase Auth for the signed-in user's profile, identities, MFA and
+sessions. Preferences use the per-user store with local fallback. Account deletion
+calls `delete_own_account` for the caller and signs out locally on success.
