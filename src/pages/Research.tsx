@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import { ArrowRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import DeltaBadge from "@/components/shared/DeltaBadge";
@@ -111,9 +112,7 @@ function BriefTable({ rows, asOf, label, indexLoading }: { rows: Row[]; asOf: st
 }
 
 const Research = () => {
-  useEffect(() => {
-    document.title = "Research · Borsa Auto";
-  }, []);
+  useDocumentTitle("Research");
 
   const summary = useSummaryStats();
   const market = useScopeStats(MARKET_SCOPE);

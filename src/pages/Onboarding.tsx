@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useFocusOnChange } from "@/hooks/use-focus-on-change";
 import BrandLogo from "@/components/brand/BrandLogo";
 import ReadyScreen from "@/components/onboarding/ReadyScreen";
 import { BudgetQuestion, InterestsQuestion, OwnershipQuestion, UsesQuestion } from "@/components/onboarding/Questions";
@@ -73,28 +75,22 @@ const Onboarding = () => {
   useWatchlist(); // keeps the default-watchlist sync registered while we write to it
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
+  const [hydrated, setHydrated] = useState(prefsLoaded);
+  const [answers, setAnswers] = useState<Answers>(() =>
+    prefsLoaded ? answersFromPreferences(preferences) : EMPTY_ANSWERS,
+  );
+  if (prefsLoaded && !hydrated) {
+    setHydrated(true);
+    setAnswers(answersFromPreferences(preferences));
+  }
   const [unchecked, setUnchecked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const hydrated = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Restarting from Settings starts from the saved answers; a first run starts empty.
-  useEffect(() => {
-    if (!prefsLoaded || hydrated.current) return;
-    hydrated.current = true;
-    setAnswers(answersFromPreferences(preferences));
-  }, [prefsLoaded, preferences]);
+  useDocumentTitle("Welcome");
 
-  useEffect(() => {
-    document.title = "Welcome · Borsa Auto";
-  }, []);
-
-  // One heading per screen, focused on arrival so screen readers announce the new question.
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [stepIndex]);
+  useFocusOnChange(headingRef, stepIndex);
 
   const step = STEPS[stepIndex];
   const isReady = step === "ready";

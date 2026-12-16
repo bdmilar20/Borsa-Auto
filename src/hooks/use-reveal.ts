@@ -1,15 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Scroll-triggered reveal.
- *
- * Returns a ref to attach to the element and whether it has entered the
- * viewport. It fires once and disconnects — content never fades back out on
- * scroll-up, which reads as a glitch rather than an effect.
- *
- * Deliberately a hook rather than a wrapper component: several of these sit on
- * grid and flex children where an extra wrapping <div> would break the layout.
- */
 export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
@@ -24,8 +14,6 @@ export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
       return;
     }
 
-    // Anything already on screen at mount reveals immediately; the observer
-    // fires synchronously on observe(), so there is no flash of hidden content.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -43,7 +31,6 @@ export const useReveal = <T extends HTMLElement = HTMLDivElement>() => {
   return { ref, visible };
 };
 
-/** Transition classes to pair with `useReveal`. */
 export const revealClass = (visible: boolean) =>
   `transition-[opacity,transform] duration-500 ease-out-expo motion-reduce:transition-none ${
     visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"

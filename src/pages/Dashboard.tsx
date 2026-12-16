@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import { Check, LayoutGrid } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
@@ -12,14 +12,15 @@ import CustomizeSheet from "@/components/dashboard/CustomizeSheet";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
 import { PanelFrameContext } from "@/components/dashboard/panelFrame";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { usePersistentState } from "@/lib/usePersistentState";
+import { usePersistentState } from "@/hooks/use-persistent-state";
+import { useWindowEvent } from "@/hooks/use-window-event";
 import { CHART_RANGES, RangeKey, isRangeKey, rangeLabel } from "@/lib/marketMetrics";
 import { DEFAULT_PREFERENCES, usePreferences, useUpdatePreferences } from "@/lib/preferences";
 import { DEFAULT_LAYOUT, PanelId, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
 import { DEFAULT_GRIDS, readingOrder, sanitizeGrid, type GridBreakpoint, type GridLayout, type StoredGrids } from "@/lib/dashboardGrid";
 import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
 import { cn } from "@/lib/utils";
-import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 /** Padding and row height for every panel; the density toggle swaps these two numbers. */
 const DENSITY_VARS: Record<"comfortable" | "compact", CSSProperties> = {
@@ -102,15 +103,15 @@ const Dashboard = () => {
 
   const resetLayout = () => updatePreferences.mutate({ layout: DEFAULT_LAYOUT, density: DEFAULT_PREFERENCES.density });
 
-  // Escape leaves edit mode, unless a dialog or popover is the thing being closed.
-  useEffect(() => {
-    if (!editing) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) setEditRequested(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editing]);
+  useWindowEvent(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) {
+        setEditRequested(false);
+      }
+    },
+    { enabled: editing },
+  );
 
   const render = (id: PanelId) => {
     switch (id) {

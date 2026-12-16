@@ -2,7 +2,7 @@ import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { useCoverageTotals } from "@/lib/dataQualityQueries";
 import { formatCount } from "@/lib/marketMetrics";
 import { DATA_QUALITY_URL, DATA_SOURCE_NAME } from "../config";
-import { revealClass, useReveal } from "../lib/useReveal";
+import { revealClass, useReveal } from "@/hooks/use-reveal";
 
 type Stat = { label: string; value: string };
 

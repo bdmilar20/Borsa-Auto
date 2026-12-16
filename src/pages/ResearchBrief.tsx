@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
 import StockChart from "@/components/charts/StockChart";
@@ -232,11 +233,7 @@ const ResearchBrief = () => {
 
   const loading = pending || stats.isLoading;
 
-  useEffect(() => {
-    document.title = resolved
-      ? `${resolved.title}${asOfLabel ? ` · ${asOfLabel}` : ""} · Borsa Auto`
-      : "Research · Borsa Auto";
-  }, [resolved, asOfLabel]);
+  useDocumentTitle(resolved ? `${resolved.title}${asOfLabel ? ` · ${asOfLabel}` : ""}` : "Research");
 
   if (!loading && (!resolved || badMonthParam || monthOutOfRange || (stats.isSuccess && !stats.data))) {
     return (

@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useMfaRequired } from "@/hooks/use-mfa-required";
 import { useAuth } from "@/lib/useAuth";
 import { usePreferences } from "@/lib/preferences";
 import MfaChallenge from "./MfaChallenge";
-import { reportError } from "@/lib/reportError";
 
 /**
  * Gate for the app's routes. Signed-out visitors go to /login and come back
@@ -23,30 +21,7 @@ const RequireAuth = () => {
   const { session, loading } = useAuth();
   const location = useLocation();
   const prefs = usePreferences();
-  const [needsMfa, setNeedsMfa] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (!session) return;
-    let live = true;
-    // Fails open: the UI only reads public market data, and the one sensitive
-    // server action (delete_own_account) checks the aal claim itself.
-    supabase.auth.mfa
-      .getAuthenticatorAssuranceLevel()
-      .then(
-        ({ data }) =>
-          live &&
-          setNeedsMfa(
-            data?.nextLevel === "aal2" && data.currentLevel !== "aal2",
-          ),
-      )
-      .catch((error) => {
-        reportError("auth.mfa-level", error);
-        if (live) setNeedsMfa(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [session]);
+  const needsMfa = useMfaRequired(session);
 
   // Render nothing while the stored session loads: a redirect here would bounce
   // every signed-in user through /login on a hard refresh.

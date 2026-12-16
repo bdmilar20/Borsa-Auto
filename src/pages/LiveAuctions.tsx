@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import LiveDot from "@/components/shared/LiveDot";
 import PanelMessage from "@/components/shared/PanelMessage";
@@ -18,8 +18,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { formatCount, formatUsd } from "@/lib/marketMetrics";
-import { every } from "@/lib/timers";
-import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useNow } from "@/hooks/use-now";
 
 type TabFilter = "live" | "ending-soon" | "results";
 
@@ -179,16 +179,6 @@ const EndingSoonList = ({
     </div>
   );
 };
-
-/**
- * A clock for the countdowns. One interval for the page rather than one per
- * card, and a second is the shortest unit any countdown shows.
- */
-function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => every(intervalMs, () => setNow(Date.now())), [intervalMs]);
-  return now;
-}
 
 const LiveAuctions = () => {
   useDocumentTitle("Auctions");

@@ -12,7 +12,7 @@ import {
 } from "@/lib/authProviders";
 import AuthShell, { Field, FormNote, SubmitButton } from "@/components/auth/AuthShell";
 import ProviderIcon from "@/components/auth/ProviderIcon";
-import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const providerButton =
   "flex h-11 w-full items-center justify-center gap-3 border border-border bg-surface text-sm text-foreground transition-colors hover:border-border-hover disabled:opacity-50";

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useConsumeSearchParam } from "@/hooks/use-consume-search-param";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import AppLayout from "@/components/layout/AppLayout";
 import CarSheet from "@/components/garage/CarSheet";
 import OwnedCars from "@/components/garage/OwnedCars";
@@ -42,7 +43,6 @@ const Garage = () => {
   const [editing, setEditing] = useState<GarageCar | null>(null);
   const [removing, setRemoving] = useState<GarageCar | null>(null);
   const [addSlug, setAddSlug] = useState<string | null>(null);
-  const [params, setParams] = useSearchParams();
 
   const { garage, source, isPending: garageLoading } = useGarage();
   const { preferences } = usePreferences();
@@ -51,21 +51,14 @@ const Garage = () => {
   const modelsQuery = useMarketModels();
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
 
-  useEffect(() => {
-    document.title = "Garage · Borsa Auto";
-  }, []);
+  useDocumentTitle("Garage");
 
-  // A car page's "Add to My Garage" links here with ?add=<model slug>: open the
-  // sheet with that model chosen, then drop the param so a refresh doesn't reopen it.
-  const addParam = params.get("add");
-  useEffect(() => {
-    if (!addParam) return;
+  useConsumeSearchParam("add", (slug) => {
     setTab("cars");
     setEditing(null);
-    setAddSlug(addParam);
+    setAddSlug(slug);
     setSheetOpen(true);
-    setParams({}, { replace: true });
-  }, [addParam, setParams]);
+  });
 
   const openAdd = () => {
     setEditing(null);

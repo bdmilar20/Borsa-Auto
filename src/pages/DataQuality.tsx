@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
 import { Code, DefTable, DocSection, Para, Strong } from "@/components/docs/Prose";
@@ -428,9 +429,7 @@ const Report = ({ data }: { data: DataQualityData }) => {
 const DataQuality = () => {
   const { data, isError } = useDataQuality();
 
-  useEffect(() => {
-    document.title = "Data quality · Borsa Auto";
-  }, []);
+  useDocumentTitle("Data quality");
 
   return (
     <AppLayout>

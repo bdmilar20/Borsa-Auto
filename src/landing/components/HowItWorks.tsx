@@ -1,6 +1,6 @@
 import { BASE_LABEL, INDEX_PARAMS as P } from "@/lib/collectorIndex";
 import { DATA_SOURCE_NAME, METHODOLOGY_URL } from "../config";
-import { revealClass, useReveal } from "../lib/useReveal";
+import { revealClass, useReveal } from "@/hooks/use-reveal";
 
 const STEPS = [
   {

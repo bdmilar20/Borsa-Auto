@@ -23,7 +23,7 @@ import { seriesSwatch } from "@/lib/seriesPalette";
 import { RangeKey, formatUsd, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 import { formatMonthOf } from "@/lib/timeAxis";
-import { useDocumentTitle } from "@/lib/useDocumentTitle";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 

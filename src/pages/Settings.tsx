@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import AppLayout from "@/components/layout/AppLayout";
 import PreferencesForm from "@/components/onboarding/PreferencesForm";
 import DeleteAccount from "@/components/settings/DeleteAccount";
@@ -18,9 +18,7 @@ import { useAuth } from "@/lib/useAuth";
 const Settings = () => {
   const { session } = useAuth();
   const signedIn = Boolean(session);
-  useEffect(() => {
-    document.title = "Settings · Borsa Auto";
-  }, []);
+  useDocumentTitle("Settings");
 
   return (
     <AppLayout>

@@ -77,8 +77,8 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}", "landing/**/*.{ts,tsx}"],
     ignores: ["src/hooks/**", "src/test/**", "**/*.test.{ts,tsx}", ...generated],
     rules: {
-      "@typescript-eslint/no-restricted-imports": ["warn", effectImports],
-      "borsa/no-effect-member": "warn",
+      "@typescript-eslint/no-restricted-imports": ["error", effectImports],
+      "borsa/no-effect-member": "error",
     },
   },
   {

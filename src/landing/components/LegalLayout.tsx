@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useScrollToTop } from "@/hooks/use-scroll-to-top";
 import SiteHeader from "./SiteHeader";
 import SiteFooter from "./SiteFooter";
 
@@ -9,9 +10,7 @@ type Props = {
 };
 
 const LegalLayout = ({ title, updated, children }: Props) => {
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  useScrollToTop();
 
   return (
     <div className="min-h-screen bg-background">

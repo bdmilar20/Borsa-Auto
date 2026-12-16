@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useAuth } from "@/lib/useAuth";
 import { safeNext } from "@/lib/authProviders";
 
@@ -14,9 +14,7 @@ const AuthCallback = () => {
   const next = safeNext(params.get("next"));
   const error = params.get("error_description") ?? params.get("error");
 
-  useEffect(() => {
-    document.title = "Signing in · Borsa Auto";
-  }, []);
+  useDocumentTitle("Signing in");
 
   if (error) return <Navigate to={`/login?error_description=${encodeURIComponent(error)}`} replace />;
   if (session) return <Navigate to={next} replace />;

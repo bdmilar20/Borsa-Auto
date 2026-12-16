@@ -1,5 +1,5 @@
 import { DASHBOARD_URL, DATA_QUALITY_URL, MARKET_BRIEF_URL } from "../config";
-import { revealClass, useReveal } from "../lib/useReveal";
+import { revealClass, useReveal } from "@/hooks/use-reveal";
 
 /* Crops of real captures of the app (public/landing/*.webp), made by
    scripts/screenshots/ against production data. Regenerate them whenever the app's

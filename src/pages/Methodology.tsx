@@ -1,5 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useActiveSection } from "@/hooks/use-active-section";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 import AppLayout from "@/components/layout/AppLayout";
 import AppFooter from "@/components/layout/AppFooter";
 import { DefTable, DocSection, Para, Strong } from "@/components/docs/Prose";
@@ -139,40 +141,20 @@ const TOC = [
   { id: "source", title: "Source" },
 ];
 
+const TOC_IDS = TOC.map((t) => t.id);
+
 const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
   <DocSection id={id} n={TOC.findIndex((t) => t.id === id) + 1} title={title}>
     {children}
   </DocSection>
 );
 
-const useActiveSection = () => {
-  const [active, setActive] = useState(TOC[0].id);
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((e) => e.isIntersecting);
-        if (hit) setActive(hit.target.id);
-      },
-      { rootMargin: "-20% 0px -70% 0px" },
-    );
-    TOC.forEach((t) => {
-      const el = document.getElementById(t.id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
-  }, []);
-  return active;
-};
-
 const Methodology = () => {
   const { data: index, isLoading } = useCollectorIndex();
   const latest = index?.latest;
-  const active = useActiveSection();
+  const active = useActiveSection(TOC_IDS);
 
-  useEffect(() => {
-    document.title = `How the index works · ${INDEX_NAME}`;
-  }, []);
+  useDocumentTitle("How the index works", INDEX_NAME);
 
   return (
     <AppLayout>

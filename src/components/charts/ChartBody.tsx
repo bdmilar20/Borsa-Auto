@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect } from "react";
+import { memo } from "react";
 import {
   Area,
   CartesianGrid,
@@ -9,8 +9,8 @@ import {
   ResponsiveContainer,
   XAxis,
   YAxis,
-  usePlotArea,
 } from "recharts";
+import { usePlotAreaSync } from "@/hooks/use-plot-area-sync";
 import { formatTick, tickAnchor, tickCollides } from "@/lib/timeAxis";
 import { CHART_MARGIN, type ChartLayout } from "./layout";
 
@@ -59,15 +59,7 @@ const LABEL_HALF = 24;
 
 /** Reports Recharts' resolved plot area so the overlay and pointer maths share it. */
 const PlotBridge = ({ onPlot }: { onPlot: (rect: PlotRect) => void }) => {
-  const area = usePlotArea();
-  const x = area?.x;
-  const y = area?.y;
-  const width = area?.width;
-  const height = area?.height;
-  useLayoutEffect(() => {
-    if (x == null || y == null || width == null || height == null) return;
-    onPlot({ x, y, width, height });
-  }, [x, y, width, height, onPlot]);
+  usePlotAreaSync(onPlot);
   return null;
 };
 
