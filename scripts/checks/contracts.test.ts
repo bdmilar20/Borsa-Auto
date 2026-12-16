@@ -264,8 +264,8 @@ describe("freshnessChecks", () => {
     expect(failed(freshnessChecks(rows, before))).toEqual([]);
   });
 
-  it("fails once two morning ingests are missed", () => {
-    const later = new Date("2026-12-17T07:50:00Z");
+  it("fails from the midnight after one missed morning ingest", () => {
+    const later = new Date("2026-12-17T00:30:00Z");
     const rows = fresh().map((r) => (r.source === "latest_result" ? { ...r, last_at: "2026-12-14T00:00:00+00:00" } : { ...r, last_at: later.toISOString() }));
     expect(failed(freshnessChecks(rows, later))).toEqual(["error: freshness(latest_result) < 72 h"]);
   });

@@ -84,7 +84,7 @@ const HOUR = 3_600_000;
  * missed run. latest_result is a calendar date read as its midnight, and the
  * 06:42 ingest only adds yesterday's sales, so it is 55 h old just before an
  * on-time ingest; its limit is the footer's own rule (2 days x LATE_AFTER in
- * src/lib/dataQuality.ts), which fails only after two missed ingests.
+ * src/lib/dataQuality.ts), which fails from the midnight after one missed ingest.
  */
 export const FRESHNESS_HOURS: Record<string, { warn: number | null; error: number }> = {
   results_ingest: { warn: 30, error: 48 },
