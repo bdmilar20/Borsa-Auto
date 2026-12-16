@@ -81,11 +81,14 @@ const HOUR = 3_600_000;
 /**
  * Per source of data_freshness(): warn and error ages, in hours. The errors are
  * set from the published refresh schedule in docs/PROJECT.md, with room for one
- * missed run; the sale-date limit of 48 h is the product promise in the footer.
+ * missed run. latest_result is a calendar date read as its midnight, and the
+ * 06:42 ingest only adds yesterday's sales, so it is 55 h old just before an
+ * on-time ingest; its limit is the footer's own rule (2 days x LATE_AFTER in
+ * src/lib/dataQuality.ts), which fails from the midnight after one missed ingest.
  */
 export const FRESHNESS_HOURS: Record<string, { warn: number | null; error: number }> = {
   results_ingest: { warn: 30, error: 48 },
-  latest_result: { warn: null, error: 48 },
+  latest_result: { warn: null, error: 72 },
   live_sync: { warn: 3, error: 24 },
   model_prices: { warn: 3, error: 24 },
   index: { warn: 3, error: 24 },
