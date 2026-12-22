@@ -9,13 +9,11 @@ import Garage from "./Garage";
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/garage/CarSheet", () => ({ default: () => null }));
 vi.mock("@/components/charts/StockChart", () => ({ default: () => null }));
-let garageError = false;
+let garageState: { isError?: boolean; isLoadingError?: boolean; garage?: never[] } = {};
 vi.mock("@/lib/preferences", () => ({
   DEFAULT_WATCHLIST_NAME: "Watchlist",
   usePreferences: () => ({ preferences: { defaultRange: "1Y" } }),
-  useGarage: () => (garageError
-    ? { garage: [], isError: true }
-    : { garage: [{ id: "mine", modelSlug: "bmw/m3", purchasePrice: 42_000 }] }),
+  useGarage: () => ({ garage: [{ id: "mine", modelSlug: "bmw/m3", purchasePrice: 42_000 }], ...garageState }),
   useWatchlists: () => ({ watchlists: [
     { id: "default", name: "Watchlist", position: 0, modelSlugs: ["stale/id"] },
     { id: "custom", name: "Shortlist", position: 1, modelSlugs: ["honda/s2000"] },
@@ -34,7 +32,7 @@ vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: [
 import { commitWatchlist } from "@/lib/watchlist";
 
 afterEach(() => {
-  garageError = false;
+  garageState = {};
   commitWatchlist([]);
   vi.unstubAllGlobals();
 });
@@ -62,12 +60,25 @@ it("prices owned cars, shared stars and custom watchlists from their own model s
 
 it("says the garage is unavailable instead of showing it empty", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  garageError = true;
+  garageState = { garage: [], isError: true, isLoadingError: true };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
     expect(defined(container.querySelector('[role="tabpanel"]')).textContent).toBe("Your garage is unavailable right now.");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("keeps the loaded cars on screen when a background refresh fails", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  garageState = { isError: true, isLoadingError: false };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
+    expect(defined(container.querySelector('[role="tabpanel"]'))).toHaveTextContent("Market value$52,000");
   } finally {
     act(() => root.unmount());
   }

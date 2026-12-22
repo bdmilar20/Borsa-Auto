@@ -71,7 +71,7 @@ const BrandPage = () => {
   }, [models, make]);
   const displayMake = brandCars[0]?.make;
   useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
-  const { data: topSales = [], isLoading: topSalesLoading, isError: topSalesError } =
+  const { data: topSales = [], isLoading: topSalesLoading, isLoadingError: topSalesError } =
     useTopSales(displayMake);
 
   const ranked = useMemo(

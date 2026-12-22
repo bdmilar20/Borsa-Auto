@@ -40,7 +40,7 @@ const Garage = () => {
   const [removing, setRemoving] = useState<GarageCar | null>(null);
   const [addSlug, setAddSlug] = useState<string | null>(null);
 
-  const { garage, source, isPending: garageLoading, isError: garageError } = useGarage();
+  const { garage, source, isPending: garageLoading, isLoadingError: garageError } = useGarage();
   const { preferences } = usePreferences();
   const save = useSaveGarageCar();
   const remove = useDeleteGarageCar();

@@ -92,7 +92,7 @@ const CarDetail = () => {
 };
 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
-  const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
+  const { data: history, isLoading: historyLoading, isLoadingError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   const months = monthsIn(range);

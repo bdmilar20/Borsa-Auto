@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { MarketModel } from "@/lib/marketModel";
 import WatchlistPanel from "./WatchlistPanel";
 
-vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: models }) }));
+vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => market }));
 vi.mock("@/lib/preferences", () => ({
   usePreferences: () => ({ preferences: { interestsMakes: ["BMW"], interestsEras: [] } }),
   toInterests: () => ({ makes: ["BMW"], eras: [] }),
@@ -27,6 +27,7 @@ const models: MarketModel[] = ["M3", "M5", "M6", "911"].map(model => ({
   monthLabels: ["M0", "M1"],
 }));
 
+let market: { data?: MarketModel[]; isError?: boolean; isLoadingError?: boolean } = { data: models };
 let tracked: string[];
 const renderPanel = (ids: string[]) => {
   tracked = ids;
@@ -49,4 +50,12 @@ it("keeps suggestions within interests at three matches", () => {
   expect(panel).toHaveTextContent("Nothing tracked yet");
   expect(panel.querySelectorAll("li")).toHaveLength(3);
   expect(panel).not.toHaveTextContent("Porsche 911");
+});
+
+it("blames the market data only when none has loaded", () => {
+  market = { isError: true, isLoadingError: true };
+  expect(renderPanel([])).toHaveTextContent("Market data is unavailable right now.");
+  market = { data: [], isError: true, isLoadingError: false };
+  expect(renderPanel([])).toHaveTextContent("Star a model in the screener");
+  market = { data: models };
 });

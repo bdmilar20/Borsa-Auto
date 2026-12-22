@@ -56,10 +56,13 @@ vi.mock("@/components/car/MileageScatter", () => ({
   default: ({ sales }: { sales: AuctionSale[] }) => <output>{sales.map(s => s.id).join(",")}</output>,
 }));
 vi.mock("@/components/car/ValueBandCard", () => ({
-  default: ({ band }: { band: { count: number } | null }) => <span>Band sales {band?.count}</span>,
+  default: ({ band, isError }: { band: { count: number } | null; isError: boolean }) =>
+    <span>{isError ? "Band unavailable" : `Band sales ${band?.count}`}</span>,
 }));
+let historyState: { data?: undefined; isError?: boolean; isLoadingError?: boolean } = {};
 vi.mock("@/lib/salesQueries", () => ({
   useModelSalesHistory: () => ({
+    ...historyState,
     data: { sales: [1, 20, 365, 600, 730, 731].map(days => ({
       id: days, outcome: "sold", soldPrice: 20000, year: 1993, mileage: 10000,
       soldDate: new Date(Date.now() - days * 86400000).toISOString().slice(0, 10),
@@ -100,6 +103,27 @@ it("routes the variant breadcrumb through its parent and reads chart, watchlist 
   } finally {
     act(() => root.unmount());
     commitWatchlist(original);
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["COMPARABLE SALES", "PRICE DRIVERS"])("keeps loaded sales in %s when a background refresh fails", (tab) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  historyState = { isError: true, isLoadingError: false };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(
+      <MemoryRouter initialEntries={["/car/honda/nsx-r"]}>
+        <Routes><Route path="/car/:make/:model" element={<CarDetail />} /></Routes>
+      </MemoryRouter>,
+    ));
+    act(() => defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === tab)).click());
+    expect(container).toHaveTextContent("Band sales 5");
+    expect(container).not.toHaveTextContent("unavailable");
+  } finally {
+    historyState = {};
+    act(() => root.unmount());
     vi.unstubAllGlobals();
   }
 });

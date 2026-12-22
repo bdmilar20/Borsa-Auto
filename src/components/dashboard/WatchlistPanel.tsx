@@ -76,7 +76,7 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
   const watchlist = useWatchlist();
   const frame = usePanelFrame();
   const months = monthsIn(range);
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
   const personalised = preferences.interestsMakes.length + preferences.interestsEras.length > 0;
 
@@ -149,7 +149,7 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
           </>
         ) : (
           <PanelMessage className="m-4 border-0">
-            {isError ? "Market data is unavailable right now." : "Star a model in the screener and it will show up here."}
+            {isLoadingError ? "Market data is unavailable right now." : "Star a model in the screener and it will show up here."}
           </PanelMessage>
         )}
       </div>

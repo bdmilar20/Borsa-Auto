@@ -183,7 +183,7 @@ const LiveAuctions = () => {
   const liveCount = (live?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
   const endingTodayCount = endingWithin(live?.auctions ?? [], 24, now).length;
 
-  const { data: auctionResults = [], isLoading: resultsLoading, isError: resultsError } = useAuctionResults(resultsMake, resultsDateRange);
+  const { data: auctionResults = [], isLoading: resultsLoading, isLoadingError: resultsError } = useAuctionResults(resultsMake, resultsDateRange);
 
   const resultStats = useMemo(() => {
     const usd = auctionResults.flatMap((r) => (r.sold_price_usd != null && r.sold_price_usd > 0 ? [r.sold_price_usd] : []));
