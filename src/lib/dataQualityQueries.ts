@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
 import { reportError } from "@/lib/reportError";
 import {
+  areIngestAlerts,
+  hasCounts,
+  missingMetrics,
   toCoverageTotals,
   toDataAsOf,
   toFreshness,
@@ -16,7 +19,6 @@ import {
   type DataAsOf,
   type FreshnessSource,
   type IngestAlert,
-  type IngestAlertRow,
   type Funnel,
   type FunnelRow,
   type MakeCoverageSummary,
@@ -43,9 +45,17 @@ const must = <T,>({ data, error }: { data: T | null; error: unknown }): T => {
   return data as T;
 };
 
-const mustHaveRows = <T,>(result: { data: T[] | null; error: unknown }): T[] => {
+const mustHaveRows = <T extends object>(result: { data: T[] | null; error: unknown }, counts: (keyof T)[] = []): T[] => {
   const rows = must(result);
   if (!rows?.length) throw new Error("The data quality report came back empty");
+  if (!hasCounts(rows, counts)) throw new Error("The data quality report came back incomplete");
+  return rows;
+};
+
+const mustHaveMetrics = (result: { data: MetricRow[] | null; error: unknown }): MetricRow[] => {
+  const rows = mustHaveRows(result);
+  const missing = missingMetrics(rows);
+  if (missing.length > 0) throw new Error(`The data quality report came back incomplete: ${missing.join(", ")}`);
   return rows;
 };
 
@@ -63,18 +73,20 @@ export async function fetchDataQuality(): Promise<DataQuality> {
       .order("opened_at", { ascending: false })
       .limit(5),
   ]);
-  if (alerts.error) reportError("data-quality.alerts", alerts.error);
+  const alertRows = alerts.error ? null : alerts.data;
+  const alertsKnown = areIngestAlerts(alertRows);
+  if (!alertsKnown) reportError("data-quality.alerts", alerts.error ?? "unreadable answer");
   return {
-    funnel: toFunnel(mustHaveRows(funnel) as FunnelRow[]),
-    years: toYearCoverage(mustHaveRows(years) as YearRow[]),
-    makes: toMakeCoverage(mustHaveRows(makes) as MakeRow[]),
+    funnel: toFunnel(mustHaveRows(funnel, ["n", "priced_flag_disagrees", "reason_disagrees"]) as FunnelRow[]),
+    years: toYearCoverage(mustHaveRows(years, ["sale_year", "results"]) as YearRow[]),
+    makes: toMakeCoverage(mustHaveRows(makes, ["results"]) as MakeRow[]),
     currencies: ((must(currencies) ?? []) as { currency: string | null; n: number }[]).map((c) => ({
       currency: c.currency ?? "Unknown",
       n: Number(c.n),
     })),
-    metrics: toMetrics(mustHaveRows(metrics) as MetricRow[]),
+    metrics: toMetrics(mustHaveMetrics(metrics as { data: MetricRow[] | null; error: unknown })),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
-    alerts: alerts.error ? null : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
+    alerts: alertsKnown ? toIngestAlerts(alertRows) : null,
   };
 }
 
@@ -95,7 +107,10 @@ export const useCoverageTotals = () =>
     queryFn: async (): Promise<CoverageTotals> =>
       toCoverageTotals(
         toYearCoverage(
-          must(await supabase.from("data_quality_by_year").select("sale_year, results, sold, priced, indexed")) as YearRow[],
+          mustHaveRows(await supabase.from("data_quality_by_year").select("sale_year, results, sold, priced, indexed"), [
+            "sale_year",
+            "results",
+          ]) as YearRow[],
         ),
       ),
     staleTime: 5 * 60_000,

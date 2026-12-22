@@ -30,7 +30,13 @@ const TABLES: Record<string, Reply> = {
   },
   data_quality_by_make: { data: [{ make: "Porsche", results: 1000, sold: 800, priced: 700, rule_matched: 70, first_year: 2014, last_year: 2026 }] },
   data_quality_currencies: { data: [{ currency: "EUR", n: "15" }, { currency: null, n: 5 }] },
-  data_quality_metrics: { data: [{ key: "outlier:links_dropped", value: "3" }] },
+  data_quality_metrics: {
+    data: [
+      { key: "outlier:links_dropped", value: "3" },
+      ...["outlier:links_thin", "outlier:links_eligible", "index:months", "index:unpublished_months", "index:max_weight_share",
+        "mapping:rules", "mapping:models", "mapping:variant_models", "refreshed_at"].map((key) => ({ key, value: 1 })),
+    ],
+  },
   "rpc:data_freshness": {
     data: [
       { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
@@ -94,6 +100,28 @@ describe("fetchDataQuality", () => {
     },
   );
 
+  const metrics = TABLES.data_quality_metrics.data as { key: string; value: unknown }[];
+  it.each([
+    ["one metric alone", { data_quality_metrics: { data: metrics.slice(0, 1) } }],
+    ["a metric without a value", { data_quality_metrics: { data: metrics.map((m, i) => (i === 3 ? { ...m, value: null } : m)) } }],
+    ["a stage without a count", { data_quality_funnel: { data: [{ stage: "index", n: null, priced_flag_disagrees: 0, reason_disagrees: 0 }] } }],
+    ["a stage without its self-check", { data_quality_funnel: { data: [{ stage: "index", n: 5 }] } }],
+    ["a year without results", { data_quality_by_year: { data: [{ sale_year: 2026 }] } }],
+    ["a make without results", { data_quality_by_make: { data: [{ make: "Porsche" }] } }],
+  ] satisfies [string, Record<string, Reply>][])("fails rather than inventing zeros for %s", async (_name, part) => {
+    supabaseFake.respond(answer(part));
+    await expect(fetchDataQuality()).rejects.toThrow("came back incomplete");
+  });
+
+  it.each([null, {}, [{}], [{ job: "live", opened_at: "2026-12-11" }]])("does not read %j as no alerts", async (data) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    supabaseFake.respond(answer({ ingest_alerts: { data } }));
+    expect((await fetchDataQuality()).alerts).toBeNull();
+    logged.mockRestore();
+    supabaseFake.respond(answer({ ingest_alerts: { data: [] } }));
+    expect((await fetchDataQuality()).alerts).toEqual([]);
+  });
+
   it("treats a null freshness or currency answer as empty", async () => {
     supabaseFake.respond(answer({ "rpc:data_freshness": { data: null }, data_quality_currencies: { data: null } }));
     const report = await fetchDataQuality();
@@ -122,6 +150,14 @@ describe("useDataAsOf", () => {
 });
 
 describe("useCoverageTotals", () => {
+  it.each([null, []])("fails on %j instead of reporting no results", async (data) => {
+    supabaseFake.respond(answer({ data_quality_by_year: { data } }));
+    const { result, unmount } = renderHook(() => useCoverageTotals());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    unmount();
+  });
+
   it("sums results and priced sales across years and names the first year", async () => {
     supabaseFake.respond(answer());
     const { result, unmount } = renderHook(() => useCoverageTotals());

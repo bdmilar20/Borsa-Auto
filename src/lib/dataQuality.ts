@@ -253,6 +253,27 @@ export interface QualityMetrics {
   refreshedAt: Date | null;
 }
 
+const METRIC_KEYS = [
+  "outlier:links_thin",
+  "outlier:links_eligible",
+  "outlier:links_dropped",
+  "index:months",
+  "index:unpublished_months",
+  "index:max_weight_share",
+  "mapping:rules",
+  "mapping:models",
+  "mapping:variant_models",
+  "refreshed_at",
+];
+
+const isCount = (v: unknown) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v));
+
+export const missingMetrics = (rows: MetricRow[]): string[] =>
+  METRIC_KEYS.filter((key) => !rows.some((r) => r.key === key && isCount(r.value)));
+
+export const hasCounts = <T extends object>(rows: T[], columns: (keyof T)[]): boolean =>
+  rows.every((row) => columns.every((column) => isCount(row[column])));
+
 export function toMetrics(rows: MetricRow[]): QualityMetrics {
   const m = new Map(rows.map((r) => [r.key, num(r.value)]));
   const get = (k: string) => m.get(k) ?? 0;
@@ -330,11 +351,16 @@ export function freshnessStatus(ageMs: number | null, expectedMs: number): Fresh
   return ageMs > expectedMs * LATE_AFTER ? "Late" : "On time";
 }
 
+export const missingSources = (sources: Pick<FreshnessSource, "source">[]): string[] =>
+  Object.keys(SOURCES)
+    .filter((key) => !sources.some(({ source }) => source === key))
+    .map((key) => SOURCES[key].label);
+
 export function toFreshness(rows: FreshnessRow[], now: Date = new Date()): FreshnessSource[] {
   const order = Object.keys(SOURCES);
   return rows
     .map((r) => {
-      const lastAt = r.last_at ? new Date(r.last_at) : null;
+      const lastAt = r.last_at && Number.isFinite(Date.parse(r.last_at)) ? new Date(r.last_at) : null;
       const expectedMs = parseInterval(r.expected_every);
       const ageMs = lastAt ? Math.max(0, now.getTime() - lastAt.getTime()) : null;
       const meta = SOURCES[r.source] ?? { label: r.source, what: "" };
@@ -362,7 +388,7 @@ export function toDataAsOf(sources: FreshnessSource[]): DataAsOf | null {
   const ingest = sources.find((s) => s.source === "results_ingest");
   return {
     date: latest.lastAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }),
-    delayed: latest.status !== "On time" || (ingest !== undefined && ingest.status !== "On time"),
+    delayed: latest.status !== "On time" || ingest?.status !== "On time",
     ingestAt: ingest?.lastAt ?? null,
     pricesAt: sources.find((s) => s.source === "model_prices")?.lastAt ?? null,
   };
@@ -390,6 +416,10 @@ export interface IngestAlert {
 }
 
 const ALERT_SOURCE: Record<string, string> = { daily: "results_ingest", live: "live_sync" };
+
+export const areIngestAlerts = (body: unknown): body is IngestAlertRow[] =>
+  Array.isArray(body) &&
+  body.every((r) => typeof r?.job === "string" && Number.isFinite(Date.parse(r.opened_at)) && r.resolved_at !== undefined);
 
 export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
   return rows
