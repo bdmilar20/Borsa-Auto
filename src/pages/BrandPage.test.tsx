@@ -47,13 +47,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderBrand(data: MarketModel[]) {
+function renderBrand(data: MarketModel[], path = "/brand/honda") {
   models = data;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   root = createRoot(container);
   act(() => root.render(
-    <MemoryRouter initialEntries={["/brand/honda"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes><Route path="/brand/:make" element={<BrandPage />} /></Routes>
     </MemoryRouter>,
   ));
@@ -130,4 +130,9 @@ it("re-ranks quoted changes and rebases row trends when the chart window changes
   expect(chart).toHaveAttribute("data-range", "3M");
   expect(page.rows()).toEqual(["Beat", "Civic"]);
   expect(page.container.querySelector("tbody output")?.textContent).toBe("0,0,0,100");
+});
+
+it("says a make with a percent sign was not found instead of crashing", () => {
+  renderBrand([honda("Civic", 20_000)], "/brand/100%25");
+  expect(document.title).toContain("Brand not found");
 });

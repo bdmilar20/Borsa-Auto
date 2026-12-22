@@ -48,7 +48,7 @@ const COLUMNS: {
 ];
 
 const BrandPage = () => {
-  const { make } = useParams();
+  const { make = "" } = useParams();
   const navigate = useNavigate();
   const [range, setRange] = useState<RangeKey>("5Y");
   const [sortKey, setSortKey] = useState<SortKey>("relevance");
@@ -59,17 +59,16 @@ const BrandPage = () => {
   const wide = useIsWide();
   const [showAll, setShowAll] = useState(false);
 
-  const decodedMake = decodeURIComponent(make || "");
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
 
   const brandCars = useMemo(() => {
     const all = models.filter(
-      (c) => c.make.toLowerCase() === decodedMake.toLowerCase(),
+      (c) => c.make.toLowerCase() === make.toLowerCase(),
     );
     const cars = all.filter(isCollectorCar);
     return cars.length > 0 ? cars : all;
-  }, [models, decodedMake]);
+  }, [models, make]);
   const displayMake = brandCars[0]?.make;
   useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
   const { data: topSales = [], isLoading: topSalesLoading } =
@@ -148,7 +147,7 @@ const BrandPage = () => {
           ← Dashboard
         </Link>
         {isLoading ? (
-          <PanelMessage busy>Loading {decodedMake}…</PanelMessage>
+          <PanelMessage busy>Loading {make}…</PanelMessage>
         ) : isError ? (
           <PanelMessage>Market data is unavailable right now.</PanelMessage>
         ) : (
