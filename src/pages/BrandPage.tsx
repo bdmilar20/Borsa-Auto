@@ -71,7 +71,7 @@ const BrandPage = () => {
   }, [models, make]);
   const displayMake = brandCars[0]?.make;
   useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
-  const { data: topSales = [], isLoading: topSalesLoading } =
+  const { data: topSales = [], isLoading: topSalesLoading, isError: topSalesError } =
     useTopSales(displayMake);
 
   const ranked = useMemo(
@@ -175,6 +175,8 @@ const BrandPage = () => {
         <SectionLabel className="mb-3">TOP SALES · LAST 12 MONTHS</SectionLabel>
         {topSalesLoading ? (
           <p className="text-xs text-muted-foreground">Loading…</p>
+        ) : topSalesError ? (
+          <p className="text-xs text-muted-foreground">Top sales are unavailable right now.</p>
         ) : topSales.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No {displayMake} sales in the last 12 months.

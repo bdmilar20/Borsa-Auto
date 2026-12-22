@@ -64,7 +64,7 @@ interface ResolvedScope {
   basis: string;
 }
 
-function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedScope | null; pending: boolean } {
+function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedScope | null; pending: boolean; isError?: boolean } {
   const summary = useSummaryStats();
   if (kind === "market") {
     return {
@@ -99,6 +99,7 @@ function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedSco
       : undefined;
     return {
       pending: summary.isLoading,
+      isError: summary.isError,
       resolved: match
         ? {
             scope: match.scope,
@@ -118,7 +119,7 @@ const share = (v: number | null) => (v == null ? "—" : `${v.toFixed(1)}%`);
 
 const ResearchBrief = () => {
   const { kind, slug } = useParams();
-  const { resolved, pending } = useResolvedScope(kind, slug);
+  const { resolved, pending, isError: scopeError } = useResolvedScope(kind, slug);
   const scope = resolved?.scope ?? null;
   const isMonthly = scope?.kind === "market";
 
@@ -219,6 +220,14 @@ const ResearchBrief = () => {
   const loading = pending || stats.isLoading;
 
   useDocumentTitle(resolved ? `${resolved.title}${asOfLabel ? ` · ${asOfLabel}` : ""}` : "Research");
+
+  if (scopeError || stats.isError) {
+    return (
+      <AppLayout>
+        <PanelMessage>This brief is unavailable right now.</PanelMessage>
+      </AppLayout>
+    );
+  }
 
   if (!loading && (!resolved || badMonthParam || monthOutOfRange || (stats.isSuccess && !stats.data))) {
     return (
@@ -411,8 +420,8 @@ const ResearchBrief = () => {
         </section>
 
         <div className="grid gap-8 lg:grid-cols-2 print:grid-cols-2">
-          <TopSalesTable sales={top.data} loading={top.isLoading} />
-          <PriceDistribution counts={bands.data} loading={bands.isLoading} />
+          <TopSalesTable sales={top.data} loading={top.isLoading} isError={top.isError} />
+          <PriceDistribution counts={bands.data} loading={bands.isLoading} isError={bands.isError} />
         </div>
 
         <MoversSection
@@ -420,6 +429,7 @@ const ResearchBrief = () => {
           losers={movers.losers}
           windowLabel="12 months"
           loading={moversLoading}
+          isError={models.isError || members.isError}
           className="print:break-inside-avoid"
         />
 

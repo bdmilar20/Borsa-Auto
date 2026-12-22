@@ -40,12 +40,14 @@ export function ShareActions() {
   );
 }
 
-export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined; loading?: boolean }) {
+export function TopSalesTable({ sales, loading, isError }: { sales: TopSale[] | undefined; loading?: boolean; isError?: boolean }) {
   return (
     <section aria-labelledby="top-sales" className={cn("min-w-0", loading && "min-h-[700px] sm:min-h-[600px]")}>
       <SectionLabel id="top-sales">Top sales</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading top sales…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Top sales are unavailable right now.</PanelMessage>
       ) : !sales || sales.length === 0 ? (
         <PanelMessage className="mt-3">No sales in this period.</PanelMessage>
       ) : (
@@ -84,7 +86,7 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
   );
 }
 
-export function PriceDistribution({ counts, loading }: { counts: number[] | undefined; loading?: boolean }) {
+export function PriceDistribution({ counts, loading, isError }: { counts: number[] | undefined; loading?: boolean; isError?: boolean }) {
   const total = counts?.reduce((a, b) => a + b, 0) ?? 0;
   const max = counts ? Math.max(...counts) : 0;
   return (
@@ -92,6 +94,8 @@ export function PriceDistribution({ counts, loading }: { counts: number[] | unde
       <SectionLabel id="price-distribution">Price distribution</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading the distribution…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Price distribution is unavailable right now.</PanelMessage>
       ) : !counts || total === 0 ? (
         <PanelMessage className="mt-3">No sales in this period.</PanelMessage>
       ) : (
@@ -154,12 +158,14 @@ export function MoversSection({
   losers,
   windowLabel,
   loading,
+  isError,
   className,
 }: {
   gainers: Mover[];
   losers: Mover[];
   windowLabel: string;
   loading?: boolean;
+  isError?: boolean;
   className?: string;
 }) {
   return (
@@ -170,6 +176,8 @@ export function MoversSection({
       <SectionLabel id="movers">Biggest moves · {windowLabel}</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading model prices…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Model prices are unavailable right now.</PanelMessage>
       ) : gainers.length === 0 && losers.length === 0 ? (
         <PanelMessage className="mt-3">
           No model had enough sales at both ends of the window to measure a move.
