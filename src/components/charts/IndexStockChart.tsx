@@ -10,22 +10,14 @@ import type { ChartPoint, ChartReadout } from "./types";
 
 interface IndexStockChartProps {
   index: CollectorIndex;
-  /** Large figure (landing hero) or inline in a document. */
   size?: "lg" | "md";
   height?: string | number;
   rangeOptions?: RangeKey[];
   defaultRange?: RangeKey;
-  /** Test id on the headline level, for smoke tests. */
   levelTestId?: string;
   className?: string;
 }
 
-/**
- * The Borsa Collector Car Index on the shared StockChart, with the readout the
- * public pages use: name, level, change over the shown window, month and the
- * model count behind it. Marketing and methodology share this so the index
- * looks and behaves the same everywhere.
- */
 const IndexStockChart = ({
   index,
   size = "lg",

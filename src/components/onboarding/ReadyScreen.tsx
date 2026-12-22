@@ -9,7 +9,6 @@ import type { Answers } from "./answers";
 
 interface ReadyScreenProps {
   starter: MarketModel[];
-  /** Ids of the starter models that stay checked. */
   selected: string[];
   onToggle: (id: string) => void;
   answers: Answers;
@@ -17,7 +16,6 @@ interface ReadyScreenProps {
   loading: boolean;
 }
 
-/** The last screen: what the answers built, editable before it is saved. */
 const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading }: ReadyScreenProps) => {
   const bySlug = new Map(models.map((m) => [m.id, m]));
   return (

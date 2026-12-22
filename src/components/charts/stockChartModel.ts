@@ -15,27 +15,21 @@ import { VOLUME_SHARE } from "./layout";
 import { niceTicks } from "./niceTicks";
 import type { ChartMarker, ChartReadout, ChartSeries, ValueFormat } from "./types";
 
-/** Headroom for sale dots above and below the line, as a share of the line's own span. */
 const MARKER_PAD = 0.7;
 const DAY_MS = 86_400_000;
 
-/** A sale marker with its time parsed. */
 export interface Dot extends ChartMarker {
   ms: number;
 }
 
-/** One parsed, finite point of a series. */
 export interface Prepared {
   ms: number;
   v: number;
-  /** Sales behind the point, when the series carries them (`ChartPoint.n`). */
   n?: number;
 }
 
-/** A window end resting on too few sales to quote a change from (`MIN_ENDPOINT_SALES`). */
 const thinEnd = (p: Prepared | undefined): boolean => p?.n !== undefined && p.n < MIN_ENDPOINT_SALES;
 
-/** Index into a sorted `times` array of the time nearest `t`; ties go to the earlier one. */
 export const nearestIndex = (times: number[], t: number): number => {
   let lo = 0;
   let hi = times.length - 1;
@@ -49,13 +43,10 @@ export const nearestIndex = (times: number[], t: number): number => {
 };
 
 export interface ViewInput {
-  /** Every time any series has a point at, sorted. */
   allTimes: number[];
-  /** Months in the selected window. */
   months: number;
   prepared: Prepared[][];
   inputs: ChartSeries[];
-  /** Plot each series as percent change from the window's start. */
   percent: boolean;
   isMulti: boolean;
   markerRows: Dot[];
@@ -63,11 +54,6 @@ export interface ViewInput {
   hasVolume: boolean;
 }
 
-/**
- * Everything the chart draws for the selected window: the visible rows, the
- * chart data keyed by series id, ticks and domains for both axes, and the sale
- * dots that fit. Null when the window holds fewer than two months.
- */
 export function buildView({
   allTimes,
   months,
@@ -108,10 +94,6 @@ export function buildView({
   let lo = percent ? Math.min(0, ...all) : Math.min(...all);
   let hi = percent ? Math.max(0, ...all) : Math.max(...all);
 
-  // The axis follows the line, with headroom for the dots: sales inside the
-  // padded band are drawn, the rest (a $260k outlier on a $90k model) are left
-  // off rather than allowed to flatten the line. Volume bars take the bottom
-  // of the plot, so the floor drops to keep the line clear of them.
   const dots: Dot[] = [];
   if (!isMulti) {
     const span = hi - lo || Math.abs(hi) * 0.1 || 1;
@@ -127,8 +109,6 @@ export function buildView({
       lo = floor;
       hi = ceil;
     } else if (hasVolume) {
-      // No dots to make room for: only the bars need space, at the bottom.
-      // The dots' headroom here stretched a 90-135 index across 0-200.
       lo -= span * VOLUME_SHARE * 1.5;
     }
   }
@@ -166,15 +146,9 @@ export interface ReadoutState {
   measuring: boolean;
   isMulti: boolean;
   markerHover: number | null;
-  /** Sales counted in the month at `t`, or null when the chart has no volume. */
   volumeAt: (t: number) => number | null;
 }
 
-/**
- * What the header reads: the measured span while dragging, the hovered month,
- * or the whole window's last value and change when idle. Values and changes
- * are shown for a single series only.
- */
 export function readoutFor(view: ChartView | null, s: ReadoutState): ChartReadout {
   const { range, hover, anchor, measuring, isMulti, markerHover, volumeAt } = s;
   const base = { range };
@@ -240,11 +214,6 @@ export function readoutFor(view: ChartView | null, s: ReadoutState): ChartReadou
   };
 }
 
-/**
- * The chart as a sentence, for screen readers: the window's start, end,
- * change, high and low, without walking the line month by month. A series
- * whose window ends rest on too few sales gets no change, as on the page.
- */
 export function describeView(
   view: ChartView | null,
   { isMulti, inputs, percent, format }: { isMulti: boolean; inputs: ChartSeries[]; percent: boolean; format: ValueFormat },
@@ -283,7 +252,6 @@ export interface VolumeBar {
   h: number;
 }
 
-/** Monthly sale counts as bars along the bottom `VOLUME_SHARE` of the plot. */
 export function volumeBarsFor(view: ChartView, plot: PlotRect, volumeByMonth: Map<number, number>): VolumeBar[] {
   const [d0, d1] = view.xDomain;
   const inView = view.times.filter((t) => volumeByMonth.has(t));

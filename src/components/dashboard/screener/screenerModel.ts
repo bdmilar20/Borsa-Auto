@@ -12,18 +12,12 @@ export interface ScreenerPrefs {
   direction: Direction;
 }
 
-/**
- * A model with its change over the selected window, computed once per range;
- * null when the window's endpoints rest on too few sales to quote one
- * (`isChangeMeasurable`).
- */
 export interface ScreenerRow {
   car: MarketModel;
   change: number | null;
 }
 
 export const DEFAULT_PREFS: ScreenerPrefs = {
-  // Relevance, not change: raw change puts the thinnest markets first. See relevance.ts.
   sortKey: "relevance",
   sortAsc: false,
   makes: [],
@@ -44,16 +38,10 @@ export const DIRECTIONS: [Direction, string][] = [
   ["down", "Decliners"],
 ];
 
-/**
- * Rows rendered per step. Every row draws a chart, and the full market is a few
- * thousand models — rendering them all at once locks the page.
- */
 export const PAGE_SIZE = 50;
 
-/** Months in the Chg 3Y column's window. */
 export const THREE_YEARS = 36;
 
-/** Rows passing the text query and the persisted make, price and direction filters. */
 export const filterRows = (
   rows: ScreenerRow[],
   query: string,
@@ -65,7 +53,6 @@ export const filterRows = (
     if (q && !`${car.make} ${car.model}`.toLowerCase().includes(q)) return false;
     if (prefs.makes.length > 0 && !prefs.makes.includes(car.make)) return false;
     if (!band.test(car.avgPrice)) return false;
-    // A change too thin to quote is neither a gain nor a decline.
     if (prefs.direction === "up" && (change === null || change < 0)) return false;
     if (prefs.direction === "down" && (change === null || change >= 0)) return false;
     return true;
@@ -74,7 +61,6 @@ export const filterRows = (
 
 const rankOf = (rank: Map<string, number>, id: string): number => rank.get(id) ?? rank.size;
 
-/** A sorted copy; `relevanceRank` maps model id to its position in relevance order. */
 export const sortRows = (
   rows: ScreenerRow[],
   sortKey: SortKey,
@@ -85,9 +71,6 @@ export const sortRows = (
   return [...rows].sort((a, b) => {
     switch (sortKey) {
       case "relevance":
-        // Rank 0 is best, so "descending" (the default) means ascending rank.
-        // Models the ranking leaves out (motorcycles, trailers: `keep` in
-        // relevance.ts) rank after every ranked one, not level with the best.
         return -dir * (rankOf(relevanceRank, a.car.id) - rankOf(relevanceRank, b.car.id));
       case "name":
         return dir * `${a.car.make} ${a.car.model}`.localeCompare(`${b.car.make} ${b.car.model}`);
@@ -96,17 +79,13 @@ export const sortRows = (
       case "volume":
         return dir * (a.car.auctionVolume - b.car.auctionVolume);
       default:
-        // Unquoted changes sort last in either direction.
         if (a.change === null || b.change === null) return (a.change === null ? 1 : 0) - (b.change === null ? 1 : 0);
         return dir * (a.change - b.change);
     }
   });
 };
 
-/** The prefs patch for a click on a sortable column header. */
 export const sortPatch = (prefs: ScreenerPrefs, key: SortKey): Partial<ScreenerPrefs> =>
   prefs.sortKey === key
     ? { sortAsc: !prefs.sortAsc }
-    // A new column starts descending, except names, which read wrong
-    // reversed — nobody wants a model list starting at Z.
     : { sortKey: key, sortAsc: key === "name" };

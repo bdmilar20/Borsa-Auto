@@ -39,11 +39,10 @@ describe("starterWatchlist", () => {
     expect(list[1].id).toBe("porsche/911");
   });
 
-  it("without answers falls back to liquid models and skips unsold ones", () => {
-    const list = starterWatchlist(models, { makes: [], eras: [], budget: null }, 6, NOW);
+  it("leaves slots empty when the remaining models have zero auction volume", () => {
+    const list = starterWatchlist(models, { makes: [], eras: [], budget: null }, 7, NOW);
     expect(list).toHaveLength(6);
     expect(list.map((m) => m.id)).not.toContain("dead/car");
-    // Dollar volume: 120 x $90k beats 150 x $60k.
     expect(list[0].id).toBe("porsche/911");
   });
 

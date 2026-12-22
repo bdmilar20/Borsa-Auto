@@ -16,10 +16,6 @@ import { BASE_LABEL, INDEX_NAME, INDEX_PARAMS } from "@/lib/collectorIndex";
 import { RangeKey } from "@/lib/marketMetrics";
 import { isoToMs } from "@/lib/timeAxis";
 
-/**
- * The (i) next to the title: three lines on how the number is made, then the
- * full page. Quotes `INDEX_PARAMS` so it cannot drift from the methodology.
- */
 const IndexInfo = () => (
   <Popover>
     <PopoverTrigger
@@ -53,18 +49,6 @@ const IndexInfo = () => (
   </Popover>
 );
 
-/**
- * The dashboard's hero: the Borsa Collector Car Index.
- *
- * The chart owns the readout: the level and change beside it are the hovered
- * point and its distance from the window's first point, so the number above the
- * chart is always consistent with what is drawn. Its range buttons are the one
- * range selector for the whole dashboard.
- *
- * On the grid the panel is a flex column and the chart takes whatever height
- * the readout, footnote and stat strip leave, so a taller panel is a taller
- * chart and never empty space. In the one-column flow it has a fixed height.
- */
 const HeadlineIndex = ({
   range,
   onRangeChange,
@@ -96,9 +80,6 @@ const HeadlineIndex = ({
         title={title}
         meta={meta}
         titleAdornment={<IndexInfo />}
-        // In the one-column layout nothing sizes the panel but its content, so
-        // the loading state holds the loaded panel's height (measured at 412px
-        // and 768px wide) and the panels below do not jump when the chart lands.
         className={cn(!fills && isLoading && "h-[627px] sm:h-[576px]", className)}
       >
         <PanelMessage busy={isLoading} className="m-4 flex h-[240px] items-center justify-center border-0">

@@ -5,6 +5,5 @@ export const button =
 export const solidButton =
   "inline-flex h-10 items-center justify-center bg-foreground px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-background transition-opacity hover:opacity-90 disabled:opacity-50";
 
-/** A sign-in method's display name: "Email code" or the OAuth provider's label. */
 export const providerLabel = (provider: string) =>
   provider === "email" ? "Email code" : (OAUTH_PROVIDERS.find((p) => p.id === provider)?.label ?? provider);

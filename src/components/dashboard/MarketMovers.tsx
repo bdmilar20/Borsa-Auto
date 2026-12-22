@@ -14,7 +14,6 @@ import { toInterests, usePreferences } from "@/lib/preferences";
 import PersonalisedNote from "@/components/dashboard/PersonalisedNote";
 import { cn } from "@/lib/utils";
 
-/** Five a side by default; wide screens have the height for ten. Extra rows are display:none below 1920. */
 const PER_SIDE = 10;
 const BASE_ROWS = 5;
 
@@ -60,7 +59,6 @@ const MoverList = ({
               </span>
               <CarIdentity car={car} wrapName />
               <span className="ml-auto flex shrink-0 items-center gap-3">
-                {/* Only where a column is wide enough to keep the name readable. */}
                 <span className="hidden lg:max-xl:block min-[1920px]:block">
                   <Sparkline
                     data={toPercentChange(windowOf(car.priceHistory, months))}
@@ -90,21 +88,12 @@ const MoverList = ({
   </div>
 );
 
-/**
- * Gainers and decliners over the selected window, side by side.
- *
- * Eligibility is `isMoverEligible`: enough sales (MIN_SALES_FOR_RANKING) in the
- * last year, a real month of sales at the window's start rather than a carried
- * price, and a sanity cap on thin markets. That is what keeps a two-sale model's
- * +3000% and a mixed-up slug off a panel that claims to show the market's moves.
- */
 const MarketMovers = ({ range, className }: { range: RangeKey; className?: string }) => {
   const months = monthsIn(range);
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
   const interests = useMemo(() => toInterests(preferences), [preferences]);
   const hasInterests = interests.makes.length + interests.eras.length > 0;
-  // null until the user picks; then the choice wins over the data-driven default.
   const [choice, setChoice] = useState<"all" | "mine" | null>(null);
 
   const eligible = useMemo(() => models.filter((car) => isMoverEligible(car, months)), [models, months]);
@@ -112,7 +101,6 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
     () => (hasInterests ? filterToInterests(eligible, interests) : []),
     [eligible, hasInterests, interests],
   );
-  // Default to the user's makes only when there are enough of them to fill a list.
   const scope = hasInterests ? (choice ?? (mine.length >= 3 ? "mine" : "all")) : "all";
 
   const { gainers, losers } = useMemo(() => {

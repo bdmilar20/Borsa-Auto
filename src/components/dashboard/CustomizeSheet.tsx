@@ -16,16 +16,6 @@ interface CustomizeSheetProps {
 const iconButton =
   "flex h-7 w-7 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-border-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-/**
- * Show or hide the dashboard's panels, and pick a density.
- *
- * Where panels sit and how big they are is edited on the dashboard itself
- * ("Arrange"), not here: a list cannot express a two-dimensional layout.
- * Hiding a panel gives its space to its neighbours; showing it again adds it
- * back at the bottom of an arranged layout, or to its default place.
- *
- * Changes apply immediately and persist through `useUpdatePreferences`.
- */
 const CustomizeSheet = ({ order, hidden, density, onToggle, onDensity, onReset }: CustomizeSheetProps) => {
   const ids = resolveOrder(order);
 

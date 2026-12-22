@@ -1,8 +1,5 @@
 import type { OAuthProviderId } from "@/lib/authProviders";
 
-/* Brand marks as the providers publish them. These are the one place colour
-   appears outside the up/down palette: their guidelines require the official
-   mark, and a monotone Google "G" reads as a phishing page. */
 const ProviderIcon = ({ id }: { id: OAuthProviderId }) => {
   if (id === "google")
     return (

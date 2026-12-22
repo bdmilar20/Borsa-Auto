@@ -23,7 +23,6 @@ const formatMiles = (v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : Str
 
 const axisTick = { fontSize: 11, fill: "hsl(var(--muted-foreground))" };
 
-/** Bid-to results: an open diamond, the same mark the price chart uses for them. */
 const Diamond = ({ cx, cy }: { cx?: number; cy?: number }) =>
   cx == null || cy == null ? null : (
     <path
@@ -60,21 +59,10 @@ const SaleTooltip = ({ active, payload }: { active?: boolean; payload?: { payloa
   );
 };
 
-/**
- * Price against mileage for the model's recent results, price on a log scale so
- * a 10% gap reads the same at $30k as at $300k. Each dot is a sale (open
- * diamonds: bid to, reserve not met); the line joins the median sold price of
- * five equal-count mileage bands. BaT mileage is the seller's figure, often
- * "shows" rather than verified, which Classic.com flags on its own mileage
- * chart, so this is a broad trend and the caption says so.
- */
 const MileageScatter = ({ sales }: { sales: AuctionSale[] }) => {
   const { sold, bids, bands, xTicks, yTicks, withMileage, offChart } = useMemo(() => {
     const withMileage = sales.filter(hasPlausibleMileage);
     const miles = withMileage.map((s) => s.mileage as number);
-    // A handful of very high-mileage cars would squeeze everything else into the
-    // left of the plot, so the axis stops at the 98th percentile and says how
-    // many results it leaves out. The median bands still use every sale.
     const xTicks = niceTicks(0, Math.max(quantile(miles, 0.98) ?? 0, 1000), 6);
     const xMax = xTicks[xTicks.length - 1];
     const plotted = withMileage.filter((s) => (s.mileage as number) <= xMax);

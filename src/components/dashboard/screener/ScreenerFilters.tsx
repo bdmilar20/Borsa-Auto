@@ -3,7 +3,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { DIRECTIONS, PRICE_BANDS, type ScreenerPrefs } from "./screenerModel";
 
-/** Quiet popover trigger — plain text that darkens when a filter is active. */
 const FilterButton = ({ label, active }: { label: string; active: boolean }) => (
   <span
     className={cn(
@@ -26,10 +25,6 @@ interface ScreenerFiltersProps {
   onReset: () => void;
 }
 
-/**
- * Filter bar, attached to the table rather than floating above it so the two
- * read as one instrument.
- */
 const ScreenerFilters = ({ query, onQueryChange, prefs, update, allMakes, filtersActive, onReset }: ScreenerFiltersProps) => (
   <div className="flex flex-wrap items-center gap-1 border-b border-border px-[var(--dash-pad)] py-2">
     <div className="relative mr-1 flex min-w-[11rem] items-center">
@@ -141,7 +136,6 @@ const ScreenerFilters = ({ query, onQueryChange, prefs, update, allMakes, filter
       ))}
     </div>
 
-    {/* Only offered once there is something to reset. */}
     {filtersActive && (
       <button
         type="button"
