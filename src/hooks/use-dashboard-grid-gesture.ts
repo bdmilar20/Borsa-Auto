@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  describePlacement,
+  resizePanel,
   sameLayout,
   type DropZone,
   type GridLayout,
@@ -51,8 +53,6 @@ export function useDashboardGridGesture({
   onChange,
   metrics,
   dropAt,
-  resizePanel,
-  describePlacement,
   onAnnounce,
 }: {
   editing: boolean;
@@ -60,8 +60,6 @@ export function useDashboardGridGesture({
   onChange: (next: GridLayout) => void;
   metrics: () => GridMetrics | null;
   dropAt: (id: PanelId, cx: number, cy: number) => Pick<MoveGesture, "target" | "preview">;
-  resizePanel: (layout: GridLayout, id: PanelId, edge: "right" | "bottom", delta: number) => GridLayout;
-  describePlacement: (item: GridLayout[number]) => string;
   onAnnounce: (message: string) => void;
 }) {
   const [gesture, setGesture] = useState<Gesture | null>(null);
@@ -79,12 +77,9 @@ export function useDashboardGridGesture({
   const active = gesture !== null;
   useEffect(() => {
     if (!active) return;
-    let lastY = 0;
-
     const onMove = (e: PointerEvent) => {
       const g = gestureRef.current;
       if (!g) return;
-      lastY = e.clientY;
       if (g.kind === "move") {
         const moved = Math.hypot(e.clientX - g.startX, e.clientY - g.startY) >= DRAG_THRESHOLD;
         if (!g.active && !moved) return;
@@ -111,6 +106,8 @@ export function useDashboardGridGesture({
       }
     };
 
+    const onCancel = () => update(null);
+
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -123,10 +120,10 @@ export function useDashboardGridGesture({
       const g = gestureRef.current;
       if (g && (g.kind === "resize" || g.active)) {
         const speed =
-          lastY < SCROLL_EDGE
-            ? -(SCROLL_EDGE - lastY) / 4
-            : lastY > window.innerHeight - SCROLL_EDGE
-              ? (lastY - (window.innerHeight - SCROLL_EDGE)) / 4
+          g.y < SCROLL_EDGE
+            ? -(SCROLL_EDGE - g.y) / 4
+            : g.y > window.innerHeight - SCROLL_EDGE
+              ? (g.y - (window.innerHeight - SCROLL_EDGE)) / 4
               : 0;
         if (speed !== 0) window.scrollBy(0, speed);
       }
@@ -134,16 +131,16 @@ export function useDashboardGridGesture({
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey, true);
     return () => {
       stopScroll();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [active, describePlacement, dropAt, layout, metrics, onAnnounce, onChange, resizePanel, update]);
+  }, [active, dropAt, layout, metrics, onAnnounce, onChange, update]);
 
   return { gesture, update };
 }

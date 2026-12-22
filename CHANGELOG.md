@@ -17,6 +17,7 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 - Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
 - The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
   projects, before the full history loads.
+- Resizing a dashboard panel no longer scrolls the page up before the pointer moves.
 - Live auctions from makes with an accented name, such as Citroën, are matched to their make.
 
 ## 2026-12-12
