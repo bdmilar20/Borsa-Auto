@@ -18,6 +18,9 @@ class MemoryStorage implements Storage {
   fill() {
     this.capacity = this.used;
   }
+  free() {
+    this.capacity = Infinity;
+  }
   get length() {
     return this.items.size;
   }
@@ -213,9 +216,7 @@ describe("watchlist ownership", () => {
     expect(second.uploads()).toEqual([]);
     second.close();
 
-    const back = await open("a");
-    expect(back.ids()).toEqual(["private/a"]);
-    back.close();
+    expect(storage.getItem("borsa.watchlist.v1")).toBe('["private/a"]');
   });
 
   it("hides account A's stars from account B when B's list fails to load", async () => {
@@ -253,19 +254,54 @@ describe("watchlist ownership", () => {
     reloaded.close();
   });
 
-  it.each([false, true])("keeps stars saved in the old two-key format (storage full: %s)", async (full) => {
-    lists.a = "fails";
-    legacy(["old/a"], "a");
-    if (full) storage.fill();
-    for (let visit = 0; visit < 2; visit++) {
-      const view = await open("a");
-      expect(view.ids()).toEqual(["old/a"]);
+  it.each(["a", "b"])("sets marked stars from the old format aside instead of trusting the marker (%s signs in)", async (id) => {
+    legacy(["private/a"], "b");
+    for (const read of ["fails", [`remote/${id}`]] as const) {
+      lists[id] = read === "fails" ? read : [...read];
+      const view = await open(id);
+      expect(view.ids()).toEqual(read === "fails" ? [] : read);
+      await view.switchTo(null);
+      expect(view.seen()).not.toContain("private/a");
+      expect(view.uploads()).toEqual([]);
       view.close();
     }
-    lists.a = ["remote/a"];
-    const online = await open("a");
-    expect(online.ids()).toEqual(["remote/a", "old/a"]);
-    online.close();
+    expect(storage.getItem("borsa.watchlist.v1")).toBe('["private/a"]');
+    expect(storage.getItem("borsa.watchlist.owner.v1")).toBe("b");
+  });
+
+  it.each(["signs in as b", "stars another car first"])("does not reuse device stars another tab claimed for A when it %s", async (step) => {
+    lists.a = [];
+    legacy(["private/a"]);
+    const stale = await open(null);
+    expect(stale.ids()).toEqual(["private/a"]);
+    const other = await open("a");
+    expect(other.ids()).toEqual(["private/a"]);
+    other.close();
+
+    const added = step === "signs in as b" ? [] : ["mine/b"];
+    for (const id of added) await stale.star(id);
+    const before = stale.uploads().length;
+    await stale.switchTo("b");
+    expect(stale.ids()).toEqual(["remote/b", ...added]);
+    expect(JSON.stringify(stale.uploads().slice(before))).not.toContain("private/a");
+    stale.close();
+  });
+
+  it("does not give B device stars it failed to claim for A once another tab has", async () => {
+    lists.a = [];
+    legacy(["private/a"]);
+    storage.fill();
+    const stale = await open("a");
+    expect(stale.ids()).toEqual([]);
+    await stale.switchTo(null);
+    storage.free();
+    const other = await open("a");
+    expect(other.ids()).toEqual(["private/a"]);
+    other.close();
+    await stale.switchTo("b");
+    expect(stale.ids()).toEqual(["remote/b"]);
+    expect(JSON.stringify(stale.uploads())).not.toMatch(/"user_id":"b"[^}]*private/);
+    stale.close();
   });
 
   it("keeps stars made without an account, and hands them to the first account only", async () => {

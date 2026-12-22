@@ -599,8 +599,10 @@ Things that have cost a debugging round before.
   account's IDs sit under their own `borsa.watchlist.v2.<user id>` key, so one write saves
   owner and IDs together, and only the current user's key is shown or uploaded. Stars made
   without an account sit under `.device`. The first account to sign in takes them, but only
-  once the move is saved. The older two-key format is read by its recorded owner and
-  replaced on the next save that fits. Sync keeps remote order and appends local-only IDs.
+  once the move is saved, reading storage afresh in case another tab took them. The older
+  two-key format cannot prove its owner, so IDs with an owner marker stay stored but are
+  never read. Without a marker they count as device stars. Sync keeps remote order and
+  appends local-only IDs.
 - **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a
   hashed chunk removed by a deploy. The first `vite:preloadError` sets the guard,
   prevents the default error and reloads. Further errors pass through until window
