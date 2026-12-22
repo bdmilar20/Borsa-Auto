@@ -27,9 +27,7 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 
 type SortKey = "relevance" | "model" | "price" | "change" | "volume";
 
-/** Lines on the brand chart. Past six, luminance and dash can no longer tell series apart. */
 const MAX_CHART_SERIES = 6;
-/** Rows before "show all"; Porsche alone has well over a hundred models. */
 const MODEL_PAGE = 40;
 
 const COLUMNS: {
@@ -55,13 +53,6 @@ const BrandPage = () => {
   const [range, setRange] = useState<RangeKey>("5Y");
   const [sortKey, setSortKey] = useState<SortKey>("relevance");
   const [sortDesc, setSortDesc] = useState(true);
-  /**
-   * Percent change or dollars.
-   *
-   * In dollars a $118k 911 and a $39k 944 sit in separate halves of the frame
-   * and neither shape is legible; rebased to percent they can be compared, so
-   * that is the default. Dollars answer a different question, hence the toggle.
-   */
   const [mode, setMode] = useState<"percent" | "price">("percent");
   const months = monthsIn(range);
 
@@ -72,8 +63,6 @@ const BrandPage = () => {
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
 
-  // A make page lists its collector cars; Honda's page leaves out the dirt bikes. A
-  // make with none (Harley-Davidson, reached by direct URL) lists everything it has.
   const brandCars = useMemo(() => {
     const all = models.filter(
       (c) => c.make.toLowerCase() === decodedMake.toLowerCase(),
@@ -82,13 +71,10 @@ const BrandPage = () => {
     return cars.length > 0 ? cars : all;
   }, [models, decodedMake]);
   const displayMake = brandCars[0]?.make;
-  // The make as the data spells it ("Mercedes-Benz"), not the URL segment.
   useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
   const { data: topSales = [], isLoading: topSalesLoading } =
     useTopSales(displayMake);
 
-  // Default order: how liquid and recent each model is, boosted for the makes
-  // and eras this user follows.
   const ranked = useMemo(
     () =>
       rankByRelevance(brandCars, toInterests(preferences), Date.now(), {
@@ -97,7 +83,6 @@ const BrandPage = () => {
     [brandCars, preferences],
   );
 
-  // The most-traded models: the ones whose lines rest on enough sales to mean something.
   const chartCars = useMemo(
     () =>
       [...brandCars]
@@ -116,8 +101,6 @@ const BrandPage = () => {
     [chartCars],
   );
 
-  // Every figure on the page answers to the range selector, so a model ranked
-  // by change over five years is not silently ranked on six months.
   const changes = useMemo(
     () =>
       new Map(brandCars.map((c) => [c.id, quotedChange(c, months)])),
@@ -132,7 +115,6 @@ const BrandPage = () => {
     > = {
       model: (c) => c.model,
       price: (c) => c.avgPrice,
-      // Unquoted changes sort last whichever way the column is sorted.
       change: (c) => changes.get(c.id) ?? (sortDesc ? -Infinity : Infinity),
       volume: (c) => c.auctionVolume,
     };
@@ -180,7 +162,6 @@ const BrandPage = () => {
 
   const country = countryOf(displayMake);
   const sales12m = brandCars.reduce((s, c) => s + c.auctionVolume, 0);
-  // Models with no sale in the last year carry a stale price; leave them out of the median.
   const liquid = brandCars.filter((c) => c.auctionVolume > 0);
   const medianOfMedians = quantile(
     (liquid.length ? liquid : brandCars).map((c) => c.avgPrice),
@@ -377,7 +358,6 @@ const BrandPage = () => {
             {sortKey === "relevance" && " · ranked by liquidity"}
           </span>
         </div>
-        {/* `relative` keeps the visually hidden header inside the scroller on phones. */}
         <div className="relative overflow-x-auto">
           <table className="w-full border-t border-border text-sm">
             <thead>

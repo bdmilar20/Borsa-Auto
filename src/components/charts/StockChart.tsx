@@ -29,27 +29,18 @@ const UP = "hsl(var(--up))";
 const DOWN = "hsl(var(--down))";
 
 interface StockChartBase {
-  /** Value formats; defaults to compact USD on the axis. */
   format?: ValueFormat;
-  /** Tailwind height classes (responsive ok) or a pixel number. */
   height?: string | number;
   range?: RangeKey;
   onRangeChange?: (next: RangeKey) => void;
   defaultRange?: RangeKey;
-  /** Replaces the default readout header. */
   header?: ChartHeader;
-  /** Which windows get a button. */
   rangeOptions?: RangeKey[];
-  /** Accessible name of the chart. */
   label?: string;
   className?: string;
-  /** Single series only: monthly counts as thin neutral bars along the bottom ~18% of the plot. */
   volume?: VolumePoint[];
-  /** Noun for the volume count in the readout. */
   volumeLabel?: string;
-  /** Single series only: individual sales as hollow neutral dots behind the line. */
   markers?: ChartMarker[];
-  /** Small embedded chart: no range buttons or hints, slimmer axes, fewer ticks. */
   compact?: boolean;
 }
 
@@ -59,11 +50,6 @@ export type StockChartProps = StockChartBase &
     | { series: ChartSeries[]; points?: undefined; mode?: "price" | "percent" }
   );
 
-/**
- * The one time-series chart. Single series reads like a stock chart (hero
- * readout, crosshair, drag-to-measure); several series share a
- * y axis in dollars or in percent change from the window's start.
- */
 const StockChart = (props: StockChartProps) => {
   const {
     format: formatProp,
@@ -89,7 +75,6 @@ const StockChart = (props: StockChartProps) => {
 
   const gradientId = `stock-${useId().replace(/:/g, "")}`;
 
-  // ---- range -------------------------------------------------------------
   const [innerRange, setInnerRange] = useState<RangeKey>(defaultRange);
   const range = rangeProp ?? innerRange;
   const setRange = (next: RangeKey) => {
@@ -97,7 +82,6 @@ const StockChart = (props: StockChartProps) => {
     onRangeChange?.(next);
   };
 
-  // ---- data --------------------------------------------------------------
   const inputs = useMemo<ChartSeries[]>(
     () => props.series ?? [{ id: "v", name: label, points: props.points }],
     [props.series, props.points, label],
@@ -167,10 +151,8 @@ const StockChart = (props: StockChartProps) => {
     [inputs, isMulti, view?.up],
   );
 
-  // ---- interaction -------------------------------------------------------
   const { plot, onPlot, hover, anchor, measuring, markerHover, boxRef, handlers } = useChartPointer(view);
 
-  // ---- readout -----------------------------------------------------------
   const readout = useMemo<ChartReadout>(() => {
     const counts = !isMulti && volume != null;
     return readoutFor(view, {
@@ -191,7 +173,6 @@ const StockChart = (props: StockChartProps) => {
   );
 
 
-  // ---- range buttons -----------------------------------------------------
   const disabledKeys = useMemo(
     () =>
       rangeOptions.filter((key) => {
@@ -202,7 +183,6 @@ const StockChart = (props: StockChartProps) => {
     [rangeOptions, allTimes, latestMs],
   );
 
-  // ---- overlay geometry --------------------------------------------------
   const px = (t: number) =>
     view && plot
       ? plot.x + ((t - view.xDomain[0]) / (view.xDomain[1] - view.xDomain[0])) * plot.width

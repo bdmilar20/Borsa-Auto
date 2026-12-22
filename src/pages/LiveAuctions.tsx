@@ -23,11 +23,6 @@ import { useNow } from "@/hooks/use-now";
 
 type TabFilter = "live" | "ending-soon" | "results";
 
-/**
- * A running auction. The whole card is a link to BaT: the bid, the bidder count
- * and the comments live there and change by the second, and we hold an hourly
- * snapshot — sending the reader to the source beats rendering a stale copy of it.
- */
 const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
   const left = auction.endsAt - now;
   const urgent = left <= URGENT_MS;
@@ -38,10 +33,6 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
       rel="noopener noreferrer"
       className="group flex flex-col border border-border bg-background transition-colors hover:border-border-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      {/* No listing photo: BaT's terms forbid in-line links to its images
-          (docs/adr/0010-licensed-model-photos.md), so the card is text only and
-          links out. Every card on this tab is live, so "live" is the pulsing
-          dot by the clock rather than a header band of its own. */}
       <div className="flex flex-1 flex-col p-3">
         <p className="line-clamp-2 text-[13px] leading-snug text-foreground">{auction.title}</p>
         {auction.noReserve && (
@@ -69,7 +60,6 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
   );
 };
 
-/** Shared empty and error states, so both tabs say the same thing. */
 const FeedState = ({ isLoading, isError }: { isLoading: boolean; isError: boolean }) =>
   isLoading ? (
     <PanelMessage busy>Loading auctions running now…</PanelMessage>
@@ -187,7 +177,6 @@ const LiveAuctions = () => {
   const now = useNow();
   const { data: live, isLoading: liveLoading, isError: liveError } = useLiveAuctions();
 
-  // Results tab filters
   const [resultsMake, setResultsMake] = useState("all");
   const [resultsDateRange, setResultsDateRange] = useState("90");
 
@@ -196,7 +185,6 @@ const LiveAuctions = () => {
 
   const { data: auctionResults = [], isLoading: resultsLoading } = useAuctionResults(resultsMake, resultsDateRange);
 
-  // The average is over USD sales only: EUR and GBP prices are not converted.
   const resultStats = useMemo(() => {
     const usd = auctionResults.flatMap((r) => (r.sold_price_usd != null && r.sold_price_usd > 0 ? [r.sold_price_usd] : []));
     const avgSale = usd.length ? usd.reduce((s, v) => s + v, 0) / usd.length : 0;
@@ -216,7 +204,6 @@ const LiveAuctions = () => {
 
   return (
     <AppLayout>
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="font-display text-[32px] leading-tight text-foreground">Auctions</h1>
         <div className="flex items-center gap-3">
@@ -231,7 +218,6 @@ const LiveAuctions = () => {
         </div>
       </div>
 
-      {/* Tab bar */}
       <div className="flex gap-1 mb-6">
         {tabs.map(t => (
           <button
@@ -248,20 +234,16 @@ const LiveAuctions = () => {
         ))}
       </div>
 
-      {/* ===== LIVE TAB ===== */}
       {tab === "live" && (
         <LiveGrid feed={live} now={now} isLoading={liveLoading} isError={liveError} />
       )}
 
-      {/* ===== ENDING SOON TAB ===== */}
       {tab === "ending-soon" && (
         <EndingSoonList feed={live} now={now} isLoading={liveLoading} isError={liveError} />
       )}
 
-      {/* ===== RESULTS TAB ===== */}
       {tab === "results" && (
         <div>
-          {/* Summary stats */}
           <div className="flex items-center gap-6 mb-5 px-1">
             <span className="text-xs text-muted-foreground">
               Showing: <span className="text-foreground font-medium">{resultStats.total} sold</span>
@@ -273,7 +255,6 @@ const LiveAuctions = () => {
             )}
           </div>
 
-          {/* Filters */}
           <div className="flex items-center gap-3 mb-5">
             <Select value={resultsMake} onValueChange={setResultsMake}>
               <SelectTrigger className="w-[160px] h-9 text-xs bg-surface border-border">
@@ -298,7 +279,6 @@ const LiveAuctions = () => {
             </Select>
           </div>
 
-          {/* Results table */}
           <div className="rounded-xl border border-border overflow-hidden">
             {resultsLoading ? (
               <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
@@ -329,7 +309,6 @@ const LiveAuctions = () => {
                         className="border-b border-border hover:bg-surface-hover transition-colors cursor-pointer"
                       >
                         <td className="px-4 py-3 text-foreground font-medium">
-                          {/* The row click is a mouse shortcut; this button is the keyboard path. */}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -361,7 +340,6 @@ const LiveAuctions = () => {
         </div>
       )}
 
-      {/* Sold Result Detail Modal */}
       <Dialog open={!!selectedSold} onOpenChange={() => setSelectedSold(null)}>
         <DialogContent className="bg-card border-border sm:max-w-[560px] sm:rounded-2xl">
           {selectedSold && (

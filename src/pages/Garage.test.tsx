@@ -1,0 +1,57 @@
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { defined } from "@/test/defined";
+import { model } from "@/test/marketModel";
+import Garage from "./Garage";
+
+vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
+vi.mock("@/components/garage/CarSheet", () => ({ default: () => null }));
+vi.mock("@/components/charts/StockChart", () => ({ default: () => null }));
+vi.mock("@/lib/preferences", () => ({
+  DEFAULT_WATCHLIST_NAME: "Watchlist",
+  usePreferences: () => ({ preferences: { defaultRange: "1Y" } }),
+  useGarage: () => ({ garage: [{ id: "mine", modelSlug: "bmw/m3", purchasePrice: 42_000 }] }),
+  useWatchlists: () => ({ watchlists: [
+    { id: "default", name: "Watchlist", position: 0, modelSlugs: ["stale/id"] },
+    { id: "custom", name: "Shortlist", position: 1, modelSlugs: ["honda/s2000"] },
+  ] }),
+  useSaveGarageCar: vi.fn(),
+  useDeleteGarageCar: vi.fn(),
+  useSaveWatchlist: vi.fn(),
+  useDeleteWatchlist: vi.fn(),
+}));
+vi.mock("@/hooks/use-default-watchlist-sync", () => ({ useDefaultWatchlistSync: vi.fn() }));
+vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: [
+  model("porsche/911", "Porsche", 81_000, 40),
+  model("honda/s2000", "Honda", 35_000, 20),
+  model("bmw/m3", "BMW", 52_000, 50),
+] }) }));
+import { commitWatchlist } from "@/lib/watchlist";
+
+afterEach(() => {
+  commitWatchlist([]);
+  vi.unstubAllGlobals();
+});
+
+it("prices owned cars, shared stars and custom watchlists from their own model slugs", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  commitWatchlist(["porsche/911"]);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const panel = () => defined(container.querySelector('[role="tabpanel"]'));
+  const links = () => Array.from(panel().querySelectorAll("a"), (a) => a.getAttribute("href"));
+  try {
+    act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
+    expect(links()).toEqual(["/car/bmw/m3"]);
+    expect(panel()).toHaveTextContent("Cost basis$42,000");
+    expect(panel()).toHaveTextContent("Market value$52,000");
+    act(() => defined(container.querySelector<HTMLButtonElement>("#garage-tab-watchlists")).click());
+    expect(links()).toEqual(["/car/porsche/911", "/car/honda/s2000"]);
+    expect(panel()).toHaveTextContent(/Watchlist.*Porsche 911.*\$81,000.*Shortlist.*Honda s2000.*\$35,000/);
+    expect(panel()).not.toHaveTextContent("stale/id");
+  } finally {
+    act(() => root.unmount());
+  }
+});

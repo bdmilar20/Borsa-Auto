@@ -1,11 +1,6 @@
 import LegalLayout, { LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, LEGAL_ENTITY } from "../config";
 
-/*
- * Starter terms for the site and the free beta. They do NOT cover a paid
- * product — have real terms drafted or reviewed by a lawyer before you charge
- * anyone.
- */
 const Terms = () => (
   <LegalLayout title="Terms of Use" updated="9 December 2026">
     <LegalSection heading="Scope">

@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 interface SectionLabelProps {
   children: React.ReactNode;
   className?: string;
-  /** For `aria-labelledby` on the section this label heads. */
   id?: string;
 }
 

@@ -4,17 +4,12 @@ import { useDataAsOf } from "@/lib/dataQualityQueries";
 import { DATA_SOURCE_NAME, MARKET_BRIEF_URL, SIGNUP_URL } from "../config";
 import { lazy, Suspense } from "react";
 
-// The chart pulls in Recharts; load it as its own chunk so the headline, copy
-// and CTAs paint first.
 const IndexStockChart = lazy(() => import("@/components/charts/IndexStockChart"));
 
 const Skeleton = () => <div className="h-[440px] animate-pulse bg-muted/40" aria-hidden />;
 
 const delay = (s: number) => ({ animationDelay: `${s}s` });
 
-/* Headline, then the live index as the proof: the number and chart are read
-   from the same view as the app's dashboard. If the read fails the panel is
-   dropped rather than shown empty. */
 const Hero = () => {
   const { data: index, isLoading, isError } = useCollectorIndex();
   const { data: asOf } = useDataAsOf();

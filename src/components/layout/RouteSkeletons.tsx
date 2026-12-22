@@ -6,19 +6,7 @@ import { visiblePanels, type PanelId } from "@/lib/dashboardLayout";
 import { DEFAULT_GRIDS, GRID_COLS, GRID_GAP, GRID_ROW, readingOrder, sanitizeGrid, type GridItem } from "@/lib/dashboardGrid";
 import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
 
-/*
- * Suspense fallbacks for the lazily loaded pages. Each one takes the space the
- * page will take, so the page's arrival replaces it without shifting anything,
- * and each imports only what the entry chunk already carries (the app shell,
- * preferences, the pure grid module): a fallback that pulled in charts would
- * defeat the split.
- */
 
-/**
- * The top bar's frame without its controls. A skeleton is replaced wholesale
- * when its page arrives, so a live nav here would let someone open search or a
- * menu that then vanishes, taking keyboard focus with it.
- */
 const InertNav = () => (
   <header
     aria-hidden
@@ -32,7 +20,6 @@ const Bar = ({ className = "" }: { className?: string }) => (
   <div aria-hidden className={`animate-pulse bg-muted motion-reduce:animate-none ${className}`} />
 );
 
-/** Flow-mode heights of each panel as it first renders, so a phone's first paint matches the page. */
 const FLOW_HEIGHT: Record<PanelId, string> = {
   index: "h-[627px] sm:h-[576px]",
   watchlist: "h-[150px]",
@@ -53,7 +40,6 @@ const PanelSkeleton = ({ style, className = "" }: { style?: CSSProperties; class
   </div>
 );
 
-/** The dashboard's grid with the user's own layout, every panel an empty frame. */
 export const DashboardSkeleton = () => {
   const { preferences } = usePreferences();
   const breakpoint = useDashboardBreakpoint();
@@ -91,7 +77,6 @@ export const DashboardSkeleton = () => {
   );
 };
 
-/** A document page in the app shell: a heading, a lede and a few content blocks. */
 export const PageSkeleton = () => (
   <AppLayout header={<InertNav />}>
     <div role="status" aria-label="Loading page" className="space-y-6">
@@ -109,5 +94,4 @@ export const PageSkeleton = () => (
   </AppLayout>
 );
 
-/** Full-screen pages outside the shell (sign-in, callback, 404): background only. */
 export const BlankSkeleton = () => <div role="status" aria-label="Loading" className="min-h-screen bg-background" />;

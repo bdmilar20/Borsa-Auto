@@ -1,11 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * Loading, empty and error states for panels backed by live data.
- *
- * One quiet sentence in the space the panel would occupy. Panels never fall
- * back to placeholder numbers: a missing figure says so.
- */
 const PanelMessage = ({
   children,
   className,

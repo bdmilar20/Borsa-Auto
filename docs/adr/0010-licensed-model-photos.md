@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
-- Governed code: `src/lib/modelPhotos.ts`
+- Governed code: `src/lib/modelPhotos.ts`, `src/pages/LiveAuctions.tsx`
 
 ## Context
 
@@ -36,6 +36,8 @@ The project must stay free, so licensing photos from a stock or editorial servic
   "Photo: Author / Licence" linking the file page and the licence.
 
 ## Consequences
+
+**Governed code:** `src/components/shared/ModelThumb.tsx`.
 
 - Coverage is limited to models someone has reviewed: 291 models as of 2026-12-10, chosen by
   sales volume and price. Broad buckets that span several generations (an "X5 2000-2024", an

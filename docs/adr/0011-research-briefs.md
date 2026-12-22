@@ -30,10 +30,16 @@ Two measurements shaped what a brief may say:
   refreshed daily at 04:40 UTC by `refresh_research()`. The base keeps only id, slug,
   make, outcome, price and month, so it is half the size of a full copy; it is not
   exposed to anon. The rest are granted select to anon and authenticated.
-- A brief quotes an index only when every one of the last twelve months is published
+- Market months run from January 2021 through the latest complete month. The router
+  requires a slug, so use `latest` explicitly. The component also defaults an absent
+  slug to the latest month. Makes use `research_make_index`. Market and segment briefs
+  share the dashboard index family. Cut histories and volume bars at the brief month.
+- A brief needs at least thirteen points to quote an index, with the last twelve published
   with 15 or more constituents (`isIndexReliable` in `src/lib/researchBrief.ts`).
-  Otherwise the tile says "Not quoted", the chart shows the monthly median labelled as
-  not mix-adjusted, and the narrative says so.
+  For thin series the tile says "Not quoted" (a dash for no points) and the chart
+  shows the monthly median labelled as not mix-adjusted, with sold volume as for the
+  index. Only make and segment narratives with a trend explain a thin basket.
+  Hold the summary while stats, index, top sales or scoped movers are loading.
 - Movers use a twelve-month window, ten or more sales at each end, and 24 or more sales
   a year (`BRIEF_MIN_ENDPOINT_SALES`, `BRIEF_MIN_ANNUAL_SALES`), on top of the
   dashboard's `isMoverEligible`.

@@ -6,9 +6,6 @@ import { revealClass, useReveal } from "@/hooks/use-reveal";
 
 type Stat = { label: string; value: string };
 
-/* Only figures the database reports: totals from the same view as the /data
-   report, and the index's own latest month. A figure whose read fails is left
-   out rather than shown as a placeholder; with none, the section is omitted. */
 const Coverage = () => {
   const { data: index } = useCollectorIndex();
   const { data: totals } = useCoverageTotals();
@@ -26,9 +23,6 @@ const Coverage = () => {
   return stats.length > 0 ? <CoverageGrid stats={stats} /> : null;
 };
 
-/* Its own component so useReveal mounts with the element in place: the figures
-   arrive after first render, and a hook on a section that rendered null at mount
-   never starts observing, leaving the section invisible. */
 const CoverageGrid = ({ stats }: { stats: Stat[] }) => {
   const { ref, visible } = useReveal<HTMLDivElement>();
   return (

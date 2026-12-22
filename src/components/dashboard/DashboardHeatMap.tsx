@@ -17,26 +17,11 @@ const GROUPS: { key: HeatGroup; label: string; note: string }[] = [
   { key: "era", label: "Era", note: "Cars grouped by the decade of their production run" },
 ];
 
-/**
- * Opacity of the up/down token over the page surface, one value per step of
- * |change| / cap. Four steps, capped at 50%: large tiles stay legible and the
- * map reads as a quiet field with a few louder cells, not a wall of solid colour.
- */
 const STEPS = [0.14, 0.26, 0.38, 0.5] as const;
 
-/** Content tiers by tile size: a name and figures, a short label and change, or colour alone. */
 const FULL = { w: 120, h: 58 };
 const SHORT = { w: 54, h: 34 };
 
-/**
- * Market heat map: a squarified treemap where area is trailing-12-month sales and
- * colour is the volume-weighted price change over the dashboard's window.
- *
- * Colour is the only thing green and red encode here, and only direction and
- * size of change; intensity is scaled to the 90th percentile of |change| on
- * screen so one runaway cell does not flatten the rest. Group by make, segment
- * or era; make tiles open the brand page.
- */
 const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: string }) => {
   const navigate = useNavigate();
   const months = monthsIn(range);
@@ -113,7 +98,6 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
             const full = tile.w >= FULL.w && tile.h >= FULL.h;
             const short = !full && tile.w >= SHORT.w && tile.h >= SHORT.h;
             const style = {
-              // Half a pixel off every edge leaves a 1px background-coloured gap between tiles.
               left: tile.x + 0.5,
               top: tile.y + 0.5,
               width: Math.max(0, tile.w - 1),
@@ -153,8 +137,6 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
                 key={tile.id}
                 type="button"
                 title={tileLabel(tile)}
-                // Tiles with text are named by it (WCAG 2.5.3); a tile too small
-                // for any text falls back to the full label.
                 aria-label={full || short ? undefined : tileLabel(tile)}
                 onClick={() => navigate(`/brand/${encodeURIComponent(tile.id)}`)}
                 className={cn(base, "transition-[filter] duration-150 hover:brightness-125 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring")}

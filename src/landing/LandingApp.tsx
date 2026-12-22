@@ -7,8 +7,6 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-// No routes into the app: this bundle ships none of its pages (see
-// vite.config.landing.ts). Log in and sign up link to the app's own origin.
 const LandingApp = () => (
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>

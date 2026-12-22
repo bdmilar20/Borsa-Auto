@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
-- Governed code: `scripts/ingest/bat.ts`, `src/lib/marketModel.ts`
+- Governed code: `scripts/ingest/bat.ts`, `src/lib/marketModel.ts`, `src/pages/CarDetail.tsx`
 
 ## Context
 
@@ -24,6 +24,8 @@ the base Aventador read $987k instead of $387k, and no variant could be searched
   links a variant back to its BaT page for the family view and breadcrumb.
 
 ## Consequences
+
+**Governed code:** `src/components/car/VariantIndex.tsx`.
 
 - Prices describe one car each. The headline index fell from 97.14 to 91.75 when this
   shipped, because mix shift that had been read as appreciation was removed.

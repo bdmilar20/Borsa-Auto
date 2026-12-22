@@ -17,11 +17,6 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 const providerButton =
   "flex h-11 w-full items-center justify-center gap-3 border border-border bg-surface text-sm text-foreground transition-colors hover:border-border-hover disabled:opacity-50";
 
-/**
- * One page for sign-in and sign-up: every method creates the account on first
- * use. Social providers first; email is a one-time code, not a password, so
- * there is no password to leak, reuse or reset.
- */
 const Login = () => {
   useDocumentTitle("Sign in");
   const { session, loading } = useAuth();
@@ -52,7 +47,6 @@ const Login = () => {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
-    // On success the browser is already leaving for the provider.
     if (error) {
       setNote(error.message);
       setBusy(null);
@@ -150,7 +144,6 @@ const Login = () => {
       )}
 
       {primary.length === 0 ? (
-        // Before any provider is configured (or if settings fail to load), email is the way in.
         <div className="mt-2">{emailForm}</div>
       ) : (
         <div className="mt-6 border-t border-border pt-5">

@@ -4,16 +4,6 @@ import { useModelPhoto } from "@/lib/auctionsQueries";
 import { wikimediaThumb } from "@/lib/modelPhotos";
 import { cn } from "@/lib/utils";
 
-/**
- * The model's representative photo: one licensed Wikimedia Commons image,
- * reviewed against the model's generation, credited "Photo: Author / Licence"
- * with a link to the file page. Models without a reviewed photo get a monotone
- * placeholder instead; a wrong car is worse than no car.
- *
- * The frame is a fixed 3:2 box from first paint, so nothing below it moves when
- * the photo (or the decision that there is none) arrives. A photo that fails to
- * load falls back to the placeholder rather than a broken-image icon.
- */
 const ModelPhoto = ({ slug, make, className }: { slug: string; make: string; className?: string }) => {
   const { data: photo, isLoading } = useModelPhoto(slug);
   const [failed, setFailed] = useState(false);
@@ -49,7 +39,6 @@ const ModelPhoto = ({ slug, make, className }: { slug: string; make: string; cla
           </div>
         )}
       </div>
-      {/* Reserve the caption's line either way, so the panel below never moves. */}
       <figcaption className="mt-1.5 min-h-[16px] truncate font-mono text-[10px] leading-4 text-muted-foreground">
         {show && (
           <>

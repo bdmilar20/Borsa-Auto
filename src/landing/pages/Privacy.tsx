@@ -1,13 +1,6 @@
 import LegalLayout, { LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, LEGAL_ENTITY } from "../config";
 
-/*
- * Starter policy. Every statement here is accurate for the product as built:
- * accounts are Supabase Auth email + password, the watchlist lives in the
- * browser, and earlier waitlist entries sit in a table the browser cannot read.
- * It has NOT been reviewed by a lawyer — do that before you take money or
- * expand what you collect, and revisit it if you add analytics.
- */
 const Privacy = () => (
   <LegalLayout title="Privacy Policy" updated="9 December 2026">
     <LegalSection heading="The short version">
