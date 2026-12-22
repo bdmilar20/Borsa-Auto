@@ -232,6 +232,13 @@ const stubDataQuality: Record<string, object[]> = {
   data_quality_metrics: [
     { key: "outlier:links_dropped", value: 3 },
     { key: "outlier:links_eligible", value: 400 },
+    { key: "outlier:links_thin", value: 40 },
+    { key: "index:months", value: 60 },
+    { key: "index:unpublished_months", value: 1 },
+    { key: "index:max_weight_share", value: 0.05 },
+    { key: "mapping:rules", value: 12 },
+    { key: "mapping:models", value: 300 },
+    { key: "mapping:variant_models", value: 30 },
     { key: "refreshed_at", value: Date.now() / 1000 },
   ],
   "rpc/data_freshness": stubFreshness,
