@@ -597,8 +597,8 @@ Things that have cost a debugging round before.
   `code` remains in the query, even after loading ends. Otherwise it redirects to login.
 - **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Default
   watchlist sync keeps remote order and appends local-only IDs unless a different owner
-  is recorded. If reading or writing the owner throws, `useDefaultWatchlistSync` treats
-  the owner as null and can merge another user's IDs into the signed-in account.
+  is recorded. If recording the new owner throws, `useDefaultWatchlistSync` still honours
+  the previous owner, so another user's IDs are not merged into the signed-in account.
 - **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a
   hashed chunk removed by a deploy. The first `vite:preloadError` sets the guard,
   prevents the default error and reloads. Further errors pass through until window

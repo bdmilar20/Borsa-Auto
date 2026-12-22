@@ -105,6 +105,19 @@ it("discards another account's local list before syncing the signed-in account",
   }
 });
 
+it("discards another account's local list when the new owner cannot be recorded", () => {
+  commitWatchlist(["private"]);
+  vi.mocked(localStorage.getItem).mockImplementation(key => key === WATCHLIST_OWNER_KEY ? "other" : null);
+  vi.mocked(localStorage.setItem).mockImplementation(() => { throw new Error("Quota exceeded"); });
+  const view = renderHook(useWatchlist);
+  try {
+    expect(view.result.current).toEqual(["a"]);
+    expect(save).not.toHaveBeenCalled();
+  } finally {
+    view.unmount();
+  }
+});
+
 it("hydrates once per mounted hook and keeps syncing when the newest subscriber unmounts", () => {
   const first = renderHook(useWatchlist);
   const second = renderHook(useWatchlist);

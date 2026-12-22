@@ -6,6 +6,7 @@ import {
   useWatchlists,
   type Watchlist,
 } from "@/lib/preferences";
+import { reportError } from "@/lib/reportError";
 import {
   WATCHLIST_OWNER_KEY,
   commitWatchlist,
@@ -50,8 +51,8 @@ export function useDefaultWatchlistSync() {
     try {
       owner = window.localStorage.getItem(WATCHLIST_OWNER_KEY);
       window.localStorage.setItem(WATCHLIST_OWNER_KEY, userId);
-    } catch {
-      owner = null;
+    } catch (error) {
+      reportError("watchlist.owner", error);
     }
     const current = getWatchlistIds();
     const merged = mergeIds(remote, localIdsFor(owner, userId, current));
