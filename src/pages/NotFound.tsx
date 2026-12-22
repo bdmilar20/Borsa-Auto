@@ -2,7 +2,6 @@ import { Link, useLocation } from "react-router-dom";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import BrandLogo from "@/components/brand/BrandLogo";
 
-/** Public, so it stands alone rather than inside the signed-in app chrome. */
 const NotFound = () => {
   const { pathname } = useLocation();
 

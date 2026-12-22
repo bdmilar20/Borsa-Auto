@@ -4,16 +4,6 @@ import { useModelPhotos } from "@/lib/auctionsQueries";
 import { wikimediaThumb } from "@/lib/modelPhotos";
 import { cn } from "@/lib/utils";
 
-/**
- * A small 3:2 photo of a model for lists and cards: the model's reviewed
- * Wikimedia Commons photo, or the make's monogram on the surface colour when
- * there is none (a wrong car is worse than no car; see ADR 0010).
- *
- * The credit is the tooltip here and the full linked line on the car page the
- * thumbnail leads to, which is where the photo is shown at size. Every list
- * shares one cached query for all photos, so a page of thumbnails costs one
- * request plus the images themselves.
- */
 const ModelThumb = ({
   slug,
   make,

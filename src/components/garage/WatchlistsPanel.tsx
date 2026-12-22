@@ -36,7 +36,6 @@ interface WatchlistsPanelProps {
 }
 
 interface ListView {
-  /** Absent for the default list, which lives in the shared watchlist store. */
   list: Watchlist | null;
   name: string;
   slugs: string[];

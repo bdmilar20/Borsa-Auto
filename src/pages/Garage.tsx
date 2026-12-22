@@ -32,11 +32,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "watchlists", label: "Saved watchlists" },
 ];
 
-/**
- * The owner's view: cars they own with what the market says each model is worth,
- * and the watchlists they keep. Everything comes from `useGarage`, `useWatchlists`
- * and the live model table; nothing here is sample data.
- */
 const Garage = () => {
   const [tab, setTab] = useState<Tab>("cars");
   const [sheetOpen, setSheetOpen] = useState(false);

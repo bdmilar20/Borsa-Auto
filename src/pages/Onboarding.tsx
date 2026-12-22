@@ -27,12 +27,6 @@ import { isWatched, toggleWatch, useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
 import { reportError } from "@/lib/reportError";
 
-/**
- * First-run questionnaire. Four questions, one per screen, then a screen that
- * shows what the answers built. Everything is skippable: "Skip" drops the current
- * question, "Skip for now" saves what is answered and leaves. Either way the user
- * is marked onboarded so they are never sent back here.
- */
 
 const QUESTIONS = ["uses", "interests", "owns", "budget"] as const;
 type Step = (typeof QUESTIONS)[number] | "ready";
@@ -43,7 +37,6 @@ const primary =
 const quiet =
   "inline-flex h-11 items-center justify-center px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40";
 
-/** What clearing one question means for the answers. */
 const CLEARED: Record<(typeof QUESTIONS)[number], Partial<Answers>> = {
   uses: { uses: [] },
   interests: { makes: [], eras: [] },
@@ -72,7 +65,7 @@ const Onboarding = () => {
   const saveGarageCar = useSaveGarageCar();
   const modelsQuery = useMarketModels();
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
-  useWatchlist(); // keeps the default-watchlist sync registered while we write to it
+  useWatchlist();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [hydrated, setHydrated] = useState(prefsLoaded);
@@ -148,7 +141,6 @@ const Onboarding = () => {
     }
   };
 
-  // Enter moves on from anywhere that is not a control with its own Enter behaviour.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Enter" || busy) return;
     const tag = (e.target as HTMLElement).tagName;

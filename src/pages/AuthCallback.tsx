@@ -3,11 +3,6 @@ import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useAuth } from "@/lib/useAuth";
 import { safeNext } from "@/lib/authProviders";
 
-/**
- * Where OAuth providers send the browser back. supabase-js exchanges the PKCE
- * `code` in the URL for a session on load; this page only waits for that and
- * moves on.
- */
 const AuthCallback = () => {
   const { session, loading } = useAuth();
   const [params] = useSearchParams();

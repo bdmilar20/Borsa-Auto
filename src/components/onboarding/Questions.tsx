@@ -19,10 +19,6 @@ import {
 } from "./answers";
 import { allMakes, topMakes } from "./starter";
 
-/**
- * The four questions as controlled components. Onboarding shows one per screen;
- * Settings stacks them. Each edits a slice of `Answers` through `onChange`.
- */
 
 export interface QuestionProps {
   answers: Answers;
@@ -54,7 +50,6 @@ export const InterestsQuestion = ({ answers, onChange, models }: WithModels) => 
   const top = useMemo(() => topMakes(models, 24), [models]);
   const every = useMemo(() => allMakes(models), [models]);
 
-  // Selected makes outside the top list stay visible so they can be unselected.
   const extra = answers.makes.filter((m) => !top.includes(m));
   const shownMakes = [...top, ...extra];
   const found = search.trim()
@@ -63,7 +58,6 @@ export const InterestsQuestion = ({ answers, onChange, models }: WithModels) => 
 
   const makeChip = (make: string) => (
     <ChipToggle key={make} selected={answers.makes.includes(make)} onToggle={() => onChange({ makes: toggleIn(answers.makes, make) })}>
-      {/* Decorative here: the make's name is the button's text. */}
       <span aria-hidden="true">
         <MakeMark make={make} size="sm" className="border-transparent bg-transparent" />
       </span>
@@ -127,7 +121,6 @@ const OWNS: { key: NonNullable<Answers["owns"]>; label: string }[] = [
 ];
 
 interface OwnershipProps extends WithModels {
-  /** Onboarding adds cars here; Settings leaves that to the Garage. */
   editCars?: boolean;
 }
 

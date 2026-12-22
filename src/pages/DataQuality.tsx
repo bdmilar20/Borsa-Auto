@@ -22,11 +22,6 @@ import { DATA_SOURCE_NAME } from "@/landing/config";
 import { cn } from "@/lib/utils";
 import { formatCount } from "@/lib/marketMetrics";
 
-/**
- * Public data quality report. Every figure is read from the views in
- * supabase/migrations/20261210070000_data_quality.sql; nothing is computed
- * here beyond shares of those counts.
- */
 
 const SECTIONS = [
   { id: "freshness", title: "Freshness" },
@@ -67,7 +62,6 @@ const Table = ({ caption, head, children }: { caption: string; head: ReactNode; 
   </div>
 );
 
-/** A neutral share bar; length only, never colour, carries the value. */
 const Bar = ({ share }: { share: number }) => (
   <div className="h-1.5 w-full bg-border" aria-hidden>
     <div className="h-full bg-muted-foreground" style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }} />
@@ -134,7 +128,6 @@ const FunnelTable = ({ stages, results }: { stages: FunnelStage[]; results: numb
 
 const utcMinute = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-/** The pg_cron dead man's switch for the ingest jobs (ADR 0012) and its recent alerts. */
 const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
   const open = alerts.filter((a) => a.resolvedAt === null);
   return (

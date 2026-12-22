@@ -25,15 +25,6 @@ interface CompareTrayProps {
   onClear: () => void;
 }
 
-/**
- * Selection tray plus the overlay chart it opens.
- *
- * Comparison is the one thing this dataset supports that a listings site cannot:
- * fifteen models with five years of monthly history each. Overlaying them raw
- * would be meaningless — a $185k E-Type dwarfs a $19.8k 124 Spider — so every
- * series is rebased to percent change from the start of the window, which is
- * also why the chart's tooltip talks in percent rather than dollars.
- */
 const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: CompareTrayProps) => {
   const [open, setOpen] = useState(false);
   const months = monthsIn(range);
@@ -47,8 +38,6 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
 
   return (
     <>
-      {/* Tray. Fixed to the viewport so it stays reachable however far down the
-          screener the user has scrolled. */}
       <div
         role="region"
         aria-label="Comparison selection"

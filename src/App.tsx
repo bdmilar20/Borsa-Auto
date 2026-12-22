@@ -9,8 +9,6 @@ import RequireAuth from "./components/auth/RequireAuth";
 import RouteErrorBoundary from "./components/layout/RouteErrorBoundary";
 import { AuthProvider } from "./lib/auth";
 
-// Pages load on demand: the entry chunk holds the shell, auth and the
-// skeletons, and each route fetches its own code (and charts) when visited.
 const pages = {
   dashboard: () => import("./pages/Dashboard"),
   car: () => import("./pages/CarDetail"),
@@ -39,8 +37,6 @@ const Onboarding = lazy(pages.welcome);
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 
-// Fetch the landing route's chunk now, alongside the session check, instead of
-// after RequireAuth has rendered: lazy() reuses this same import.
 const firstSegment = window.location.pathname.split("/")[1] || "dashboard";
 if (firstSegment in pages) void pages[firstSegment as keyof typeof pages]();
 
@@ -50,9 +46,6 @@ const page = (element: ReactNode, fallback: ReactNode = <PageSkeleton />) => (
   </RouteErrorBoundary>
 );
 
-// Market data changes hourly at most (the views refresh on an hourly cron), so
-// a tab regaining focus is no reason to refetch it. Hooks that need a different
-// freshness set their own staleTime.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 5 * 60_000, gcTime: 30 * 60_000, refetchOnWindowFocus: false },
@@ -70,10 +63,8 @@ const App = () => (
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={page(<Login />, <BlankSkeleton />)} />
             <Route path="/auth/callback" element={page(<AuthCallback />, <BlankSkeleton />)} />
-            {/* Public so the marketing site can link to it. */}
             <Route path="/methodology" element={page(<Methodology />)} />
             <Route path="/data" element={page(<DataQuality />)} />
-            {/* Public too: a brief is made to be shared, and it reads only public results. */}
             <Route path="/research" element={page(<Research />)} />
             <Route path="/research/:kind/:slug" element={page(<ResearchBrief />)} />
             <Route element={<RequireAuth />}>

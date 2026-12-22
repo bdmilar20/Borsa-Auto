@@ -3,17 +3,10 @@ import { cn } from "@/lib/utils";
 export interface StatTile {
   label: string;
   value: string;
-  /** A second, quieter line: a date, a unit, the model behind the figure. */
   note?: string;
-  /** Show a placeholder bar in place of the value: the figure is on its way. */
   loading?: boolean;
 }
 
-/**
- * A row of headline figures separated by 1px rules, not cards (Classic.com's
- * market summary, Bloomberg's quote line). Tiles wrap on narrow screens and the
- * rules follow. Numbers are mono and tabular so they line up between pages.
- */
 const StatStrip = ({
   tiles,
   busy,

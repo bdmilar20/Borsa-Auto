@@ -4,11 +4,6 @@ import { tokenMatches } from "@/lib/modelSearch";
 
 const MAX_RESULTS = 8;
 
-/**
- * Every query token must match the make/model text, or (for a four-digit token)
- * fall inside the model's production years. Years are not matched as substrings:
- * "964" must find the Porsche 964, not a 356 built 1960-1964.
- */
 export function searchModels(models: MarketModel[], query: string, exclude: string[] = []): MarketModel[] {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];

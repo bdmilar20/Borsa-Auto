@@ -20,10 +20,6 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
   </div>
 );
 
-/**
- * The questionnaire's answers plus display defaults, edited in place. Every
- * change saves immediately; there is no Save button to forget.
- */
 const PreferencesForm = () => {
   const navigate = useNavigate();
   const { preferences, source, isSuccess } = usePreferences();

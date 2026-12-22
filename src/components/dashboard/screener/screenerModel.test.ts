@@ -31,7 +31,6 @@ describe("filterRows", () => {
   it("applies make, price band and direction together", () => {
     expect(ids(filterRows(rows, "", { ...DEFAULT_PREFS, makes: ["Porsche", "BMW"] }))).toEqual(["porsche/911", "bmw/m3"]);
     expect(ids(filterRows(rows, "", { ...DEFAULT_PREFS, price: "50to100" }))).toEqual(["bmw/m3"]);
-    // Flat counts as a gainer, not a decliner.
     expect(ids(filterRows(rows, "", { ...DEFAULT_PREFS, direction: "up" }))).toEqual(["porsche/911", "mazda/mx5"]);
     expect(ids(filterRows(rows, "", { ...DEFAULT_PREFS, direction: "down" }))).toEqual(["bmw/m3"]);
   });

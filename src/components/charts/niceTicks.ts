@@ -1,7 +1,3 @@
-/**
- * "Nice" axis ticks: round steps (1, 2, 2.5, 5 x 10^n) that bracket the data.
- * Returns ascending ticks whose first and last values are the axis domain.
- */
 export function niceTicks(min: number, max: number, count = 5): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
   if (min === max) {
@@ -22,10 +18,6 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
-/**
- * Decimal places needed so neighbouring ticks never print the same label:
- * a step of 1 needs none, 0.5 needs one, 0.25 needs two.
- */
 export function decimalsForStep(step: number): number {
   if (!Number.isFinite(step) || step <= 0) return 0;
   for (let d = 0; d < 6; d++) {
@@ -35,16 +27,9 @@ export function decimalsForStep(step: number): number {
   return 6;
 }
 
-/** Distance between the first two ticks (the step), or 0 for fewer than two. */
 export const tickStep = (ticks: number[]): number =>
   ticks.length >= 2 ? ticks[1] - ticks[0] : 0;
 
-/**
- * Ticks for a log axis: the 1-2-5 sequence (…, 10k, 20k, 50k, 100k, …) between
- * `min` and `max`, plus the round values just outside them, which become the
- * domain. On a range too narrow for two such values, it falls back to linear
- * ticks, which read correctly on a log scale over a short span.
- */
 export function logTicks(min: number, max: number): number[] {
   if (!(min > 0) || !(max > 0) || !Number.isFinite(min) || !Number.isFinite(max)) return [1, 10];
   const steps = [1, 2, 5];

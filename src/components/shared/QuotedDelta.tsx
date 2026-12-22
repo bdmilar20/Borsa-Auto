@@ -2,11 +2,6 @@ import DeltaBadge from "@/components/shared/DeltaBadge";
 import { MIN_ENDPOINT_SALES } from "@/lib/marketModel";
 import { cn } from "@/lib/utils";
 
-/**
- * A model's change, or a muted dash when `quotedChange` refused to quote one
- * because an end of the window rests on too few sales. Use it wherever a
- * model's change is shown, so every surface makes the same call the movers list does.
- */
 const QuotedDelta = ({
   value,
   className,

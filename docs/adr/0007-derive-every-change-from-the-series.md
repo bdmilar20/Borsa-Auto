@@ -18,7 +18,11 @@ windows, so two numbers on one screen could describe different periods.
   `windowOf(n)` returns **n + 1** points on purpose: three months of change needs four
   monthly observations.
 - Panels take a `RangeKey` prop from one shared selector instead of choosing a window.
-- Multi-series charts compare rebased percentage series on a shared axis, never dollars.
+- Multi-series charts default to rebased percentages on a shared axis so price levels
+  far apart do not obscure the trends. BrandPage also offers a dollar view for comparing
+  absolute prices. It charts up to six models by 12-month sales so luminance and dash
+  can still distinguish the lines. The window controls the chart, row trends and change
+  ranking. Sales counts and the selection of most-traded models stay on 12 months.
 
 ## Consequences
 

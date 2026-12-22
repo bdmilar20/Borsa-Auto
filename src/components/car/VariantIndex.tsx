@@ -7,14 +7,6 @@ import type { ModelFamily } from "@/lib/marketModel";
 import { formatCount, formatUsd } from "@/lib/marketMetrics";
 import { formatDay } from "@/lib/timeAxis";
 
-/**
- * The page of a model with no priced row of its own: every sold car on its BaT
- * page was filed under a variant (ADR 0005), as with the Mercedes-Benz 300SL
- * (Gullwing and Roadster). It says there is no single price and lists the
- * variants that have one, as Classic.com's W198 page leads to its Gullwing and
- * Roadster markets. No figure here is computed for the model itself: each row
- * is the variant's own median, and its last sale date shows how current that is.
- */
 const VariantIndex = ({ family, make }: { family: ModelFamily; make: string }) => {
   const { name, variants } = family;
   const years = variants.flatMap((v) => [v.yearStart, v.yearEnd]).filter((y) => y > 0);

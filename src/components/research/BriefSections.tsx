@@ -9,11 +9,6 @@ import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
 import { cn } from "@/lib/utils";
 
-/**
- * The building blocks of a research brief. Rules and dense rows, not cards
- * (see docs/plans/ui-overhaul.md, Research briefs). Green and red appear only
- * on price changes; counts, shares and bars are neutral.
- */
 
 const shortDate = (iso: string | null) =>
   iso
@@ -25,7 +20,6 @@ const shortDate = (iso: string | null) =>
       })
     : "";
 
-/** Copy link and print. Hidden on paper. */
 export function ShareActions() {
   const [copied, setCopied] = useState(false);
   const resetCopy = useTimeout();
@@ -35,7 +29,6 @@ export function ShareActions() {
       setCopied(true);
       resetCopy.schedule(2000, () => setCopied(false));
     } catch {
-      // Clipboard can be refused (permissions, insecure context); the URL bar still has it.
     }
   };
   const btn =
@@ -54,10 +47,8 @@ export function ShareActions() {
   );
 }
 
-/** Ten highest sales: rank, car, date, hammer price, linking out to the result. */
 export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined; loading?: boolean }) {
   return (
-    // Ten rows: names wrap to two lines on a phone. Height measured at 375 and 640px.
     <section aria-labelledby="top-sales" className={cn("min-w-0", loading && "min-h-[700px] sm:min-h-[600px]")}>
       <SectionLabel id="top-sales">Top sales</SectionLabel>
       {loading ? (
@@ -100,15 +91,10 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
   );
 }
 
-/**
- * Sold count per fixed price band as horizontal bars. Neutral fill: the bars
- * show where sales sit, not whether anything rose or fell.
- */
 export function PriceDistribution({ counts, loading }: { counts: number[] | undefined; loading?: boolean }) {
   const total = counts?.reduce((a, b) => a + b, 0) ?? 0;
   const max = counts ? Math.max(...counts) : 0;
   return (
-    // Height of the loaded bands, measured at 375 and 640px.
     <section aria-labelledby="price-distribution" className={cn("min-w-0", loading && "min-h-[240px] sm:min-h-[223px]")}>
       <SectionLabel id="price-distribution">Price distribution</SectionLabel>
       {loading ? (
@@ -170,7 +156,6 @@ function MoverRows({ movers }: { movers: Mover[] }) {
   );
 }
 
-/** Biggest risers and fallers, each its own list so neither crowds out the other. */
 export function MoversSection({
   gainers,
   losers,
@@ -187,7 +172,6 @@ export function MoversSection({
   return (
     <section
       aria-labelledby="movers"
-      // Five rows a side, stacked below 768px. Heights measured at 375, 640, 768 and 1024px.
       className={cn("min-w-0", loading && "min-h-[731px] sm:min-h-[715px] md:min-h-[380px] lg:min-h-[364px]", className)}
     >
       <SectionLabel id="movers">Biggest moves · {windowLabel}</SectionLabel>
@@ -216,7 +200,6 @@ export function MoversSection({
   );
 }
 
-/** Definitions at the foot of every brief: what each figure is and is not. */
 export function BriefNotes({ notes }: { notes: [string, string][] }) {
   return (
     <section aria-labelledby="brief-notes" className="border-t border-border pt-6">

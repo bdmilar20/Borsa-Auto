@@ -2,13 +2,6 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import BrandLogo from "@/components/brand/BrandLogo";
 
-/*
- * Pages load as separate chunks. If one fails to arrive (a deploy replaced it
- * and the one automatic reload in main.tsx has been spent, or the network
- * dropped), React.lazy throws, and with no boundary React unmounts the whole
- * app to a blank screen. This catches that, and any other render error, and
- * offers a reload in its place.
- */
 
 const isChunkError = (error: Error) =>
   /dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i.test(
@@ -58,7 +51,6 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
-/** Keyed on the path, so leaving a failed page clears the error. */
 const RouteErrorBoundary = ({ children }: { children: ReactNode }) => {
   const { pathname } = useLocation();
   return <Boundary key={pathname}>{children}</Boundary>;

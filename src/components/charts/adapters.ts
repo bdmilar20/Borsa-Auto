@@ -4,16 +4,13 @@ import { formatPct, formatUsd, formatUsdCompact } from "@/lib/marketMetrics";
 import { decimalsForStep } from "./niceTicks";
 import type { ChartPoint, ValueFormat } from "./types";
 
-/** A model's monthly history as ISO-dated chart points. */
 export const modelPoints = (model: Pick<MarketModel, "priceHistory" | "monthLabels" | "sampleSizes">): ChartPoint[] =>
   model.priceHistory.map((v, i) => ({
     t: monthLabelToIso(model.monthLabels[i]),
     v,
-    // 0 where the price was carried over a gap, so a carried end is thin too.
     ...(model.sampleSizes ? { n: model.sampleSizes[i] ?? 0 } : {}),
   }));
 
-/** Dollars: whole dollars under a $1k step, otherwise k/M with just enough decimals. */
 const usdAxisAt = (v: number, step: number): string => {
   if (step < 1_000) return formatUsd(v);
   const unit = Math.abs(v) >= 1_000_000 || step >= 1_000_000 ? 1_000_000 : 1_000;

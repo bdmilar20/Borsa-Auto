@@ -14,19 +14,6 @@ import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf, 
 import { isoToMs } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 
-/**
- * The index family, as ranked rows: level, change over the window, and a trend
- * line each. Click a row to chart it under the list (the same chart as the
- * headline, in compact form, driven by the same range). The pin keeps an index
- * at the top; pins persist as the `pinnedIndexes` preference.
- *
- * Every segment here is computed in Postgres by the same method as the headline
- * index — see `collector_index_segments`. The `Market` segment is deliberately
- * absent: it *is* the headline, which has its own panel above, so repeating it
- * would put the same series on screen twice. Rows keep the order in `SEGMENTS`
- * (price tiers from the top down, then countries) rather than sorting by level,
- * so a row does not move under the cursor when the window changes.
- */
 const MarketIndexes = ({ range, className }: { range: RangeKey; className?: string }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const fills = usePanelFrame() === "grid";
@@ -47,7 +34,6 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
         provisional: new Set(s.points.filter((p) => p.provisional).map((p) => isoToMs(p.month))),
         pinned: pinned.includes(s.key),
       }));
-    // Pinned first; Array.sort is stable, so SEGMENTS order holds within each group.
     return [...built].sort((a, b) => Number(b.pinned) - Number(a.pinned));
   }, [segments, months, pinned]);
 

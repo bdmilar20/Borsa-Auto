@@ -21,8 +21,6 @@ const Column = ({ title, children }: { title: string; children: React.ReactNode 
   </div>
 );
 
-/* Full-bleed: the rules and the oversized wordmark run edge to edge; the
-   columns sit in the same content shell as the rest of the page. */
 const SiteFooter = () => (
   <footer className="overflow-hidden border-t border-border bg-background">
     <div className="shell pt-16 md:pt-20">

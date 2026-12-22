@@ -26,7 +26,6 @@ import {
 
 interface ScreenerTableProps {
   range: RangeKey;
-  /** The compare dialog offers its own range chips; they drive the whole page. */
   onRangeChange: (next: RangeKey) => void;
   className?: string;
 }
@@ -36,14 +35,11 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
   const navigate = useNavigate();
   const months = monthsIn(range);
   const [prefs, setPrefs] = usePersistentState<ScreenerPrefs>("borsa.screener.v2", DEFAULT_PREFS);
-  // The text filter is deliberately not persisted: a query restored on a later
-  // visit reads as an empty table rather than as a filter someone set.
   const [query, setQuery] = useState("");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const { data: models = [], isLoading, isError } = useMarketModels();
   const { preferences } = usePreferences();
-  // Position of each model in relevance order; built once per data/interest change.
   const relevanceRank = useMemo(() => {
     const rank = new Map<string, number>();
     rankByRelevance(models, toInterests(preferences)).forEach((m, i) => rank.set(m.id, i));
@@ -53,8 +49,6 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
 
   const update = (patch: Partial<ScreenerPrefs>) => setPrefs((prev) => ({ ...prev, ...patch }));
 
-  // Change over the selected window, computed once per car per range; null
-  // where too few sales sit at either end to quote one.
   const rows = useMemo(
     () =>
       models.map((car) => ({
@@ -74,19 +68,6 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
     [filtered, prefs.sortKey, prefs.sortAsc, relevanceRank],
   );
 
-  /**
-   * One y-domain shared by every row's trend chart.
-   *
-   * The TREND column only means anything if the rows can be read against each
-   * other. Each series is rebased to percent change from its own starting point
-   * (so a $22k car and a $118k car are on the same axis), then all of them are
-   * drawn against these common bounds. Without this, Recharts auto-fits each
-   * chart to its own range and every row looks like the same swoop regardless
-   * of whether it moved 1% or 40%.
-   *
-   * The bounds come from the rows actually rendered, so filtering down to a
-   * quiet corner of the market re-scales the column to show its detail.
-   */
   const shown = useMemo(() => sorted.slice(0, visible), [sorted, visible]);
 
   const trendDomain = useMemo(
@@ -145,12 +126,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
 
         <table className="w-full text-sm">
           <thead>
-            {/* Sticky: at the top of the panel when it scrolls inside a grid cell,
-                under the 56px fixed nav when the page scrolls it. */}
             <tr className={cn("sticky z-10 border-b border-border bg-surface", frame === "grid" ? "top-0" : "top-14")}>
-              {/* Both control columns are narrow on purpose: their contents are
-                  hidden until hover, and wide empty columns leave the model
-                  names floating a third of the way into the table. */}
               <th scope="col" className="hidden w-7 pl-3 pr-0 sm:table-cell" aria-label="Select for comparison" />
               <th scope="col" className="w-7 px-0" aria-label="Track" />
               <SortHeader {...sortProps} label="Make + Model" k="name" align="left" className="pl-2" />

@@ -8,11 +8,9 @@ interface ReadoutHeaderProps {
   readout: ChartReadout;
   format: ValueFormat;
   compact: boolean;
-  /** Noun for the volume count. */
   volumeLabel: string;
 }
 
-/** The chart's default header: value and change on the left, date, sale or volume on the right. */
 const ReadoutHeader = ({ readout: r, format, compact, volumeLabel }: ReadoutHeaderProps) => (
   <div className={cn("flex items-end justify-between gap-4", compact ? "min-h-[28px]" : "min-h-[44px]")}>
     <div className="flex items-baseline gap-3">

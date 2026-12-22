@@ -9,7 +9,6 @@ const HAIRLINE = "hsl(var(--muted-foreground) / 0.5)";
 const PILL =
   "pointer-events-none absolute z-10 whitespace-nowrap rounded border border-border bg-popover px-1.5 py-0.5 font-mono text-[11px] leading-4 tabular-nums text-foreground";
 
-/** One series' value at the hovered month, for the multi-series tooltip. */
 export interface CrosshairRow {
   dataKey: string;
   name: string;
@@ -21,21 +20,13 @@ export interface CrosshairRow {
 interface ChartCrosshairProps {
   plot: PlotRect;
   layout: ChartLayout;
-  /** Hovered month and its x position. */
   active: { t: number; x: number };
   py: (v: number) => number;
   format: ValueFormat;
-  /** Single series: its value at the hovered month and its line colour. */
   single?: { value: number; stroke: string };
-  /** Several series: each one's value at the hovered month. */
   multiRows: CrosshairRow[];
 }
 
-/**
- * The hover layer: a vertical hairline with a date pill on the x axis, and
- * either a horizontal hairline and value pill (one series) or a ranked
- * tooltip of every series (several).
- */
 const ChartCrosshair = ({ plot, layout, active, py, format, single, multiRows }: ChartCrosshairProps) => (
   <>
     <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
