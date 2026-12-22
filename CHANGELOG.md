@@ -11,16 +11,22 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 - Changing accounts while a save is under way no longer writes that save, or its late reply, to the
   other account. Pages start afresh for the new account.
-- A garage, settings or watchlists kept only in the browser now belong to the account that made them.
-- Settings, garage and watchlist changes made in quick succession are saved in order, and starring in
-  two tabs keeps both stars. Two quick first stars no longer create two default watchlists.
+- A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
+  them. Older browser data that does not say whose it is stays stored, but is no longer shown or
+  added to an account.
+- Settings, garage and watchlist changes made in quick succession are saved in order. When one fails,
+  only that change is undone.
+- Stars added in two tabs or on two devices are all kept, and two default watchlists become one.
+- Settings say "Saved" only once the change is stored, and say so when it was not.
 - Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
   longer show zeros, empty lists or endless loading when their data is loading or failed to load.
 - The garage's market value says how many cars it covers when some have no market data.
 - Models with no known years no longer show year 0.
-- The data quality page says it is unavailable instead of reporting zeros when its report is empty.
-- The daily results run stops when Bring a Trailer's model list comes back empty, instead of storing
-  every sale without its model.
+- The data quality page says so when its report, alerts or stage times are empty or incomplete, instead
+  of reporting zeros, no alerts or every stage on time.
+- The daily results run stops when a Bring a Trailer page comes back empty or cut short, instead of
+  storing sales without their model.
+- A watchlist shows no count while it loads, and saved purchase prices are counted without market data.
 
 ## 2026-12-21
 

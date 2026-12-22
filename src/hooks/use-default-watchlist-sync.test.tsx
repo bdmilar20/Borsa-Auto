@@ -219,12 +219,14 @@ describe("claiming device stars", () => {
   });
 
   it("leaves them unclaimed in a browser without locks", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     Reflect.deleteProperty(navigator, "locks");
     storage.save("stars", null, { "device/x": true });
     const view = await open("a");
     await view.star("mine/a");
     expect(server.stars("a")).toEqual([["remote/a", "mine/a"]]);
     expect(storage.saved("stars", null)).toEqual({ "device/x": true });
+    expect(logged.mock.calls.flat()).not.toContain("[device.claim]");
     view.unmount();
   });
 
