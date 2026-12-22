@@ -6,6 +6,7 @@ const BASE_URL = "https://bringatrailer.com";
 const LISTINGS_FILTER = `${BASE_URL}/wp-json/bringatrailer/1.0/data/listings-filter`;
 export const USER_AGENT = "BorsaAutoIngest/0.1 (+https://www.borsaauto.com)";
 export const MAX_PER_PAGE = 60;
+export const MIN_DIRECTORY_MODELS = 2_000;
 
 export interface BatModel {
   makeSlug: string;
@@ -194,10 +195,19 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
   return res;
 }
 
+async function requestPage(url: string): Promise<string> {
+  const html = await (await request(url)).text();
+  if (!/<\/html>/i.test(html)) throw new Error(`${url} came back cut short.`);
+  return html;
+}
+
 export async function fetchModelDirectory(): Promise<BatModel[]> {
-  const res = await request(`${BASE_URL}/models/`);
-  const models = parseModelDirectory(await res.text());
-  if (models.length === 0) throw new Error("The model directory came back with no models; its page may have changed.");
+  const models = parseModelDirectory(await requestPage(`${BASE_URL}/models/`));
+  if (models.length < MIN_DIRECTORY_MODELS) {
+    throw new Error(
+      `The model directory came back with ${models.length || "no"} models, under the ${MIN_DIRECTORY_MODELS} expected; its page may have changed.`,
+    );
+  }
   return models;
 }
 
@@ -210,13 +220,11 @@ export function parseListingModel(html: string, models: Map<string, BatModel>): 
 }
 
 export async function fetchListingModel(url: string, models: Map<string, BatModel>): Promise<BatModel | null> {
-  const res = await request(url);
-  return parseListingModel(await res.text(), models);
+  return parseListingModel(await requestPage(url), models);
 }
 
 export async function fetchKeywordPages(model: BatModel): Promise<number[]> {
-  const res = await request(`${BASE_URL}/${model.makeSlug}/${model.modelSlug}/`);
-  return parseKeywordPages(await res.text());
+  return parseKeywordPages(await requestPage(`${BASE_URL}/${model.makeSlug}/${model.modelSlug}/`));
 }
 
 export async function fetchListingsPage(keywordPages: number[], page: number): Promise<ListingsPage> {

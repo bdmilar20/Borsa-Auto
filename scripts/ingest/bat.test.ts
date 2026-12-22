@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   decodeEntities,
+  MIN_DIRECTORY_MODELS,
+  fetchKeywordPages,
+  fetchListingModel,
   fetchModelDirectory,
   parseKeywordPages,
   parseListingModel,
@@ -47,6 +50,35 @@ describe("fetchModelDirectory", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("pages that came back incomplete", () => {
+  const cards = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      `<a class="previous-listing-image-link" href="https://bringatrailer.com/make/model-${i}/"><img alt="Make Model ${i}" /></a>`,
+    ).join("");
+  const answer = (html: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(html)));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("accepts a whole directory", async () => {
+    answer(`<html>${cards(MIN_DIRECTORY_MODELS)}</html><!-- cached -->`);
+    expect(await fetchModelDirectory()).toHaveLength(MIN_DIRECTORY_MODELS);
+  });
+
+  it.each([
+    ["cut off after one model", cards(1), "cut short"],
+    ["cut off after most models", cards(MIN_DIRECTORY_MODELS), "cut short"],
+    ["whole but nearly empty", `${cards(1)}</html>`, "with 1 models"],
+  ])("refuses a directory that is %s", async (_name, html, message) => {
+    answer(`<html>${html}`);
+    await expect(fetchModelDirectory()).rejects.toThrow(message);
+  });
+
+  it("refuses a listing or model page that is cut off", async () => {
+    answer("<html><body>");
+    await expect(fetchListingModel(listing.url, new Map())).rejects.toThrow("cut short");
+    await expect(fetchKeywordPages(model)).rejects.toThrow("cut short");
   });
 });
 
