@@ -1,5 +1,7 @@
 import type { Plugin } from "vite";
 
+export const BROWSER_TARGETS = ["es2020", "edge88", "firefox78", "chrome87", "safari14"];
+
 const GROUPS: [chunk: string, pattern: RegExp][] = [
   ["vendor-react", /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/],
   ["vendor-supabase", /[\\/]node_modules[\\/]@supabase[\\/]/],
