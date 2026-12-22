@@ -38,7 +38,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
   const [query, setQuery] = useState("");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
   const relevanceRank = useMemo(() => {
     const rank = new Map<string, number>();
@@ -175,9 +175,9 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
         )}
 
         {isLoading && <PanelMessage busy className="m-3">Loading market data…</PanelMessage>}
-        {isError && <PanelMessage className="m-3">Market data is unavailable right now.</PanelMessage>}
+        {isLoadingError && <PanelMessage className="m-3">Market data is unavailable right now.</PanelMessage>}
 
-        {!isLoading && !isError && models.length === 0 && (
+        {!isLoading && !isLoadingError && models.length === 0 && (
           <PanelMessage className="m-3">No auction results have been loaded yet.</PanelMessage>
         )}
 

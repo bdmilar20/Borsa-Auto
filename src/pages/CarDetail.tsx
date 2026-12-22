@@ -40,7 +40,7 @@ const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANAL
 const CarDetail = () => {
   const { make, model } = useParams();
   const id = `${make}/${model}`;
-  const { data: models, isLoading, isError } = useMarketModels();
+  const { data: models, isLoading, isLoadingError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
   const split = !car && models ? familyOf(id, models) : null;
   const splitMake = split && (split.variants.find((v) => v.id.startsWith(`${make}/`)) ?? split.variants[0]).make;
@@ -82,7 +82,7 @@ const CarDetail = () => {
       </Link>
       {loading ? (
         <PanelMessage busy>Loading model…</PanelMessage>
-      ) : isError || dormantQuery.isError ? (
+      ) : isLoadingError || dormantQuery.isLoadingError ? (
         <PanelMessage>Market data is unavailable right now.</PanelMessage>
       ) : (
         <h1 className="font-display text-[30px] leading-tight text-foreground">Model not found</h1>

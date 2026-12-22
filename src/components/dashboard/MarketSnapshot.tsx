@@ -6,7 +6,7 @@ import { saleNote } from "@/lib/saleTitle";
 const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% - 1px), (600px - 100%) * 999, calc(50% - 1px)), 1fr))" };
 
 const MarketSnapshot = () => {
-  const { data: snapshot, isError } = useMarketSnapshot();
+  const { data: snapshot, isLoadingError } = useMarketSnapshot();
   const { data: models } = useMarketModels();
 
   const sold12m = models ? models.reduce((sum, m) => sum + m.auctionVolume, 0) : null;
@@ -23,12 +23,12 @@ const MarketSnapshot = () => {
     { label: "Sold · 12 mo", value: sold12m == null ? null : formatCount(sold12m) },
     {
       label: "Sell-through",
-      value: isError ? "n/a" : sellThrough,
+      value: isLoadingError ? "n/a" : sellThrough,
       note: "sold vs. reserve not met",
     },
     {
       label: "Top sale · 12 mo",
-      value: isError ? "n/a" : top ? formatUsd(top.soldPrice) : snapshot ? "None yet" : null,
+      value: isLoadingError ? "n/a" : top ? formatUsd(top.soldPrice) : snapshot ? "None yet" : null,
       note: topName,
     },
     { label: "Models tracked", value: models ? formatCount(models.length) : null },

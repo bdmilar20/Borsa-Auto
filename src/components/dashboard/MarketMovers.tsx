@@ -90,7 +90,7 @@ const MoverList = ({
 
 const MarketMovers = ({ range, className }: { range: RangeKey; className?: string }) => {
   const months = monthsIn(range);
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
   const interests = useMemo(() => toInterests(preferences), [preferences]);
   const hasInterests = interests.makes.length + interests.eras.length > 0;
@@ -156,7 +156,7 @@ const MarketMovers = ({ range, className }: { range: RangeKey; className?: strin
         <PanelMessage busy className="m-4 border-0">
           Loading market data…
         </PanelMessage>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
       ) : gainers.length === 0 && losers.length === 0 ? (
         <PanelMessage className="m-4 border-0">

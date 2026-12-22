@@ -59,7 +59,7 @@ const BrandPage = () => {
   const wide = useIsWide();
   const [showAll, setShowAll] = useState(false);
 
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
 
   const brandCars = useMemo(() => {
@@ -148,7 +148,7 @@ const BrandPage = () => {
         </Link>
         {isLoading ? (
           <PanelMessage busy>Loading {make}…</PanelMessage>
-        ) : isError ? (
+        ) : isLoadingError ? (
           <PanelMessage>Market data is unavailable right now.</PanelMessage>
         ) : (
           <h1 className="font-display text-[30px] leading-tight text-foreground">

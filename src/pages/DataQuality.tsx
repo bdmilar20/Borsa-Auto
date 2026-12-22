@@ -420,7 +420,7 @@ const Report = ({ data }: { data: DataQualityData }) => {
 };
 
 const DataQuality = () => {
-  const { data, isError } = useDataQuality();
+  const { data, isLoadingError } = useDataQuality();
 
   useDocumentTitle("Data quality");
 
@@ -458,7 +458,7 @@ const DataQuality = () => {
           <article className="min-w-0 max-w-[760px]">
             {data ? (
               <Report data={data} />
-            ) : isError ? (
+            ) : isLoadingError ? (
               <Para>The data quality figures could not be loaded. Try again in a minute.</Para>
             ) : (
               <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading data quality">

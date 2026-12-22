@@ -239,7 +239,7 @@ const Research = () => {
           <div className={cn("mt-3", summary.isLoading && "min-h-[513px]")}>
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
-            ) : summary.isError ? (
+            ) : summary.isLoadingError ? (
               <PanelMessage>Briefs could not be loaded.</PanelMessage>
             ) : asOf ? (
               <BriefTable rows={shownMakes} asOf={asOf} label="Make briefs" indexLoading={makeIndex.isLoading} />
