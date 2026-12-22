@@ -74,7 +74,7 @@ describe("fetchDataQuality", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     supabaseFake.respond(answer({ ingest_alerts: { error: { code: "42501" } } }));
     const report = await fetchDataQuality();
-    expect(report.alerts).toEqual([]);
+    expect(report.alerts).toBeNull();
     expect(logged).toHaveBeenCalledWith("[data-quality.alerts]", { code: "42501" });
     logged.mockRestore();
     expect(report.funnel.results).toBe(1000);

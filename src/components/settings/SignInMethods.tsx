@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type UserIdentity } from "@supabase/supabase-js";
 import { FormNote } from "@/components/auth/AuthShell";
+import PanelMessage from "@/components/shared/PanelMessage";
 import ProviderIcon from "@/components/auth/ProviderIcon";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
@@ -17,7 +18,7 @@ const SignInMethods = () => {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data: identities = [] } = useQuery({
+  const { data: identities = [], isLoadingError } = useQuery({
     queryKey: identitiesKey,
     queryFn: async (): Promise<UserIdentity[]> => {
       const { data, error } = await supabase.auth.getUserIdentities();
@@ -28,7 +29,7 @@ const SignInMethods = () => {
 
   const linked = new Set(identities.map((i) => i.provider));
   const connectable = OAUTH_PROVIDERS.filter(
-    (p) => settings?.external?.[p.id] && !linked.has(p.id),
+    (p) => !isLoadingError && settings?.external?.[p.id] && !linked.has(p.id),
   );
 
   const connect = async (provider: OAuthProviderId) => {
@@ -56,6 +57,7 @@ const SignInMethods = () => {
 
   return (
     <div className="space-y-3">
+      {isLoadingError && <PanelMessage>Your sign-in methods are unavailable right now.</PanelMessage>}
       {identities.map((identity) => (
         <div
           key={identity.identity_id}
