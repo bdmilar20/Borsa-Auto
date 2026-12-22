@@ -127,7 +127,7 @@ export function parseKeywordPages(html: string): number[] {
   return ids ? ids.split(",").filter(Boolean).map(Number) : [];
 }
 
-const slugify = (s: string) =>
+export const slugifyMake = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
@@ -138,7 +138,7 @@ const slugify = (s: string) =>
 export function splitMakeModel(name: string, makeSlug: string): { make: string; model: string } {
   const words = name.split(/\s+/);
   for (let n = 1; n <= words.length; n++) {
-    if (slugify(words.slice(0, n).join(" ")) === makeSlug) {
+    if (slugifyMake(words.slice(0, n).join(" ")) === makeSlug) {
       return { make: words.slice(0, n).join(" "), model: words.slice(n).join(" ") || name };
     }
   }
