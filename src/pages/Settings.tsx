@@ -11,9 +11,6 @@ import TwoFactor from "@/components/settings/TwoFactor";
 import { solidButton } from "@/components/settings/settingsUi";
 import { useAuth } from "@/lib/useAuth";
 
-/* Account settings. Every action here is a supabase-js call against the
-   signed-in user's own record; nothing needs a server of ours except account
-   deletion, which goes through the `delete_own_account` RPC. */
 
 const Settings = () => {
   const { session } = useAuth();

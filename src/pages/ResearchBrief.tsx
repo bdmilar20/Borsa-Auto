@@ -52,18 +52,15 @@ import {
 } from "@/lib/researchQueries";
 import { isoToMs } from "@/lib/timeAxis";
 
-/** The first month a market brief can compare with a year earlier and chart. */
 const FIRST_MARKET_MONTH = "2021-01-01";
 
 const MONTH_PARAM = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 interface ResolvedScope {
   scope: Scope;
-  /** "Porsche", "Blue Chip", "the collector car market". */
   subject: string;
   title: string;
   indexName: string;
-  /** One line under the title saying what the scope holds. */
   basis: string;
 }
 
@@ -128,8 +125,6 @@ const ResearchBrief = () => {
   const stats = useScopeStats(scope);
   const latest = stats.data?.ttm?.end ?? null;
 
-  // The market brief is per month; `latest` and a missing month both mean the
-  // latest complete month. A month outside the data reads as not found.
   const requested = isMonthly && slug && MONTH_PARAM.test(slug) ? `${slug}-01` : null;
   const asOf = isMonthly ? (requested ?? latest) : latest;
   const monthOutOfRange = Boolean(
@@ -137,8 +132,6 @@ const ResearchBrief = () => {
   );
   const badMonthParam = isMonthly && slug && slug !== "latest" && !MONTH_PARAM.test(slug);
 
-  // Index: makes from research_make_index; segments and the market from the
-  // published index family, so a brief and the dashboard quote one number.
   const makeIndex = useMakeIndexes(scope?.kind === "make" ? [scope.key] : []);
   const segments = useIndexSegments();
   const indexPoints: IndexPoint[] = useMemo(() => {
@@ -170,12 +163,8 @@ const ResearchBrief = () => {
   const soldChange = volumeChange(cur, prior);
   const medChange = medianChange(cur, prior);
 
-  // Movers: the dashboard's eligibility rules over the models in scope, with
-  // histories cut at the brief's month.
   const models = useMoverModels(scope);
   const members = useScopeMembers(scope);
-  // Twelve months for every brief. Three was tried for the monthly brief and
-  // surfaced noise: five-sale endpoints three months apart made a 4Runner "+108%".
   const moverMonths = 12;
   const movers = useMemo(() => {
     if (!scope || !asOf || !models.data) return { gainers: [], losers: [] };
@@ -201,8 +190,6 @@ const ResearchBrief = () => {
       period: isMonthly ? "month" : "ttm",
       asOfLabel,
       priorLabel,
-      // The "too few models" sentence is about a make's or segment's basket; the
-      // market's index always clears it in practice, so it is never said of the market.
       index:
         trend && !indexLoading && (reliable || resolved.scope.kind !== "market")
           ? { name: resolved.indexName, reliable, level: trend.level, change1y: trend.change1y, change5y: trend.change5y }
@@ -220,8 +207,6 @@ const ResearchBrief = () => {
     });
   }, [resolved, cur, prior, asOf, asOfLabel, priorLabel, isMonthly, trend, reliable, indexLoading, soldChange, medChange, top.data, movers]);
 
-  // Chart: the index when it can be quoted, otherwise the monthly median with a
-  // label that says so. Volume bars underneath either way.
   const volume = useMemo(() => (stats.data && asOf ? monthlyVolume(stats.data, asOf) : []), [stats.data, asOf]);
   const chartPoints: ChartPoint[] = useMemo(() => {
     if (reliable) return pts.map((p) => ({ t: p.month, v: p.level }));
@@ -366,7 +351,6 @@ const ResearchBrief = () => {
                 {asOf ? (isMonthly ? asOfLabel : `Twelve months to ${asOfLabel}`) : "Loading…"}
                 {" · "}Bring a Trailer · stock sales
               </p>
-              {/* Always rendered, so the line is there before the scope resolves. */}
               <p className="mt-1 min-h-4 text-xs text-muted-foreground">{resolved?.basis}</p>
             </div>
             <div className="flex flex-col items-end gap-2">
@@ -392,9 +376,7 @@ const ResearchBrief = () => {
         </header>
 
         <section aria-label="Summary" className="max-w-3xl">
-          {/* Held until every input is in, so the summary never grows a sentence in front of the reader. */}
           {loading || indexLoading || top.isLoading || moversLoading || narrative.length === 0 ? (
-            // A typical summary's height (it varies with its length), measured at 375, 640 and 768px.
             <div className="min-h-[312px] space-y-2 sm:min-h-[196px] md:min-h-[168px]" aria-busy>
               <span className="block h-4 w-full animate-pulse bg-muted motion-reduce:animate-none" />
               <span className="block h-4 w-4/5 animate-pulse bg-muted motion-reduce:animate-none" />
@@ -410,7 +392,6 @@ const ResearchBrief = () => {
 
         <section aria-label="Chart" className="print:break-inside-avoid">
           {loading || (reliable ? false : stats.isLoading) ? (
-            // The loaded chart's height with its header, measured at 375, 640 and 768px.
             <PanelMessage busy className="flex min-h-[401px] items-center justify-center sm:min-h-[461px] md:min-h-[445px]">
               Loading the chart…
             </PanelMessage>

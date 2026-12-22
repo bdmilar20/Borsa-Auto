@@ -10,11 +10,6 @@ import { useCollectorIndex } from "@/lib/auctionsQueries";
 import { BASE_LABEL, INDEX_NAME, INDEX_PARAMS as P } from "@/lib/collectorIndex";
 import { cn } from "@/lib/utils";
 
-/**
- * Public methodology for the headline index. Every parameter quoted here is
- * read from `INDEX_PARAMS`, which mirrors the `params` CTE in
- * supabase/migrations/20261209030157_collector_car_index.sql.
- */
 
 const Formula = ({ children }: { children: ReactNode }) => (
   <pre className="mb-6 overflow-x-auto border border-border bg-surface px-4 py-4 font-mono text-[13px] leading-relaxed text-foreground">{children}</pre>
@@ -179,8 +174,6 @@ const Methodology = () => {
           </Para>
         </header>
 
-        {/* The frame keeps the loaded chart's height (measured at 412px and
-            1280px wide) while the index loads, so the text below never moves. */}
         {(index || isLoading) && (
           <div className="mb-14 min-h-[490px] border border-border bg-surface p-5 sm:min-h-[466px] sm:p-6">
             {index ? (

@@ -4,9 +4,6 @@ import MissingEnv from "@/components/layout/MissingEnv";
 import { missingSupabaseEnv } from "@/integrations/supabase/client";
 import "./index.css";
 
-// After a deploy, a tab opened on the previous build asks for page chunks whose
-// hashed names no longer exist. Reload once to pick up the new build instead of
-// showing a blank page; the flag stops a loop if the chunk is genuinely missing.
 window.addEventListener("vite:preloadError", (event) => {
   if (sessionStorage.getItem("borsa.chunkReload")) return;
   sessionStorage.setItem("borsa.chunkReload", "1");

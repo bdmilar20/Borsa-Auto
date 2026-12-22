@@ -591,6 +591,18 @@ Things that have cost a debugging round before.
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
 - **Browser storage is optional.** `src/lib/preferences.ts` ignores localStorage read,
   write and clear failures so private browsing or a full quota cannot break the app.
+- **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
+  `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
+  user to `safeNext(next)`. Without either, it waits while loading or while a nonempty
+  `code` remains in the query, even after loading ends. Otherwise it redirects to login.
+- **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Default
+  watchlist sync keeps remote order and appends local-only IDs unless a different owner
+  is recorded. If reading or writing the owner throws, `useDefaultWatchlistSync` treats
+  the owner as null and can merge another user's IDs into the signed-in account.
+- **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a
+  hashed chunk removed by a deploy. The first `vite:preloadError` sets the guard,
+  prevents the default error and reloads. Further errors pass through until window
+  `load` clears the guard, so later failures can reload again.
 - **Statement timeouts.** The API roles are short: `anon` 3 s and `authenticated` 8 s
   (`statement_timeout` role settings), so any public read must hit an index or a
   materialized view; a filtered count over `auctions` fails with HTTP 500. MCP requests
@@ -640,3 +652,17 @@ Things that have cost a debugging round before.
   `src/landing/components/Product.tsx`), and `public/og-image.jpg` is the 1200x630 share
   image cut from the dashboard capture. The README images live in `docs/images/`.
   Regenerate them with `scripts/screenshots/` when the app's look changes.
+- **Route chunks.** The app entry loads the shell, auth and skeletons. Pages and their chart dependencies load on demand. Alongside session startup, `App.tsx` starts the same dynamic import used by React lazy for a matching first path segment (dashboard at root). A brief preloads Research, then loads ResearchBrief separately. Callback and 404 have no matching prefetch.
+- **Query freshness.** Hourly market refreshes make refetching on window focus wasteful. The app defaults to five minutes fresh and thirty minutes in the inactive cache. Hooks can override these defaults.
+- **Responsive panels.** At 1024px and up AppLayout docks the right panel beside the page, with the car photo at its head. Below that, CarDetail moves the photo above the chart and the other panel content below the page content. The four tabs scroll horizontally. BrandPage positions the table scroller to contain its visually hidden header on phones.
+- **Dashboard layout.** Live media queries select one column in grid reading order below 1024px, lg from 1024px and xl from 1920px. Use visible panel contents as the layout dependency because the array is recreated each render. Comfortable and compact padding/row heights are 16/52px and 10/36px respectively.
+- **Public reports.** Methodology reserves 490px for the chart frame and 466px from sm up to keep the copy still during loading (checked at 412 and 1280px). The current parameter pair is the segments migration above and `INDEX_PARAMS`.
+- **Data quality.** The report combines five `data_quality_*` views with the `data_freshness` RPC and up to five newest `ingest_alerts`. The client derives shares, count differences and freshness information. Neutral share bars encode the fraction by length alone, clamped to 0–100%. Landing coverage uses the same `data_quality_by_year` rows.
+- **Research layout.** Keep archive links at least 24px high and reserve three rows on phones, two from sm and one from lg. Match loading heights to twelve make rows plus Show all and to wrapping segment notes at 375/640/768/1024px. Briefs reserve a scope line even before resolution and size the summary and chart placeholders for 375/640/768px widths.
+- **Landing bundle.** The separate landing entry serves only home, Privacy, Terms and its 404. Keep app pages out of it. Hero loads the shared dashboard index chart lazily so the headline and actions can paint first. Coverage uses available data even on a failed background refresh, while Hero hides its panel on error.
+- **Origins and credits.** Login and signup use the app origin (`VITE_APP_URL`) that owns the session. App links to Privacy and Terms use the marketing origin (`VITE_SITE_URL`). Keep the footer contact and Terms address together in `src/landing/config.ts`, along with the copyright year, entity and footer link to Bring a Trailer results. Methodology credits Bring a Trailer directly in its copy.
+- **Landing layout.** Inherit the app's neutral tokens and Geist typography. Use Geist Mono for figures, wordmark, uppercase labels and buttons. The shell caps at 1280px, then 1440px from 1920px. Footer columns stay inside it while outer rules and wordmark span the viewport.
+- **Product crops.** Capture real production data and describe shipped features only. Enter crop boxes in source image pixels. Scale the image by image width / crop width and offset by the negative crop origin divided by the corresponding crop dimensions, in percentages.
+- **Free beta legal copy.** Privacy and Terms are starter texts without legal review. Have counsel review before charging or expanding collection and revisit Privacy before adding analytics. Its password and browser-only storage claims are stale. Login offers OAuth and email codes, and signed-in watchlists and preferences can sync to Supabase. Legacy waitlist entries remain inaccessible to browser clients.
+- **Auction cards.** The pulsing dot beside the live countdown marks a running auction. The bid is an hourly snapshot. Follow the whole-card link to BaT for current bids, bidder counts and comments.
+- **Onboarding.** Focus the heading on each step. Skip clears just that question. Only Skip for now and final submission save completion. A successful preference write precedes starter stars and garage inserts. Watchlist mutations run without blocking navigation, while each new garage car is awaited.

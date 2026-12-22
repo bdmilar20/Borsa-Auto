@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
-- Governed code: `src/lib/modelPhotos.ts`
+- Governed code: `src/lib/modelPhotos.ts`, `src/pages/LiveAuctions.tsx`
 
 ## Context
 

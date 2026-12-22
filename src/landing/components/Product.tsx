@@ -1,10 +1,6 @@
 import { DASHBOARD_URL, DATA_QUALITY_URL, MARKET_BRIEF_URL } from "../config";
 import { revealClass, useReveal } from "@/hooks/use-reveal";
 
-/* Crops of real captures of the app (public/landing/*.webp), made by
-   scripts/screenshots/ against production data. Regenerate them whenever the app's
-   look changes; the crop boxes are in each image's own pixels. Only features that
-   exist today are described. */
 
 type Shot = { src: string; w: number; h: number };
 type CropBox = { x: number; y: number; w: number; h: number };
@@ -16,8 +12,6 @@ const SHOTS = {
   data: { src: "/landing/data-quality.webp", w: 2160, h: 1350 },
 } satisfies Record<string, Shot>;
 
-/* The image is scaled so the box fills the frame's width, then shifted so the
-   box's corner sits at the frame's corner. Percent offsets keep it fluid. */
 const Frame = ({ shot, box, label }: { shot: Shot; box: CropBox; label: string }) => (
   <div className="overflow-hidden border border-border bg-surface">
     <div className="flex items-center gap-1.5 border-b border-border px-3 py-2" aria-hidden>
