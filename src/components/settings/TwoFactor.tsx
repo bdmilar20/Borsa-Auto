@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Field, FormNote } from "@/components/auth/AuthShell";
+import PanelMessage from "@/components/shared/PanelMessage";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { queryKeys } from "@/lib/queryKeys";
@@ -19,7 +20,7 @@ const TwoFactor = () => {
 
   const { session } = useAuth();
   const factorsKey = queryKeys.mfaFactors(session?.user.id);
-  const { data: factors, isLoadingError } = useQuery({
+  const { data: factors, isPending } = useQuery({
     queryKey: factorsKey,
     queryFn: async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();
@@ -126,13 +127,15 @@ const TwoFactor = () => {
     );
   }
 
+  if (isPending) return <PanelMessage busy>Loading two-factor…</PanelMessage>;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4 border border-border bg-surface px-4 py-3">
         <div>
           <p className="text-sm text-foreground">Authenticator app</p>
           <p className="text-xs text-muted-foreground">
-            {isLoadingError ? "Unavailable right now" : verified ? "On" : "Off"}
+            {!factors ? "Unavailable right now" : verified ? "On" : "Off"}
           </p>
         </div>
         {verified ? (
@@ -144,10 +147,10 @@ const TwoFactor = () => {
           >
             Turn off
           </button>
-        ) : (
+        ) : factors && (
           <button
             type="button"
-            disabled={busy || isLoadingError}
+            disabled={busy}
             onClick={start}
             className={solidButton}
           >

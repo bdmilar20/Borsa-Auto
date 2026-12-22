@@ -22,7 +22,7 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   onboarding no longer adds a car twice when the garage failed to load.
 - Stars keep syncing after a failed refresh, and a watchlist that fails to load now says so.
 - The data quality page no longer says no job is overdue when the alerts could not be read.
-  Research indexes, sign-in methods and two-factor also say when they are unavailable.
+  Research indexes, sign-in methods and two-factor also say when they are loading or unavailable.
 - Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
 - The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
   projects, before the full history loads.

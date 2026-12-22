@@ -116,4 +116,16 @@ it("does not call two-factor off or a method unconnected when the account fails 
   await waitFor(() => expect(page).toHaveTextContent("Your sign-in methods are unavailable right now."));
   expect(page).toHaveTextContent("Authenticator appUnavailable right now");
   expect(page).not.toHaveTextContent("Connect");
+  expect(page).not.toHaveTextContent("Set up");
+});
+
+it("shows both sections loading, with nothing to set up or connect, until the account is read", () => {
+  listFactors.mockReturnValue(new Promise(() => {}));
+  getUserIdentities.mockReturnValue(new Promise(() => {}));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.authSettings(), { external: { google: true } });
+  const page = render(<QueryClientProvider client={client}><TwoFactor /><SignInMethods /></QueryClientProvider>);
+  expect(page.querySelectorAll('[aria-busy="true"]')).toHaveLength(2);
+  expect(page).not.toHaveTextContent("Off");
+  expect(page.querySelectorAll("button")).toHaveLength(0);
 });

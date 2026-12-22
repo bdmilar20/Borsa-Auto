@@ -18,7 +18,7 @@ const SignInMethods = () => {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data: identities = [], isLoadingError } = useQuery({
+  const { data: identities = [], isPending, isLoadingError } = useQuery({
     queryKey: identitiesKey,
     queryFn: async (): Promise<UserIdentity[]> => {
       const { data, error } = await supabase.auth.getUserIdentities();
@@ -54,6 +54,8 @@ const SignInMethods = () => {
     setNote(error ? error.message : null);
     queryClient.invalidateQueries({ queryKey: identitiesKey });
   };
+
+  if (isPending) return <PanelMessage busy>Loading sign-in methods…</PanelMessage>;
 
   return (
     <div className="space-y-3">
