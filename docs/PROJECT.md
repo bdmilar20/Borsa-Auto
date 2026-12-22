@@ -624,6 +624,28 @@ Things that have cost a debugging round before.
   onboarded, or the app redirects to `/welcome`.
 - **Recharts 3** reports `activeTooltipIndex` as a string, and its `accessibilityLayer`
   puts a focus box on the SVG; it is off, and the chart wrapper owns keyboard focus.
+- **Component invariants.** `src/components/layout/TopNav.tsx` handles the command shortcut
+  in capture phase so chart keyboard handling cannot swallow it. `src/components/shared/WatchStar.tsx`
+  always shows watched stars and also shows unwatched stars on touch devices with `hover: none`.
+  `src/components/dashboard/screener/ScreenerRow.tsx`
+  keeps the model link as the keyboard path while row clicks remain a mouse shortcut.
+- **Chart and sample rules.** `src/components/car/MileageScatter.tsx` caps the mileage axis
+  by rounding the greater of 1,000 miles and the 98th percentile of plausible mileages
+  up to a tick. If at least 15 sold records have plausible mileage, it computes five median
+  bands from all such records, including off-chart sales. It displays only bands whose median
+  mileage falls within the axis.
+  In `src/components/charts/stockChartModel.ts`, `describeView` withholds the change if either
+  endpoint reports fewer than five sales. `readoutFor` computes single-series changes for the
+  visible range, hover and measurement without checking endpoint counts.
+- **Layout stability.** `src/components/car/CarStatStrip.tsx`, `src/components/car/ModelPhoto.tsx`,
+  `src/components/dashboard/HeadlineIndex.tsx`, and `src/components/dashboard/MarketSnapshot.tsx`
+  reserve loading or caption space to limit movement. With empty results, `CarStatStrip`
+  drops four loading tiles, so the remaining two can occupy fewer rows on narrow screens.
+- **Starter watchlist.** `src/components/onboarding/starter.ts` excludes zero-volume models
+  in every tier, even if the list stays short. There is no last-resort fill.
+- **Optical sizing.** `BrandMark` in `src/components/brand/BrandLogo.tsx` snaps the requested
+  size and SVG grid to the nearest of 16, 24, 32, 48 or 64 px (ties round down). The two
+  smallest grids use flat tint in place of stripes to keep the weave crisp.
 - Running `dev` and `dev:landing` together can break the landing with "Invalid hook call"
   (shared Vite dep cache). Restart the landing server.
 - `public/landing/*.webp` are captures of the app that the landing site crops (boxes in

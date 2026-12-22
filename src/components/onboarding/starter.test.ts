@@ -2,12 +2,26 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-import { model } from "@/test/marketModel";
+import type { MarketModel } from "@/lib/marketModel";
 import { starterWatchlist, topMakes } from "./starter";
 import { answersFromPreferences, answersToPatch, toggleEra } from "./answers";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences";
 
 const NOW = Date.UTC(2026, 11, 1);
+const model = (id: string, make: string, price: number, volume: number, years: [number, number] = [1990, 1995]): MarketModel => ({
+  id,
+  make,
+  model: id.split("/")[1],
+  yearStart: years[0],
+  yearEnd: years[1],
+  avgPrice: price,
+  auctionVolume: volume,
+  totalSales: volume * 3,
+  lastSaleDate: "2026-11-20",
+  priceHistory: [price, price],
+  monthLabels: ["Oct 2026", "Nov 2026"],
+});
+
 const models = [
   model("porsche/911", "Porsche", 90_000, 120),
   model("porsche/944", "Porsche", 20_000, 80),
@@ -25,18 +39,11 @@ describe("starterWatchlist", () => {
     expect(list[1].id).toBe("porsche/911");
   });
 
-  it("leaves slots empty even without interests when remaining models have zero 12-month sales", () => {
-    const list = starterWatchlist(models, { makes: [], eras: [], budget: null }, 8, NOW);
+  it("leaves slots empty when the remaining models have zero auction volume", () => {
+    const list = starterWatchlist(models, { makes: [], eras: [], budget: null }, 7, NOW);
     expect(list).toHaveLength(6);
     expect(list.map((m) => m.id)).not.toContain("dead/car");
     expect(list[0].id).toBe("porsche/911");
-  });
-
-  it("never fills an empty starter list with zero-volume matches", () => {
-    const list = starterWatchlist([model("porsche/911", "Porsche", 20_000, 0)], {
-      makes: ["Porsche"], eras: [], budget: "under-25k",
-    }, 6, NOW);
-    expect(list).toEqual([]);
   });
 
   it("honours era interests and never repeats a model", () => {

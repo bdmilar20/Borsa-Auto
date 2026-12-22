@@ -15,13 +15,15 @@ and green was used for success states and status dots.
 - Every grey is a pure neutral (hue 0). `--highlight`, a light neutral, carries emphasis.
 - Green (`text-up`) and red (`text-down`) are reserved for appreciation
   and depreciation. Never status, success, selection, sentiment or series identity.
-- OAuth provider marks retain their official appearance for recognition. The Google
-  mark in `ProviderIcon` uses brand colours and GitHub uses the current text colour.
+- Provider marks are a branding exception. `src/components/auth/ProviderIcon.tsx`
+  preserves Google's four colours and renders GitHub in the current text colour.
 - Charts with several series get identity from luminance and dash pattern
   (`src/lib/seriesPalette.ts`).
 - No emoji in the UI.
 
 ## Consequences
 
-- In market data, colour signals a price move, so moves are found at a glance.
+**Governed code:** `src/components/shared/Sparkline.tsx`.
+
+- In market data, colour signals price direction.
 - Status needs another channel (text, weight, icon), which is a deliberate constraint.

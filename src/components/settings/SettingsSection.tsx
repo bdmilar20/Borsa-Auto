@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** One settings section: title and description on the left, controls on the right. */
 const SettingsSection = ({
   id,
   title,

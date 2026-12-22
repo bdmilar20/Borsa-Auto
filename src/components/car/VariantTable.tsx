@@ -5,16 +5,6 @@ import { MIN_ENDPOINT_SALES, familyOf, isChangeMeasurable, type MarketModel } fr
 import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
-/**
- * The model and each variant side by side: years, current median, change over
- * the page's window, and how often each trades. The chips at the top of the
- * page navigate between them; this is where they are compared, the way
- * Classic.com splits a model's market by variant. Changes come from each
- * variant's own monthly series through `changeOver`, the same as every other
- * change on the page. Hidden when the model has no variants. A model with no
- * priced row of its own (every sale filed under a variant) lists its variants
- * only, and needs two of them to compare.
- */
 
 const VariantTable = ({
   car,

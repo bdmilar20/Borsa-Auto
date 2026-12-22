@@ -1,4 +1,3 @@
-/** Key for the car chart's sale dots, bid diamonds and volume bars, shown only for what is drawn. */
 const SaleChartLegend = ({ hasMarkers, hasBids, hasVolume }: { hasMarkers: boolean; hasBids: boolean; hasVolume: boolean }) =>
   hasMarkers || hasVolume ? (
     <p className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-muted-foreground">

@@ -30,7 +30,6 @@ export interface SeriesDef {
 export interface ChartBodyProps {
   data: Record<string, number | undefined>[];
   series: SeriesDef[];
-  /** Single-series charts draw an area under the line. */
   area: boolean;
   gradientId: string;
   xDomain: [number, number];
@@ -39,35 +38,21 @@ export interface ChartBodyProps {
   xStep: number;
   yTicks: number[];
   formatAxis: (v: number) => string;
-  /** Dashed reference value: the window's first value, or 0 in percent mode. */
   baseline: number | null;
-  /** Measure-mode span, drawn as a shaded band. */
   selection: [number, number] | null;
   layout: ChartLayout;
-  /** Resolved plot area; edge x labels align inward so none is clipped. */
   plot: PlotRect | null;
   onPlot: (rect: PlotRect) => void;
-  /**
-   * Mark every observation. Set on windows holding only a handful of monthly
-   * points, where a bare line implies a continuous series that is not there.
-   */
   showDots?: boolean;
 }
 
-/** Room a centred tick label needs on each side of its tick, in px. */
 const LABEL_HALF = 24;
 
-/** Reports Recharts' resolved plot area so the overlay and pointer maths share it. */
 const PlotBridge = ({ onPlot }: { onPlot: (rect: PlotRect) => void }) => {
   usePlotAreaSync(onPlot);
   return null;
 };
 
-/**
- * The static drawing: axes, grid, lines. Memoised so a hover (which only moves
- * the crosshair overlay) never re-renders it; only a drag re-renders it, for
- * the selection band.
- */
 const ChartBody = memo(function ChartBody({
   data,
   series,
@@ -93,11 +78,7 @@ const ChartBody = memo(function ChartBody({
     payload?: { value: number | string };
   }) => {
     const x = Number(p.x ?? 0);
-    // Keep labels inside the plot: left-align one that would spill past the
-    // left edge, right-align one that would spill past the right.
     const anchor = plot ? tickAnchor(x, plot.x, plot.x + plot.width, LABEL_HALF) : "middle";
-    // On a narrow chart an edge label shifted inward can land on its
-    // neighbour ("Jan '26" over "Apr '26"); drop it rather than overprint.
     if (plot && anchor !== "middle") {
       const i = xTicks.indexOf(Number(p.payload?.value));
       const n = xTicks[anchor === "start" ? i + 1 : i - 1];
@@ -120,8 +101,6 @@ const ChartBody = memo(function ChartBody({
   };
   return (
     <ResponsiveContainer width="100%" height="100%">
-      {/* accessibilityLayer is off: it puts tabIndex=0 on the svg, which is
-          the box that appeared on click. StockChart owns keyboard focus. */}
       <ComposedChart
         data={data}
         margin={CHART_MARGIN}

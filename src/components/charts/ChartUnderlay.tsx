@@ -2,7 +2,6 @@ import type { Dot, VolumeBar } from "./stockChartModel";
 
 const NEUTRAL = "hsl(var(--foreground))";
 
-/** A sale: hollow circle (sold) or hollow diamond (bid to), neutral, never a click target. */
 const DotMark = ({
   cx,
   cy,
@@ -30,16 +29,12 @@ const DotMark = ({
 interface ChartUnderlayProps {
   bars: VolumeBar[];
   dots: Dot[];
-  /** Time and value to pixel position inside the chart box. */
   px: (t: number) => number;
   py: (v: number) => number;
-  /** Hovered month, whose volume bar is drawn darker. */
   hoverT: number | null;
-  /** Index into `dots` of the hovered sale. */
   markerHover: number | null;
 }
 
-/** Volume bars and sale dots, drawn behind the line. */
 const ChartUnderlay = ({ bars, dots, px, py, hoverT, markerHover }: ChartUnderlayProps) => (
   <svg aria-hidden className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible">
     {bars.map((b) => (

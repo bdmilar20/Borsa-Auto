@@ -4,7 +4,6 @@ import BrandLogo from "@/components/brand/BrandLogo";
 
 const MARKETING_URL = "https://www.borsaauto.com";
 
-/** Frame shared by the sign-in and password pages: logo, one column, nothing else. */
 const AuthShell = ({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) => (
   <div className="flex min-h-screen flex-col bg-background">
     <header className="flex h-14 items-center justify-between border-b border-border px-6">
@@ -53,7 +52,6 @@ export const SubmitButton = ({ busy, children }: { busy: boolean; children: Reac
   </button>
 );
 
-/** Errors and confirmations. Neutral on purpose: red and green mean price moves here. */
 export const FormNote = ({ children }: { children: ReactNode }) => (
   <p role="status" className="border-l-2 border-foreground pl-3 text-sm leading-relaxed text-foreground">
     {children}

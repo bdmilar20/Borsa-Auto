@@ -78,7 +78,6 @@ const SignInMethods = () => {
               </p>
             </div>
           </div>
-          {/* The last method can't go: the account would have no way in. */}
           {identities.length > 1 && (
             <button
               type="button"

@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { SortKey } from "./screenerModel";
 
-/** Plain label headers (the sortable ones use SortHeader). Never wrap. */
 export const PlainHeader = ({ children, align = "right", className }: { children: string; align?: "left" | "right"; className?: string }) => (
   <th
     scope="col"
@@ -25,15 +24,9 @@ interface SortHeaderProps {
   className?: string;
 }
 
-// Defined at module level, not inside the table: a component declared in a
-// render is a new type every render, so React remounted the header cells on
-// each sort and keyboard focus fell back to <body>.
 export const SortHeader = ({ label, k, sortKey, sortAsc, onSort, align = "right", className }: SortHeaderProps) => {
   const active = sortKey === k;
   return (
-    // `group` sits on the cell, not the button: hovering anywhere in the
-    // header cell reveals the caret. On the button it required hovering the
-    // label's own glyphs, which is why the columns did not read as sortable.
     <th
       scope="col"
       aria-sort={active ? (sortAsc ? "ascending" : "descending") : "none"}
@@ -53,9 +46,6 @@ export const SortHeader = ({ label, k, sortKey, sortAsc, onSort, align = "right"
         )}
       >
         {label}
-        {/* Only the sorted column carries a caret at rest. Fifteen permanent
-            sort icons is chrome pretending to be information; a caret that
-            appears under the cursor tells you the column sorts without it. */}
         <span
           aria-hidden
           className={cn(

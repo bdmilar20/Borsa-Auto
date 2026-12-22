@@ -1,9 +1,5 @@
 import { ChartTooltipPayloadItem, ChartTooltipProps } from "@/lib/chartTooltip";
 
-/**
- * The chart tooltip surface. It reads `--popover` rather than a fixed colour so
- * a palette change reaches the charts too.
- */
 
 const surface =
   "rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-lg shadow-black/40";
@@ -43,11 +39,6 @@ const MultiSeries = ({
   );
 };
 
-/**
- * The StockChart's multi-series tooltip: rows are handed in directly (the chart
- * draws its own crosshair, so there is no Recharts payload) and ranked
- * best-to-worst.
- */
 export const RankedSeriesTooltip = ({
   label,
   rows,
