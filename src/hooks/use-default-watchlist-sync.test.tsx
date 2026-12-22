@@ -1,6 +1,7 @@
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sleep } from "@/lib/timers";
 import { argsOf, type Call } from "@/test/supabaseFake";
 import { renderHook, waitFor } from "@/test/renderHook";
 
@@ -10,6 +11,13 @@ vi.mock("@/integrations/supabase/client", async () => ({
 
 class MemoryStorage implements Storage {
   private items = new Map<string, string>();
+  private capacity = Infinity;
+  private get used() {
+    return [...this.items].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
+  }
+  fill() {
+    this.capacity = this.used;
+  }
   get length() {
     return this.items.size;
   }
@@ -26,6 +34,9 @@ class MemoryStorage implements Storage {
     this.items.delete(key);
   }
   setItem(key: string, value: string) {
+    const old = this.items.get(key);
+    const freed = old === undefined ? 0 : key.length + old.length;
+    if (this.used - freed + key.length + value.length > this.capacity) throw new Error("Quota exceeded");
     this.items.set(key, String(value));
   }
 }
@@ -104,5 +115,192 @@ describe("useDefaultWatchlistSync", () => {
 
     unmount();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("watchlist ownership", () => {
+  let storage: MemoryStorage;
+  let lists: Record<string, string[] | "fails">;
+
+  beforeEach(() => {
+    storage = new MemoryStorage();
+    lists = { a: ["remote/a"], b: ["remote/b"] };
+    vi.stubGlobal("localStorage", storage);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function open(userId: string | null) {
+    vi.resetModules();
+    const { supabaseFake: fake } = await import("@/test/supabaseFake");
+    fake.reset();
+    fake.respond((call) => {
+      if (call.ops.some(([op]) => op === "upsert")) return { data: null };
+      const list = lists[String(argsOf(call, "eq")?.[1])];
+      if (list === "fails") return { error: { code: "500" } };
+      return { data: [{ id: "wl", name: "Watchlist", model_slugs: list, position: 0 }] };
+    });
+    const { AuthContext } = await import("@/lib/useAuth");
+    const { useWatchlists } = await import("@/lib/preferences");
+    const { toggleWatch, useWatchlist } = await import("@/lib/watchlist");
+    let signIn: (id: string | null) => void = () => {};
+    function Account({ children }: { children: ReactNode }) {
+      const [id, setId] = useState(userId);
+      signIn = setId;
+      return (
+        <AuthContext.Provider value={{ session: id ? sessionFor(id) : null, loading: false }}>{children}</AuthContext.Provider>
+      );
+    }
+    const seen: string[][] = [];
+    const view = renderHook(
+      () => {
+        const ids = useWatchlist();
+        seen.push(ids);
+        return { ids, lists: useWatchlists() };
+      },
+      (children) => <Account>{children}</Account>,
+    );
+    const settled = () => waitFor(() => {
+      expect(view.queryClient.isFetching()).toBe(0);
+      expect(view.queryClient.isMutating()).toBe(0);
+    });
+    await settled();
+    await act(() => sleep(10));
+    return {
+      ids: () => view.result.current.ids,
+      seen: () => seen.flat(),
+      uploads: () =>
+        fake.calls.flatMap((call) => {
+          const row = argsOf(call, "upsert")?.[0];
+          return row ? [row] : [];
+        }),
+      switchTo: async (id: string | null) => {
+        act(() => signIn(id));
+        await settled();
+        await act(() => sleep(10));
+      },
+      star: async (id: string) => {
+        act(() => toggleWatch(id));
+        await settled();
+      },
+      refresh: async () => {
+        await act(() => view.queryClient.invalidateQueries());
+        await act(() => sleep(10));
+      },
+      close: view.unmount,
+    };
+  }
+
+  const legacy = (ids: string[], owner?: string) => {
+    storage.setItem("borsa.watchlist.v1", JSON.stringify(ids));
+    if (owner) storage.setItem("borsa.watchlist.owner.v1", owner);
+  };
+
+  it("never gives account B the stars of account A after B's save hits a full storage", async () => {
+    lists.a = [];
+    lists.b = Array.from({ length: 20 }, (_, i) => `remote/b${i}`);
+    legacy(["private/a"], "a");
+    const setItem = storage.setItem.bind(storage);
+    storage.setItem = (key, value) => {
+      if (value.length > 60) throw new Error("Quota exceeded");
+      setItem(key, value);
+    };
+    const first = await open("b");
+    expect(first.ids()).toEqual(lists.b);
+    first.close();
+
+    const second = await open("b");
+    expect(second.seen()).not.toContain("private/a");
+    expect(second.uploads()).toEqual([]);
+    second.close();
+
+    const back = await open("a");
+    expect(back.ids()).toEqual(["private/a"]);
+    back.close();
+  });
+
+  it("hides account A's stars from account B when B's list fails to load", async () => {
+    legacy(["private/a"], "a");
+    lists.b = "fails";
+    const view = await open("b");
+    expect(view.seen()).toEqual([]);
+    await view.star("mine/b");
+    expect(view.ids()).toEqual(["mine/b"]);
+    view.close();
+
+    lists.b = ["remote/b"];
+    const again = await open("b");
+    expect(again.ids()).toEqual(["remote/b", "mine/b"]);
+    expect(again.uploads()).toEqual([expect.objectContaining({ user_id: "b", model_slugs: ["remote/b", "mine/b"] })]);
+    again.close();
+  });
+
+  it("keeps each account's own stars through sign-out and switching", async () => {
+    lists.a = "fails";
+    lists.b = "fails";
+    const view = await open("a");
+    await view.star("mine/a");
+    await view.switchTo(null);
+    expect(view.ids()).toEqual([]);
+    await view.switchTo("b");
+    expect(view.ids()).toEqual([]);
+    await view.star("mine/b");
+    await view.switchTo("a");
+    expect(view.ids()).toEqual(["mine/a"]);
+    view.close();
+
+    const reloaded = await open("b");
+    expect(reloaded.ids()).toEqual(["mine/b"]);
+    reloaded.close();
+  });
+
+  it.each([false, true])("keeps stars saved in the old two-key format (storage full: %s)", async (full) => {
+    lists.a = "fails";
+    legacy(["old/a"], "a");
+    if (full) storage.fill();
+    for (let visit = 0; visit < 2; visit++) {
+      const view = await open("a");
+      expect(view.ids()).toEqual(["old/a"]);
+      view.close();
+    }
+    lists.a = ["remote/a"];
+    const online = await open("a");
+    expect(online.ids()).toEqual(["remote/a", "old/a"]);
+    online.close();
+  });
+
+  it("keeps stars made without an account, and hands them to the first account only", async () => {
+    legacy(["old/device"]);
+    const device = await open(null);
+    expect(device.ids()).toEqual(["old/device"]);
+    await device.star("new/device");
+    expect(device.uploads()).toEqual([]);
+    device.close();
+
+    const view = await open("a");
+    expect(view.ids()).toEqual(["remote/a", "old/device", "new/device"]);
+    await view.switchTo("b");
+    expect(view.ids()).toEqual(["remote/b"]);
+    expect(view.uploads()).toHaveLength(1);
+    view.close();
+  });
+
+  it("does not hand out accountless stars it cannot record an owner for", async () => {
+    legacy(["old/device"]);
+    storage.fill();
+    const view = await open("a");
+    expect(view.uploads()).toEqual([]);
+    view.close();
+    const device = await open(null);
+    expect(device.ids()).toEqual(["old/device"]);
+    device.close();
+  });
+
+  it("keeps uploading stars after a background refresh fails", async () => {
+    const view = await open("a");
+    lists.a = "fails";
+    await view.refresh();
+    await view.star("mine/a");
+    expect(view.uploads()).toEqual([expect.objectContaining({ model_slugs: ["remote/a", "mine/a"] })]);
+    view.close();
   });
 });

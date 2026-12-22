@@ -595,10 +595,12 @@ Things that have cost a debugging round before.
   `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
   user to `safeNext(next)`. Without either, it waits while loading or while a nonempty
   `code` remains in the query, even after loading ends. Otherwise it redirects to login.
-- **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Default
-  watchlist sync keeps remote order and appends local-only IDs unless a different owner
-  is recorded. If recording the new owner throws, `useDefaultWatchlistSync` still honours
-  the previous owner, so another user's IDs are not merged into the signed-in account.
+- **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Each
+  account's IDs sit under their own `borsa.watchlist.v2.<user id>` key, so one write saves
+  owner and IDs together, and only the current user's key is shown or uploaded. Stars made
+  without an account sit under `.device`. The first account to sign in takes them, but only
+  once the move is saved. The older two-key format is read by its recorded owner and
+  replaced on the next save that fits. Sync keeps remote order and appends local-only IDs.
 - **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a
   hashed chunk removed by a deploy. The first `vite:preloadError` sets the guard,
   prevents the default error and reloads. Further errors pass through until window
