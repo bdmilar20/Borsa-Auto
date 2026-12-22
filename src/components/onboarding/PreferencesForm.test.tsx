@@ -59,5 +59,6 @@ it("keeps the loaded answers when a background refresh fails", async () => {
   await act(() => sleep(20));
   expect(client.getQueryState(queryKeys.preferences("u1"))?.status).toBe("error");
   expect(container.querySelector('[role="status"]')).toBeNull();
+  expect(container).toHaveTextContent("Saved to your account");
   expect(container.querySelectorAll("button").length).toBeGreaterThan(0);
 });

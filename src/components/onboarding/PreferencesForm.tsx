@@ -23,7 +23,7 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
 
 const PreferencesForm = () => {
   const navigate = useNavigate();
-  const { preferences, source, isSuccess, unavailable } = usePreferences();
+  const { preferences, source, unavailable } = usePreferences();
   const update = useUpdatePreferences();
   const { data } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
@@ -75,7 +75,7 @@ const PreferencesForm = () => {
         >
           Restart onboarding
         </button>
-        {isSuccess && (
+        {source && (
           <p className="text-xs text-muted-foreground">
             {source === "supabase" ? "Saved to your account" : "Saved on this device until account sync is enabled"}
           </p>

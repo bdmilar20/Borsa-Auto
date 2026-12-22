@@ -9,6 +9,9 @@ import { commitWatchlist } from "@/lib/watchlist";
 import Onboarding from "./Onboarding";
 
 let unavailable = false;
+let stale = false;
+let garageLoaded = true;
+const refetchGarage = vi.fn();
 const save = vi.fn();
 const saveList = vi.fn();
 const saveCar = vi.fn();
@@ -27,6 +30,8 @@ const saved = {
   onboardedAt: null,
 };
 
+const ownedGarage = [{ modelSlug: "bmw/m3", year: 1994 }];
+
 function pendingSave() {
   let finish: () => void;
   const promise = new Promise<void>((resolve) => { finish = resolve; });
@@ -43,9 +48,11 @@ vi.mock("@/lib/preferences", () => ({
     watchlists: [{ name: "Watchlist", id: "default", modelSlugs: ["bmw/m3"], position: 0 }],
   }),
   useSaveWatchlist: () => ({ mutate: saveList }),
-  usePreferences: () => ({ preferences: saved, isSuccess: !unavailable, unavailable }),
+  usePreferences: () => ({ preferences: saved, isSuccess: !unavailable && !stale, source: unavailable ? undefined : "supabase", unavailable }),
   useUpdatePreferences: () => ({ mutateAsync: save }),
-  useGarage: () => ({ garage: [{ modelSlug: "bmw/m3", year: 1994 }] }),
+  useGarage: () => (garageLoaded
+    ? { garage: ownedGarage, source: "supabase", refetch: refetchGarage }
+    : { garage: [], source: undefined, refetch: refetchGarage }),
   useSaveGarageCar: () => ({ mutateAsync: saveCar }),
 }));
 vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: models }) }));
@@ -80,6 +87,8 @@ describe("Onboarding", () => {
     container.remove();
     commitWatchlist([]);
     unavailable = false;
+    stale = false;
+    garageLoaded = true;
     vi.unstubAllGlobals();
   });
 
@@ -99,6 +108,25 @@ describe("Onboarding", () => {
     unavailable = false;
     open();
     expect(container.querySelector("h1")?.textContent).toBe(QUESTION_TITLES.interests);
+  });
+
+  it("starts from the saved answers when only a background refresh failed", async () => {
+    act(() => root.unmount());
+    stale = true;
+    root = createRoot(container);
+    open();
+    await act(async () => { click("Skip for now"); });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ uses: ["selling"], interestsMakes: ["Porsche"], budget: "75-200k" }));
+  });
+
+  it("does not add cars twice when the garage had failed to load", async () => {
+    garageLoaded = false;
+    refetchGarage.mockResolvedValueOnce({ data: { value: ownedGarage } });
+    open();
+    for (let i = 0; i < 4; i++) click("Continue");
+    await act(async () => { click("Open my dashboard"); });
+    expect(refetchGarage).toHaveBeenCalledWith({ throwOnError: true });
+    expect(saveCar.mock.calls.map(([car]) => car.year)).toEqual([1995]);
   });
 
   it("clears only the skipped question, then saves remaining answers and exits on Skip for now", async () => {
