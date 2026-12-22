@@ -17,6 +17,7 @@ interface OwnedCarsProps {
   garage: GarageCar[];
   models: MarketModel[];
   loading: boolean;
+  unavailable: boolean;
   defaultRange: RangeKey;
   onAdd: () => void;
   onEdit: (car: GarageCar) => void;
@@ -34,7 +35,7 @@ const Stat = ({ label, children, note }: { label: string; children: React.ReactN
 const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-const OwnedCars = ({ garage, models, loading, defaultRange, onAdd, onEdit, onRemove }: OwnedCarsProps) => {
+const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, onEdit, onRemove }: OwnedCarsProps) => {
   const bySlug = new Map(models.map((m) => [m.id, m]));
   const holdings: Holding[] = garage.flatMap((car) => {
     const model = bySlug.get(car.modelSlug);
@@ -73,7 +74,14 @@ const OwnedCars = ({ garage, models, loading, defaultRange, onAdd, onEdit, onRem
           <Stat label="Cost basis" note={sum.costedCount < garage.length ? `${sum.costedCount} of ${garage.length} cars have a price` : undefined}>
             {sum.costedCount > 0 ? formatUsd(sum.costBasis) : "—"}
           </Stat>
-          <Stat label="Market value" note="Model medians, not an appraisal">
+          <Stat
+            label="Market value"
+            note={
+              holdings.length > 0 && holdings.length < garage.length
+                ? `${holdings.length} of ${garage.length} cars have market data`
+                : "Model medians, not an appraisal"
+            }
+          >
             {holdings.length > 0 ? formatUsd(sum.marketValue) : "—"}
           </Stat>
           <Stat label="Change vs cost">
@@ -90,7 +98,11 @@ const OwnedCars = ({ garage, models, loading, defaultRange, onAdd, onEdit, onRem
           <StockChart points={series} defaultRange={defaultRange} label="Portfolio market value" height="h-[260px] sm:h-[320px]" />
         ) : (
           <PanelMessage busy={loading}>
-            {loading ? "Loading market data…" : "Needs two months of sales on your models to draw the portfolio chart."}
+            {loading
+              ? "Loading market data…"
+              : unavailable
+                ? "Market data is unavailable right now."
+                : "Needs two months of sales on your models to draw the portfolio chart."}
           </PanelMessage>
         )}
         <p className="text-xs text-muted-foreground">
@@ -132,7 +144,7 @@ const OwnedCars = ({ garage, models, loading, defaultRange, onAdd, onEdit, onRem
                     <p className="truncate text-sm text-foreground">{name}</p>
                   )}
                   <p className="truncate font-mono text-[11px] text-muted-foreground">
-                    {model ? describe(model) : loading ? "Loading…" : "No market data for this model"}
+                    {model ? describe(model) : loading ? "Loading…" : unavailable ? "Market data is unavailable right now" : "No market data for this model"}
                   </p>
                   {car.notes && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{car.notes}</p>}
                 </div>

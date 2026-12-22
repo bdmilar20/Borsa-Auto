@@ -199,7 +199,7 @@ const Onboarding = () => {
 
           <div className={cn("mt-8 sm:mt-10", step === "interests" && "max-w-3xl")}>
             {step === "uses" && <UsesQuestion answers={answers} onChange={patch} />}
-            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} />}
+            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} unavailable={modelsQuery.isLoadingError} />}
             {step === "owns" && <OwnershipQuestion answers={answers} onChange={patch} models={models} />}
             {step === "budget" && <BudgetQuestion answers={answers} onChange={patch} />}
             {isReady && (
@@ -210,7 +210,7 @@ const Onboarding = () => {
                 answers={answers}
                 models={models}
                 loading={modelsQuery.isPending}
-               
+                unavailable={modelsQuery.isLoadingError}
               />
             )}
           </div>

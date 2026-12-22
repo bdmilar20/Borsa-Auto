@@ -86,6 +86,14 @@ describe("fetchDataQuality", () => {
     await expect(fetchDataQuality()).rejects.toBe(error);
   });
 
+  it.each(["data_quality_funnel", "data_quality_by_year", "data_quality_by_make", "data_quality_metrics"])(
+    "fails rather than reporting zeros when %s comes back empty",
+    async (view) => {
+      supabaseFake.respond(answer({ [view]: { data: [] } }));
+      await expect(fetchDataQuality()).rejects.toThrow("came back empty");
+    },
+  );
+
   it("treats a null freshness or currency answer as empty", async () => {
     supabaseFake.respond(answer({ "rpc:data_freshness": { data: null }, data_quality_currencies: { data: null } }));
     const report = await fetchDataQuality();

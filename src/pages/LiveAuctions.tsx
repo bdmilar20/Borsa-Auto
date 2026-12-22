@@ -60,11 +60,13 @@ const LiveCard = ({ auction, now }: { auction: LiveAuction; now: number }) => {
   );
 };
 
-const FeedState = ({ isLoading, isError }: { isLoading: boolean; isError: boolean }) =>
+const FeedState = ({ isLoading, isError, running = 0 }: { isLoading: boolean; isError: boolean; running?: number }) =>
   isLoading ? (
     <PanelMessage busy>Loading auctions running now…</PanelMessage>
   ) : isError ? (
     <PanelMessage>Live auctions are unavailable right now.</PanelMessage>
+  ) : running > 0 ? (
+    <PanelMessage>No auctions end in the next 24 hours.</PanelMessage>
   ) : (
     <PanelMessage>No auctions are running. The next sync is within the hour.</PanelMessage>
   );
@@ -122,7 +124,8 @@ const EndingSoonList = ({
   isError: boolean;
 }) => {
   const soon = endingWithin(feed?.auctions ?? [], 24, now);
-  if (soon.length === 0) return <FeedState isLoading={isLoading} isError={isError} />;
+  const running = (feed?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
+  if (soon.length === 0) return <FeedState isLoading={isLoading} isError={isError && !running} running={running} />;
   return (
     <div>
       <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
@@ -180,8 +183,8 @@ const LiveAuctions = () => {
   const [resultsMake, setResultsMake] = useState("all");
   const [resultsDateRange, setResultsDateRange] = useState("90");
 
-  const liveCount = (live?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
-  const endingTodayCount = endingWithin(live?.auctions ?? [], 24, now).length;
+  const liveCount = live ? live.auctions.filter((a) => !hasEnded(a, now)).length : "—";
+  const endingTodayCount = live ? endingWithin(live.auctions, 24, now).length : "—";
 
   const { data: auctionResults = [], isLoading: resultsLoading, isLoadingError: resultsError } = useAuctionResults(resultsMake, resultsDateRange);
 
@@ -246,7 +249,7 @@ const LiveAuctions = () => {
       {tab === "results" && (
         <div>
           <div className="flex items-center gap-6 mb-5 px-1">
-            {!resultsError && (
+            {!resultsLoading && !resultsError && (
               <span className="text-xs text-muted-foreground">
                 Showing: <span className="text-foreground font-medium">{resultStats.total} sold</span>
               </span>

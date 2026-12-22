@@ -33,6 +33,7 @@ import ModelPicker from "./ModelPicker";
 interface WatchlistsPanelProps {
   models: MarketModel[];
   loading: boolean;
+  unavailable: boolean;
   defaultRange: RangeKey;
 }
 
@@ -47,8 +48,8 @@ const buttonCls =
 const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps) => {
-  const { watchlists, source, isLoadingError } = useWatchlists();
+const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: WatchlistsPanelProps) => {
+  const { watchlists, source, isPending, isLoadingError } = useWatchlists();
   const save = useSaveWatchlist();
   const remove = useDeleteWatchlist();
   const defaultIds = useWatchlist();
@@ -194,7 +195,9 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
               />
             )}
 
-            {v.slugs.length === 0 && isLoadingError ? null : v.slugs.length === 0 ? (
+            {v.slugs.length === 0 && isLoadingError ? null : v.slugs.length === 0 && isPending ? (
+              <PanelMessage busy>Loading your watchlists…</PanelMessage>
+            ) : v.slugs.length === 0 ? (
               <p className="border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
                 {v.list
                   ? "Nothing here yet. Use Add a model, or star a model on its car page."
@@ -219,7 +222,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                           <p className="truncate text-sm text-foreground">{name}</p>
                         )}
                         <p className="truncate font-mono text-[11px] text-muted-foreground">
-                          {m ? describe(m) : loading ? "Loading…" : "No market data for this model"}
+                          {m ? describe(m) : loading ? "Loading…" : unavailable ? "Market data is unavailable right now" : "No market data for this model"}
                         </p>
                       </div>
                       {m && (
