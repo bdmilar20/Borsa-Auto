@@ -15,6 +15,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 - A garage or auction-results read that fails now says so instead of looking empty.
 - One account's local watchlist no longer merges into another when browser storage is full.
 - Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
+- The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
+  projects, before the full history loads.
 - Live auctions from makes with an accented name, such as Citroën, are matched to their make.
 
 ## 2026-12-12

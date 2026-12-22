@@ -14,7 +14,6 @@ vi.mock("@/lib/auctionsQueries", () => ({
   useDormantModel: (id: string, enabled: boolean) => enabled && id === "honda/beat" ? {
     data: { id, make: "Honda", model: "Beat", totalSales: 3, lastSaleDate: "2018-01-02" },
   } : {},
-  useModelSales: () => ({}),
   useMarketModels: () => ({
     data: [
       { id: "honda/nsx-r", make: "Honda", model: "NSX R", avgPrice: 100 },

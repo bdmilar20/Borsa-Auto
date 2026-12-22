@@ -26,7 +26,7 @@ import { recentSales, yearBreakdown, yearBreakdownSupported } from "@/lib/compar
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
-import { useDormantModel, useMarketModels, useModelSales } from "@/lib/auctionsQueries";
+import { useDormantModel, useMarketModels } from "@/lib/auctionsQueries";
 import { familyOf, type MarketModel } from "@/lib/marketModel";
 import { ChevronRight, Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
@@ -92,7 +92,6 @@ const CarDetail = () => {
 };
 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
-  const { data: sales = [], isLoading: salesLoading } = useModelSales(car.id);
   const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
@@ -101,7 +100,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const watched = watchlist.includes(car.id);
 
   const points = useMemo(() => modelPoints(car), [car]);
-  const band = useMemo(() => valueBand(history?.sales ?? sales), [sales, history]);
+  const band = useMemo(() => valueBand(history?.sales ?? []), [history]);
 
   const stats = useMemo(() => (history ? summarizeSales(history.sales) : null), [history]);
   const markers = useMemo(() => (history ? salesToMarkers(history.sales) : undefined), [history]);
@@ -119,7 +118,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
     <div className="space-y-6">
       {wide && <ModelPhoto slug={car.id} make={car.make} />}
 
-      <ValueBandCard band={band} median={car.avgPrice} peak={peak} loading={salesLoading} />
+      <ValueBandCard band={band} median={car.avgPrice} peak={peak} loading={historyLoading} isError={historyError} />
 
       <PriceModelPanel
         slug={car.id}
