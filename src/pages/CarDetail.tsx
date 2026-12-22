@@ -228,6 +228,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         {tabs.map((t, i) => (
           <button
             key={t}
+            aria-pressed={activeTab === i}
             onClick={() => setActiveTab(i)}
             className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
               activeTab === i

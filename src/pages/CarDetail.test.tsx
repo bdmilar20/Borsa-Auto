@@ -91,7 +91,7 @@ it("routes the variant breadcrumb through its parent and reads chart, watchlist 
     expect(container).toHaveTextContent("$12,345");
     expect(container).toHaveTextContent("−25.0%");
     expect(container).toHaveTextContent("Selected month");
-    const track = defined(container.querySelector<HTMLButtonElement>("button[aria-pressed]"));
+    const track = defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Track this model"));
     act(() => track.click());
     expect(getWatchlistIds()).toContain("honda/nsx-r");
     expect(track).toHaveAttribute("aria-pressed", "true");

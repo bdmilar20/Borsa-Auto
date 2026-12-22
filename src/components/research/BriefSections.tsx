@@ -7,6 +7,7 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import { useTimeout } from "@/hooks/use-timeout";
 import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
+import { reportError } from "@/lib/reportError";
 import { cn } from "@/lib/utils";
 
 
@@ -28,7 +29,8 @@ export function ShareActions() {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       resetCopy.schedule(2000, () => setCopied(false));
-    } catch {
+    } catch (error) {
+      reportError("research.copy-link", error);
     }
   };
   const btn =

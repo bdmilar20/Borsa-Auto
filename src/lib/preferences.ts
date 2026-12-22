@@ -8,7 +8,7 @@ import type { Interests } from "@/lib/relevance";
 import type { StoredGrids } from "@/lib/dashboardGrid";
 
 
-export type DataSource = "supabase" | "local";
+type DataSource = "supabase" | "local";
 
 export type Density = "comfortable" | "compact";
 
@@ -260,7 +260,7 @@ export function usePreferences() {
   return {
     ...query,
     preferences: query.data?.value ?? DEFAULT_PREFERENCES,
-    source: (query.data?.source ?? "local") as DataSource,
+    source: query.data?.source,
   };
 }
 
@@ -339,7 +339,7 @@ export function useWatchlists() {
   return {
     ...query,
     watchlists: query.data?.value ?? [],
-    source: (query.data?.source ?? "local") as DataSource,
+    source: query.data?.source,
   };
 }
 
@@ -480,7 +480,7 @@ export function useGarage() {
   return {
     ...query,
     garage: query.data?.value ?? [],
-    source: (query.data?.source ?? "local") as DataSource,
+    source: query.data?.source,
   };
 }
 

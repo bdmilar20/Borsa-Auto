@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
+import { reportError } from "@/lib/reportError";
 import {
   toCoverageTotals,
   toDataAsOf,
@@ -56,6 +57,7 @@ export async function fetchDataQuality(): Promise<DataQuality> {
       .order("opened_at", { ascending: false })
       .limit(5),
   ]);
+  if (alerts.error) reportError("data-quality.alerts", alerts.error);
   return {
     funnel: toFunnel(must(funnel) as FunnelRow[]),
     years: toYearCoverage(must(years) as YearRow[]),
@@ -66,7 +68,7 @@ export async function fetchDataQuality(): Promise<DataQuality> {
     })),
     metrics: toMetrics(must(metrics) as MetricRow[]),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
-    alerts: alerts.error ? [] : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
+    alerts: toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
   };
 }
 

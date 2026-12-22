@@ -7,6 +7,7 @@ import LiveAuctions from "./LiveAuctions";
 const url = "https://bringatrailer.com/listing/honda-civic/";
 const auction = { id: 1, title: "Honda Civic", currentBid: 10000, currency: "USD", url, endsAt: 3600000 };
 let feed: { data?: { auctions: readonly (typeof auction)[] }; isError?: boolean; isLoading?: boolean };
+let resultsError = false;
 const results = [
   { id: 1, make: "Honda", model: "Civic", sold_price_usd: 15000, sold_price: 15000, currency: "USD" },
   { id: 2, make: "Honda", model: "Beat", sold_price_usd: 5000, sold_price: 5000, currency: "USD" },
@@ -18,7 +19,7 @@ vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { chil
 vi.mock("@/hooks/use-now", () => ({ useNow: () => 0 }));
 vi.mock("@/lib/auctionsQueries", () => ({
   useLiveAuctions: () => feed,
-  useAuctionResults: () => ({ data: results }),
+  useAuctionResults: () => (resultsError ? { isError: true } : { data: results }),
 }));
 
 let container: HTMLDivElement;
@@ -29,6 +30,7 @@ beforeEach(() => {
   container = document.createElement("div");
   const root = createRoot(container);
   feed = { data: { auctions: [auction] } };
+  resultsError = false;
   render = () => act(() => root.render(<LiveAuctions />));
   return () => {
     act(() => root.unmount());
@@ -63,6 +65,15 @@ it.each([
   expect(container).toHaveTextContent(message);
   switchTab("ENDING SOON");
   expect(container).toHaveTextContent(message);
+});
+
+it("says results are unavailable instead of claiming there are none", () => {
+  resultsError = true;
+  render();
+  switchTab("RESULTS");
+  expect(container).toHaveTextContent("Results are unavailable right now.");
+  expect(container).not.toHaveTextContent("No results found");
+  expect(container).not.toHaveTextContent("0 sold");
 });
 
 it("averages only positive USD prices and opens result details from a native button", () => {
