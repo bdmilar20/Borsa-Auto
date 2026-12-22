@@ -343,11 +343,16 @@ describe("useGarage", () => {
 it("does not present a car added to a garage that failed to load as the whole garage", async () => {
   const { fake, prefs, as } = await load();
   fake.respond((call) => (isWrite(call) ? { data: null } : { error: { code: "500" } }));
-  const { result } = renderHook(() => ({ read: prefs.useGarage(), save: prefs.useSaveGarageCar() }), as("u1"));
+  const { result, queryClient } = renderHook(() => ({ read: prefs.useGarage(), save: prefs.useSaveGarageCar() }), as("u1"));
   await waitFor(() => expect(result.current.read.isLoadingError).toBe(true));
+  const reads = () => fake.calls.filter((call) => call.table === "user_garage" && !isWrite(call)).length;
+  const firstReads = reads();
   const car = { id: "new", modelSlug: "bmw/m3", year: null, purchasePrice: null, purchaseDate: null, notes: null };
   await act(() => result.current.save.mutateAsync(car).then(() => undefined));
-  await waitFor(() => expect(result.current.read.isLoadingError).toBe(true));
-  expect(result.current.read.garage).toEqual([]);
+  await waitFor(() => {
+    expect(reads()).toBeGreaterThan(firstReads);
+    expect(queryClient.isFetching()).toBe(0);
+  });
+  expect(queryClient.getQueryCache().getAll().map((query) => [query.state.status, query.state.data])).toEqual([["error", undefined]]);
   expect(fake.calls.some(isWrite)).toBe(true);
 });

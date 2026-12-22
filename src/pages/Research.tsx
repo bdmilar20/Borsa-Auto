@@ -41,7 +41,7 @@ interface Row {
   index: IndexPoint[];
 }
 
-function BriefTable({ rows, asOf, label, indexLoading }: { rows: Row[]; asOf: string; label: string; indexLoading: boolean }) {
+function BriefTable({ rows, asOf, label, indexLoading, indexError }: { rows: Row[]; asOf: string; label: string; indexLoading: boolean; indexError: boolean }) {
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full min-w-[640px] border-t border-border text-sm" aria-label={label}>
@@ -90,9 +90,9 @@ function BriefTable({ rows, asOf, label, indexLoading }: { rows: Row[]; asOf: st
                       <span className="sr-only">Loading</span>
                     </span>
                   ) : (
-                    <span className="text-muted-foreground" title="Basket too thin to quote an index">
+                    <span className="text-muted-foreground" title={indexError ? "The index is unavailable right now" : "Basket too thin to quote an index"}>
                       <span aria-hidden>—</span>
-                      <span className="sr-only">Not quoted: basket too thin</span>
+                      <span className="sr-only">{indexError ? "Index unavailable" : "Not quoted: basket too thin"}</span>
                     </span>
                   )}
                 </td>
@@ -242,7 +242,7 @@ const Research = () => {
             ) : summary.isLoadingError ? (
               <PanelMessage>Briefs could not be loaded.</PanelMessage>
             ) : asOf ? (
-              <BriefTable rows={shownMakes} asOf={asOf} label="Make briefs" indexLoading={makeIndex.isLoading} />
+              <BriefTable rows={shownMakes} asOf={asOf} label="Make briefs" indexLoading={makeIndex.isLoading} indexError={makeIndex.isLoadingError} />
             ) : null}
             {makeRows.length > TOP_MAKES && (
               <button
@@ -267,7 +267,7 @@ const Research = () => {
             {summary.isLoading ? (
               <PanelMessage busy>Loading briefs…</PanelMessage>
             ) : asOf ? (
-              <BriefTable rows={segmentRows} asOf={asOf} label="Segment briefs" indexLoading={segments.isLoading} />
+              <BriefTable rows={segmentRows} asOf={asOf} label="Segment briefs" indexLoading={segments.isLoading} indexError={segments.isLoadingError} />
             ) : null}
           </div>
         </section>

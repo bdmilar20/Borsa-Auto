@@ -118,7 +118,8 @@ export function useDashboardGridGesture({
 
     const stopScroll = eachFrame(() => {
       const g = gestureRef.current;
-      if (g && (g.kind === "resize" || g.active)) {
+      const moving = g && (g.kind === "move" ? g.active : g.x !== g.startX || g.y !== g.startY);
+      if (g && moving) {
         const speed =
           g.y < SCROLL_EDGE
             ? -(SCROLL_EDGE - g.y) / 4

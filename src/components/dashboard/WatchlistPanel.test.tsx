@@ -7,6 +7,7 @@ import WatchlistPanel from "./WatchlistPanel";
 vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => market }));
 vi.mock("@/lib/preferences", () => ({
   usePreferences: () => ({ preferences: { interestsMakes: ["BMW"], interestsEras: [] } }),
+  useWatchlists: () => ({ isLoadingError: listFails }),
   toInterests: () => ({ makes: ["BMW"], eras: [] }),
 }));
 vi.mock("@/lib/watchlist", () => ({ useWatchlist: () => tracked }));
@@ -29,6 +30,7 @@ const models: MarketModel[] = ["M3", "M5", "M6", "911"].map(model => ({
 
 let market: { data?: MarketModel[]; isError?: boolean; isLoadingError?: boolean } = { data: models };
 let tracked: string[];
+let listFails = false;
 const renderPanel = (ids: string[]) => {
   tracked = ids;
   const container = document.createElement("div");
@@ -58,4 +60,13 @@ it("blames the market data only when none has loaded", () => {
   market = { data: [], isError: true, isLoadingError: false };
   expect(renderPanel([])).toHaveTextContent("Star a model in the screener");
   market = { data: models };
+});
+
+it("says the watchlist is unavailable instead of empty when it fails to load", () => {
+  listFails = true;
+  const panel = renderPanel([]);
+  listFails = false;
+  expect(panel).toHaveTextContent("Your watchlist is unavailable right now.");
+  expect(panel).not.toHaveTextContent("Nothing tracked yet");
+  expect(panel).toHaveTextContent("BMW M3");
 });

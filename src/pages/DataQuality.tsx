@@ -128,19 +128,21 @@ const FunnelTable = ({ stages, results }: { stages: FunnelStage[]; results: numb
 
 const utcMinute = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
-  const open = alerts.filter((a) => a.resolvedAt === null);
+const Watchdog = ({ alerts }: { alerts: IngestAlert[] | null }) => {
+  const open = alerts?.filter((a) => a.resolvedAt === null);
   return (
     <>
       <Para>
         A check inside a job cannot notice that the job never started. A watchdog in the database
         checks every 30 minutes, opens an alert when the results ingest is 36 hours old or the live
         sync two hours old, and starts the late job again.{" "}
-        {open.length === 0
+        {!open
+          ? "Its alerts are unavailable right now."
+          : open.length === 0
           ? "No ingest job is overdue."
           : `${open.map((a) => a.label).join(" and ")} ${open.length === 1 ? "is" : "are"} overdue right now.`}
       </Para>
-      {alerts.length > 0 && (
+      {alerts && alerts.length > 0 && (
         <Table
           caption="Recent watchdog alerts"
           head={
@@ -204,7 +206,9 @@ const Report = ({ data }: { data: DataQualityData }) => {
           When each stage of the pipeline last produced output. A stage reads{" "}
           <Strong>Late</Strong> once it is half an interval overdue ({LATE_AFTER}× its schedule),
           the convention dbt uses for source freshness.{" "}
-          {late.length === 0
+          {freshness.length === 0
+            ? "The timings are unavailable right now."
+            : late.length === 0
             ? "Every stage is on time."
             : `${late.length} of ${freshness.length} stages ${late.length === 1 ? "is" : "are"} behind schedule right now.`}
         </Para>

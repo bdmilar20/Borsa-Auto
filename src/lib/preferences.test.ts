@@ -15,7 +15,7 @@ import {
   toInterests,
   upsertById,
 } from "@/lib/preferences";
-import { localIdsFor, mergeIds } from "@/lib/watchlist";
+import { mergeIds } from "@/lib/watchlist";
 
 describe("preferences", () => {
   it("has the documented defaults", () => {
@@ -103,10 +103,5 @@ describe("adopting data saved before the tables existed", () => {
     expect(adoptableItems(null, [1])).toEqual([1]);
     expect(adoptableItems([{}], [1])).toEqual([]);
     expect(adoptableItems([], null)).toEqual([]);
-  });
-  it("does not merge another account's local watchlist", () => {
-    expect(localIdsFor(null, "b", ["x"])).toEqual(["x"]);
-    expect(localIdsFor("b", "b", ["x"])).toEqual(["x"]);
-    expect(localIdsFor("a", "b", ["x"])).toEqual([]);
   });
 });

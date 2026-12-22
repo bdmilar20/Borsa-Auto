@@ -35,7 +35,7 @@ export interface DataQuality {
   currencies: { currency: string; n: number }[];
   metrics: QualityMetrics;
   freshness: FreshnessSource[];
-  alerts: IngestAlert[];
+  alerts: IngestAlert[] | null;
 }
 
 const must = <T,>({ data, error }: { data: T | null; error: unknown }): T => {
@@ -68,7 +68,7 @@ export async function fetchDataQuality(): Promise<DataQuality> {
     })),
     metrics: toMetrics(must(metrics) as MetricRow[]),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
-    alerts: toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
+    alerts: alerts.error ? null : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
   };
 }
 

@@ -16,11 +16,17 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   research brief now says so instead of looking empty or missing.
 - Data already on screen in the app, including every dashboard panel, stays there when a later
   refresh fails.
-- One account's local watchlist no longer merges into another when browser storage is full.
+- One account's stars no longer show in or upload to another account on the same browser, even
+  when browser storage is full or a watchlist fails to load. Each account's stars are kept.
+- "Skip for now" no longer overwrites saved answers after a failed refresh, and finishing
+  onboarding no longer adds a car twice when the garage failed to load.
+- Stars keep syncing after a failed refresh, and a watchlist that fails to load now says so.
+- The data quality page no longer says no job is overdue when the alerts could not be read.
+  Research indexes, sign-in methods and two-factor also say when they are loading or unavailable.
 - Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
 - The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
   projects, before the full history loads.
-- Resizing a dashboard panel no longer scrolls the page up before the pointer moves.
+- Resizing a dashboard panel no longer scrolls the page before the pointer moves.
 - Live auctions from makes with an accented name, such as Citroën, are matched to their make.
 
 ## 2026-12-12

@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
+import PanelMessage from "@/components/shared/PanelMessage";
 import QuotedDelta from "@/components/shared/QuotedDelta";
 import MakeMark from "@/components/shared/MakeMark";
 import RangeChips from "@/components/shared/RangeChips";
@@ -47,7 +48,7 @@ const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps) => {
-  const { watchlists, source } = useWatchlists();
+  const { watchlists, source, isLoadingError } = useWatchlists();
   const save = useSaveWatchlist();
   const remove = useDeleteWatchlist();
   const defaultIds = useWatchlist();
@@ -127,6 +128,8 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
         )}
       </div>
 
+      {isLoadingError && <PanelMessage>Your watchlists are unavailable right now.</PanelMessage>}
+
       {views.map((v) => {
         const id = v.list?.id ?? "default";
         const list = v.list;
@@ -191,7 +194,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
               />
             )}
 
-            {v.slugs.length === 0 ? (
+            {v.slugs.length === 0 && isLoadingError ? null : v.slugs.length === 0 ? (
               <p className="border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
                 {v.list
                   ? "Nothing here yet. Use Add a model, or star a model on its car page."

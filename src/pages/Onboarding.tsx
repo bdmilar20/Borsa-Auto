@@ -60,9 +60,10 @@ const isAnswered = (step: (typeof QUESTIONS)[number], a: Answers) => {
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { preferences, isSuccess: prefsLoaded, unavailable } = usePreferences();
+  const { preferences, source, unavailable } = usePreferences();
+  const prefsLoaded = source !== undefined;
   const updatePreferences = useUpdatePreferences();
-  const { garage } = useGarage();
+  const { garage, source: garageSource, refetch: refetchGarage } = useGarage();
   const saveGarageCar = useSaveGarageCar();
   const modelsQuery = useMarketModels();
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
@@ -120,10 +121,12 @@ const Onboarding = () => {
     setBusy(true);
     setError(null);
     try {
+      const needsGarage = answers.owned.length > 0 && garageSource === undefined;
+      const owned = needsGarage ? ((await refetchGarage({ throwOnError: true })).data?.value ?? []) : garage;
       await updatePreferences.mutateAsync({ ...answersToPatch(answers), onboardedAt });
       for (const id of selectedIds) if (!isWatched(id)) toggleWatch(id);
       for (const o of answers.owned.slice(0, MAX_OWNED)) {
-        const already = garage.some((g) => g.modelSlug === o.slug && g.year === o.year);
+        const already = owned.some((g) => g.modelSlug === o.slug && g.year === o.year);
         if (already) continue;
         await saveGarageCar.mutateAsync({
           id: newId(),

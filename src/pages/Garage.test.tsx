@@ -9,12 +9,13 @@ import Garage from "./Garage";
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/garage/CarSheet", () => ({ default: () => null }));
 vi.mock("@/components/charts/StockChart", () => ({ default: () => null }));
+let listsFail = false;
 let garageState: { isError?: boolean; isLoadingError?: boolean; garage?: never[] } = {};
 vi.mock("@/lib/preferences", () => ({
   DEFAULT_WATCHLIST_NAME: "Watchlist",
   usePreferences: () => ({ preferences: { defaultRange: "1Y" } }),
   useGarage: () => ({ garage: [{ id: "mine", modelSlug: "bmw/m3", purchasePrice: 42_000 }], ...garageState }),
-  useWatchlists: () => ({ watchlists: [
+  useWatchlists: () => (listsFail ? { watchlists: [], isLoadingError: true } : { watchlists: [
     { id: "default", name: "Watchlist", position: 0, modelSlugs: ["stale/id"] },
     { id: "custom", name: "Shortlist", position: 1, modelSlugs: ["honda/s2000"] },
   ] }),
@@ -33,6 +34,7 @@ import { commitWatchlist } from "@/lib/watchlist";
 
 afterEach(() => {
   garageState = {};
+  listsFail = false;
   commitWatchlist([]);
   vi.unstubAllGlobals();
 });
@@ -79,6 +81,21 @@ it("keeps the loaded cars on screen when a background refresh fails", () => {
   try {
     act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
     expect(defined(container.querySelector('[role="tabpanel"]'))).toHaveTextContent("Market value$52,000");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it("says the watchlists are unavailable instead of empty when they fail to load", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  listsFail = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
+    act(() => defined(container.querySelector<HTMLButtonElement>("#garage-tab-watchlists")).click());
+    expect(container).toHaveTextContent("Your watchlists are unavailable right now.");
+    expect(container).not.toHaveTextContent("Nothing here yet");
   } finally {
     act(() => root.unmount());
   }

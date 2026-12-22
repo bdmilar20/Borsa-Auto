@@ -2,7 +2,6 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderHook } from "@/test/renderHook";
 import {
-  WATCHLIST_OWNER_KEY,
   commitWatchlist,
   findDefaultWatchlist,
   getWatchlistIds,
@@ -14,13 +13,12 @@ import {
 const save = vi.fn();
 const remote = { name: "Watchlist", position: 0, id: "default", modelSlugs: ["a"] };
 let user: string | null;
-let source: "supabase" | "local";
-let ready: boolean;
+let source: "supabase" | "local" | undefined;
 
 vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: user ? { user: { id: user } } : null }) }));
 vi.mock("@/lib/preferences", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/preferences")>()),
-  useWatchlists: () => ({ watchlists: [remote], source, isSuccess: ready }),
+  useWatchlists: () => ({ watchlists: [remote], source }),
   useSaveWatchlist: () => ({ mutate: save }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -30,7 +28,6 @@ beforeEach(() => {
   save.mockReset();
   user = "owner";
   source = "supabase";
-  ready = true;
 });
 
 afterEach(() => {
@@ -72,46 +69,17 @@ it("shares one in-memory snapshot across subscribers even when storage throws", 
 });
 
 it.each([
-  [null, "supabase", true],
-  ["owner", "local", true],
-  ["owner", "supabase", false],
-] as const)("stores only locally for user %s, source %s, success %s", (id, backend, success) => {
+  [null, "supabase", "device"],
+  ["owner", "local", "owner"],
+  ["owner", undefined, "owner"],
+] as const)("stores only locally for user %s and source %s", (id, backend, slot) => {
   user = id;
   source = backend;
-  ready = success;
   const view = renderHook(useWatchlist);
   try {
     act(() => toggleWatch("local"));
     expect(view.result.current).toEqual(["local"]);
-    expect(localStorage.setItem).toHaveBeenCalledWith("borsa.watchlist.v1", '["local"]');
-    expect(save).not.toHaveBeenCalled();
-  } finally {
-    view.unmount();
-  }
-});
-
-it("discards another account's local list before syncing the signed-in account", () => {
-  commitWatchlist(["private"]);
-  vi.mocked(localStorage.getItem).mockImplementation(key => key === WATCHLIST_OWNER_KEY ? "other" : null);
-  const view = renderHook(useWatchlist);
-  try {
-    expect(save).not.toHaveBeenCalled();
-    expect(view.result.current).toEqual(["a"]);
-    expect(localStorage.setItem).toHaveBeenCalledWith(WATCHLIST_OWNER_KEY, "owner");
-    act(() => toggleWatch("b"));
-    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
-  } finally {
-    view.unmount();
-  }
-});
-
-it("discards another account's local list when the new owner cannot be recorded", () => {
-  commitWatchlist(["private"]);
-  vi.mocked(localStorage.getItem).mockImplementation(key => key === WATCHLIST_OWNER_KEY ? "other" : null);
-  vi.mocked(localStorage.setItem).mockImplementation(() => { throw new Error("Quota exceeded"); });
-  const view = renderHook(useWatchlist);
-  try {
-    expect(view.result.current).toEqual(["a"]);
+    expect(localStorage.setItem).toHaveBeenCalledWith(`borsa.watchlist.v2.${slot}`, '["local"]');
     expect(save).not.toHaveBeenCalled();
   } finally {
     view.unmount();
