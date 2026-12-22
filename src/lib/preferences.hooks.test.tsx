@@ -205,6 +205,32 @@ describe("useUpdatePreferences", () => {
     await expect(act(() => result.current.write.mutateAsync({ density: "compact" }))).rejects.toBe(error);
     await waitFor(() => expect(result.current.read.preferences.density).toBe("comfortable"));
   });
+
+  it("never replaces a saved row that failed to load with the defaults", async () => {
+    const { fake, prefs, as } = await load();
+    let failing = true;
+    fake.respond((call) => {
+      if (isWrite(call)) return { data: null };
+      return failing
+        ? { error: { code: "500", message: "down" } }
+        : { data: { user_id: "u1", interests_makes: ["Porsche"], onboarded_at: "2026-01-01T00:00:00Z" } };
+    });
+    const { result } = renderHook(() => ({ read: prefs.usePreferences(), update: prefs.useUpdatePreferences() }), as("u1"));
+    await waitFor(() => expect(result.current.read.isError).toBe(true));
+
+    await act(() => result.current.update.mutateAsync({ defaultRange: "5Y" }).catch(() => undefined));
+    expect(fake.calls.filter(isWrite)).toEqual([]);
+    expect(result.current.read.isSuccess).toBe(false);
+
+    failing = false;
+    await act(() => result.current.update.mutateAsync({ defaultRange: "5Y" }).then(() => undefined));
+    const write = fake.calls.find(isWrite);
+    expect(write && argsOf(write, "upsert")?.[0]).toMatchObject({
+      interests_makes: ["Porsche"],
+      onboarded_at: "2026-01-01T00:00:00Z",
+      default_range: "5Y",
+    });
+  });
 });
 
 describe("useWatchlists", () => {

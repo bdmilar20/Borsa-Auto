@@ -10,6 +10,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 ### Fixed
 
 - Signed-in watchlist changes keep syncing when one view closes and another stays open.
+- Changing a dashboard setting after saved preferences failed to load no longer replaces them
+  with the defaults.
 
 ## 2026-12-12
 

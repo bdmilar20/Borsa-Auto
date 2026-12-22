@@ -225,35 +225,37 @@ const STALE_MS = 5 * 60_000;
 
 
 
+const loadPreferences = (userId: string | undefined): Promise<Loaded<Preferences>> =>
+  withFallback(
+    userId,
+    async (uid) => {
+      const { data, error } = await supabase
+        .from("user_preferences")
+        .select("*")
+        .eq("user_id", uid)
+        .maybeSingle();
+      if (error) throw error;
+      const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, null));
+      if (adopt) {
+        const { error: upsertError } = await supabase
+          .from("user_preferences")
+          .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id" });
+        if (upsertError) throw upsertError;
+        clearLocal(LOCAL_KEYS.preferences);
+        return adopt;
+      }
+      return preferencesFromRow(data);
+    },
+    () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, {})),
+  );
+
 export function usePreferences() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const query = useQuery({
     queryKey: queryKeys.preferences(userId),
     staleTime: STALE_MS,
-    queryFn: (): Promise<Loaded<Preferences>> =>
-      withFallback(
-        userId,
-        async (uid) => {
-          const { data, error } = await supabase
-            .from("user_preferences")
-            .select("*")
-            .eq("user_id", uid)
-            .maybeSingle();
-          if (error) throw error;
-          const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, null));
-          if (adopt) {
-            const { error: upsertError } = await supabase
-              .from("user_preferences")
-              .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id" });
-            if (upsertError) throw upsertError;
-            clearLocal(LOCAL_KEYS.preferences);
-            return adopt;
-          }
-          return preferencesFromRow(data);
-        },
-        () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, {})),
-      ),
+    queryFn: () => loadPreferences(userId),
   });
   return {
     ...query,
@@ -269,8 +271,8 @@ export function useUpdatePreferences() {
   const key = queryKeys.preferences(userId);
   return useMutation({
     mutationFn: async (patch: Partial<Preferences>) => {
-      const current = qc.getQueryData<Loaded<Preferences>>(key)?.value ?? DEFAULT_PREFERENCES;
-      const next = mergePreferences(current, patch);
+      const current = qc.getQueryData<Loaded<Preferences>>(key) ?? (await loadPreferences(userId));
+      const next = mergePreferences(current.value, patch);
       return withFallback(
         userId,
         async (uid) => {
@@ -289,11 +291,9 @@ export function useUpdatePreferences() {
     onMutate: async (patch) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<Loaded<Preferences>>(key);
-      const base = previous?.value ?? DEFAULT_PREFERENCES;
-      qc.setQueryData<Loaded<Preferences>>(key, {
-        value: mergePreferences(base, patch),
-        source: previous?.source ?? "local",
-      });
+      if (previous) {
+        qc.setQueryData<Loaded<Preferences>>(key, { ...previous, value: mergePreferences(previous.value, patch) });
+      }
       return { previous };
     },
     onError: (_e, _p, ctx) => {
