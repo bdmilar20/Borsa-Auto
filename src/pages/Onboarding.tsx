@@ -25,7 +25,7 @@ import {
   useUpdatePreferences,
 } from "@/lib/preferences";
 import { useAuth } from "@/lib/useAuth";
-import { isWatched, toggleWatch, useWatchlist } from "@/lib/watchlist";
+import { setWatched, useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
 import { reportError } from "@/lib/reportError";
 
@@ -69,7 +69,7 @@ const Onboarding = () => {
   const saveGarageCar = useSaveGarageCar();
   const modelsQuery = useMarketModels();
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
-  useWatchlist();
+  const watchlist = useWatchlist();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [hydrated, setHydrated] = useState(prefsLoaded);
@@ -126,7 +126,7 @@ const Onboarding = () => {
       const needsGarage = answers.owned.length > 0 && garageSource === undefined;
       const owned = needsGarage ? ((await refetchGarage({ throwOnError: true })).data?.value ?? []) : garage;
       await updatePreferences.mutateAsync({ ...answersToPatch(answers), onboardedAt });
-      for (const id of selectedIds) if (!isWatched(id, userId)) toggleWatch(id, userId);
+      for (const id of selectedIds) if (!watchlist.includes(id)) void setWatched(userId ?? null, id, true);
       for (const o of answers.owned.slice(0, MAX_OWNED)) {
         const already = owned.some((g) => g.modelSlug === o.slug && g.year === o.year);
         if (already) continue;
@@ -199,7 +199,7 @@ const Onboarding = () => {
 
           <div className={cn("mt-8 sm:mt-10", step === "interests" && "max-w-3xl")}>
             {step === "uses" && <UsesQuestion answers={answers} onChange={patch} />}
-            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} unavailable={modelsQuery.isLoadingError} />}
+            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} loading={modelsQuery.isPending} unavailable={modelsQuery.isLoadingError} />}
             {step === "owns" && <OwnershipQuestion answers={answers} onChange={patch} models={models} />}
             {step === "budget" && <BudgetQuestion answers={answers} onChange={patch} />}
             {isReady && (

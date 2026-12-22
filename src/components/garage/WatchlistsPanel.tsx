@@ -21,13 +21,15 @@ import { formatUsd, monthsIn, windowOf, type RangeKey } from "@/lib/marketMetric
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import {
   DEFAULT_WATCHLIST_NAME,
+  isDefaultWatchlist,
   newId,
   useDeleteWatchlist,
   useSaveWatchlist,
   useWatchlists,
   type Watchlist,
 } from "@/lib/preferences";
-import { findDefaultWatchlist, isWatched, toggleWatch, useWatchlist } from "@/lib/watchlist";
+import { useAuth } from "@/lib/useAuth";
+import { setWatched, useWatchlist } from "@/lib/watchlist";
 import ModelPicker from "./ModelPicker";
 
 interface WatchlistsPanelProps {
@@ -50,8 +52,10 @@ const iconButton =
 
 const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: WatchlistsPanelProps) => {
   const { watchlists, source, isPending, isLoadingError } = useWatchlists();
+  const loaded = !isPending && !isLoadingError;
   const save = useSaveWatchlist();
   const remove = useDeleteWatchlist();
+  const owner = useAuth().session?.user.id ?? null;
   const defaultIds = useWatchlist();
   const [range, setRange] = useState<RangeKey>(defaultRange);
   const [creating, setCreating] = useState(false);
@@ -64,8 +68,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
   const bySlug = useMemo(() => new Map(models.map((m) => [m.id, m])), [models]);
   const months = monthsIn(range);
 
-  const defaultList = findDefaultWatchlist(watchlists);
-  const others = watchlists.filter((w) => w.id !== defaultList?.id);
+  const others = watchlists.filter((w) => !isDefaultWatchlist(w));
   const views: ListView[] = [
     { list: null, name: DEFAULT_WATCHLIST_NAME, slugs: defaultIds },
     ...others.map((w) => ({ list: w, name: w.name, slugs: w.modelSlugs })),
@@ -76,7 +79,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
     e.preventDefault();
     const name = newName.trim();
     if (!name) return;
-    save.mutate({ id: newId(), name, modelSlugs: [], position: nextPosition });
+    save.mutate({ id: newId(), name, position: nextPosition });
     setNewName("");
     setCreating(false);
   };
@@ -84,18 +87,13 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
   const rename = (e: FormEvent, w: Watchlist) => {
     e.preventDefault();
     const name = renameValue.trim();
-    if (name && name !== w.name) save.mutate({ id: w.id, name, modelSlugs: w.modelSlugs, position: w.position });
+    if (name && name !== w.name) save.mutate({ id: w.id, name });
     setRenaming(null);
   };
 
-  const addModel = (v: ListView, m: MarketModel) => {
-    if (v.list) save.mutate({ id: v.list.id, name: v.list.name, modelSlugs: [...v.list.modelSlugs, m.id], position: v.list.position });
-    else if (!isWatched(m.id)) toggleWatch(m.id);
-  };
-
-  const removeModel = (v: ListView, slug: string) => {
-    if (v.list) save.mutate({ id: v.list.id, name: v.list.name, modelSlugs: v.list.modelSlugs.filter((s) => s !== slug), position: v.list.position });
-    else toggleWatch(slug);
+  const setListed = (v: ListView, slug: string, listed: boolean) => {
+    if (v.list) save.mutate({ id: v.list.id, stars: { [slug]: listed } });
+    else void setWatched(owner, slug, listed);
   };
 
   return (
@@ -155,7 +153,8 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
                 </form>
               ) : (
                 <h2 id={`wl-${id}`} className="min-w-0 truncate text-base font-semibold text-foreground">
-                  {v.name} <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{v.slugs.length}</span>
+                  {v.name}{" "}
+                  {loaded && <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{v.slugs.length}</span>}
                 </h2>
               )}
               <div className="flex shrink-0 items-center">
@@ -191,7 +190,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
                 placeholder="Search make or model"
                 autoFocus
                 excludeIds={v.slugs}
-                onPick={(m) => addModel(v, m)}
+                onPick={(m) => setListed(v, m.id, true)}
               />
             )}
 
@@ -234,7 +233,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
                           </div>
                         </>
                       )}
-                      <button type="button" aria-label={`Remove ${name} from ${v.name}`} onClick={() => removeModel(v, slug)} className={iconButton}>
+                      <button type="button" aria-label={`Remove ${name} from ${v.name}`} onClick={() => setListed(v, slug, false)} className={iconButton}>
                         <X className="h-4 w-4" />
                       </button>
                     </li>

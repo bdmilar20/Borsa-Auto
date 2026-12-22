@@ -62,6 +62,7 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
   }
 
   const sum = totals(holdings);
+  const priced = garage.filter((car) => car.purchasePrice).length;
   const series = portfolioSeries(holdings);
 
   return (
@@ -71,7 +72,7 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
           Portfolio
         </h2>
         <div className="grid grid-cols-2 gap-6 border-y border-border py-6 lg:grid-cols-4">
-          <Stat label="Cost basis" note={sum.costedCount < garage.length ? `${sum.costedCount} of ${garage.length} cars have a price` : undefined}>
+          <Stat label="Cost basis" note={priced < garage.length ? `${priced} of ${garage.length} cars have a price` : undefined}>
             {sum.costedCount > 0 ? formatUsd(sum.costBasis) : "—"}
           </Stat>
           <Stat

@@ -1,8 +1,8 @@
 import { act, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { queryKeys } from "@/lib/queryKeys";
+import { accountServer, isWrite, sessionFor, stubDevice } from "@/test/accounts";
 import { argsOf, type Call, type Reply } from "@/test/supabaseFake";
 import { renderHook, waitFor } from "@/test/renderHook";
 
@@ -11,36 +11,24 @@ vi.mock("@/integrations/supabase/client", async () => ({
 }));
 vi.mock("@/hooks/use-mfa-required", () => ({ useMfaRequired: () => false }));
 
-const sessionFor = (id: string): Session => ({
-  access_token: "test",
-  refresh_token: "test",
-  expires_in: 3600,
-  expires_at: 4102444800,
-  token_type: "bearer",
-  user: { id, aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" },
-});
-
 const car = (id: string) => ({ id, modelSlug: id, year: 1990, purchasePrice: 1, purchaseDate: null, notes: null });
-const isWrite = (call: Call) => call.ops.some(([op]) => op === "upsert" || op === "insert");
 const written = (calls: Call[]) => calls.flatMap((call) => argsOf(call, "upsert")?.slice(0, 1) ?? []);
 
-let items: Map<string, string>;
+let server: ReturnType<typeof accountServer>;
 beforeEach(() => {
-  items = new Map();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-    removeItem: (key: string) => void items.delete(key),
+  stubDevice();
+  server = accountServer({
+    user_preferences: ["a", "b"].map((id) => ({ user_id: id, budget: `${id}-budget`, onboarded_at: "2026-01-01" })),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function open(read: (call: Call) => Reply, first = "a") {
+async function open(read: (call: Call) => Reply = server.handle, first = "a") {
   vi.resetModules();
   const { supabaseFake: fake } = await import("@/test/supabaseFake");
   fake.reset();
-  const waiting: ((reply: Reply) => void)[] = [];
-  fake.respond((call) => (isWrite(call) ? new Promise<Reply>((resolve) => waiting.push(resolve)) : read(call)));
+  const waiting: ((reply: Reply | undefined) => void)[] = [];
+  fake.respond((call) => (isWrite(call) ? new Promise<Reply>((resolve) => waiting.push((reply) => resolve(reply ?? server.handle(call)))) : read(call)));
   const prefs = await import("@/lib/preferences");
   const { AuthContext } = await import("@/lib/useAuth");
   let signIn: (id: string) => void = () => {};
@@ -72,21 +60,15 @@ async function open(read: (call: Call) => Reply, first = "a") {
       act(() => signIn(id));
       await loaded();
     },
-    reply: async (index: number, reply: Reply = {}) => {
+    reply: async (index: number, reply?: Reply) => {
       await waitFor(() => expect(waiting.length).toBeGreaterThan(index));
       await act(async () => waiting[index](reply));
     },
   };
 }
 
-const rows = (call: Call): Reply => {
-  const owner = argsOf(call, "eq")?.[1];
-  if (call.table === "user_preferences") return { data: { user_id: owner, budget: `${owner}-budget`, onboarded_at: "2026-01-01" } };
-  return { data: [] };
-};
-
-it.each([{}, { error: { code: "500" } }])("keeps account A's late answer to a save out of account B (%o)", async (reply) => {
-  const view = await open(rows);
+it.each([undefined, { error: { code: "500" } }])("keeps account A's late answer to a save out of account B (%o)", async (reply) => {
+  const view = await open();
   act(() => {
     view.result.current.savePrefs.mutate({ budget: "a-private" });
     view.result.current.saveCar.mutate(car("a-car"));
@@ -96,13 +78,16 @@ it.each([{}, { error: { code: "500" } }])("keeps account A's late answer to a sa
   await view.reply(0, reply);
   await view.reply(1, reply);
   await waitFor(() => expect(view.queryClient.isMutating()).toBe(0));
+  const cached = (key: readonly unknown[]) => view.queryClient.getQueryData(key);
+  expect(cached(queryKeys.preferences("b"))).toMatchObject({ value: { budget: "b-budget" } });
+  expect(cached(queryKeys.garage("b"))).toMatchObject({ value: [] });
   expect(view.result.current.prefs.preferences.budget).toBe("b-budget");
   expect(view.result.current.garage.garage).toEqual([]);
   view.unmount();
 });
 
 it("writes a save to the account that made it when the account changes before it is sent", async () => {
-  const view = await open(rows);
+  const view = await open();
   act(() => view.result.current.savePrefs.mutate({ budget: "a-private" }));
   await view.switchTo("b");
   await waitFor(() => expect(view.waiting).toHaveLength(1));
@@ -112,7 +97,7 @@ it("writes a save to the account that made it when the account changes before it
 });
 
 it("sends one account's saves in order and keeps every change", async () => {
-  const view = await open(rows);
+  const view = await open();
   act(() => {
     view.result.current.savePrefs.mutate({ budget: "first" });
     view.result.current.savePrefs.mutate({ density: "compact" });
@@ -123,7 +108,75 @@ it("sends one account's saves in order and keeps every change", async () => {
   expect(view.result.current.prefs.preferences).toMatchObject({ budget: "first", density: "compact" });
   await view.reply(1);
   await waitFor(() => expect(view.queryClient.isMutating()).toBe(0));
-  expect(written(view.fake.calls).slice(-1)).toEqual([expect.objectContaining({ budget: "first", density: "compact" })]);
+  expect(server.tables.user_preferences[0]).toMatchObject({ user_id: "a", budget: "first", density: "compact" });
+  expect(view.result.current.prefs.preferences).toMatchObject({ budget: "first", density: "compact" });
+  view.unmount();
+});
+
+it("keeps a later settings save when an earlier one fails and its refresh is slow", async () => {
+  let slow: Promise<unknown> | undefined;
+  const view = await open();
+  view.fake.respond((call) => {
+    if (isWrite(call)) return new Promise<Reply>((resolve) => view.waiting.push((reply) => resolve(reply ?? server.handle(call))));
+    const seen = server.handle(call);
+    return slow ? slow.then(() => seen) : seen;
+  });
+  let release = () => {};
+  slow = new Promise<void>((resolve) => { release = resolve; });
+  act(() => view.result.current.savePrefs.mutate({ budget: "lost" }));
+  await view.reply(0, { error: { code: "500" } });
+  await waitFor(() => expect(view.result.current.prefs.isFetching).toBe(true));
+  act(() => view.result.current.savePrefs.mutate({ density: "compact" }));
+  await view.reply(1);
+  await waitFor(() => expect(view.queryClient.isMutating()).toBe(0));
+  slow = undefined;
+  await act(async () => release());
+  await waitFor(() => expect(view.queryClient.isFetching()).toBe(0));
+  expect(view.result.current.prefs.preferences).toMatchObject({ budget: "a-budget", density: "compact" });
+  expect(view.queryClient.getQueryData(queryKeys.preferences("a"))).toMatchObject({ value: { budget: "a-budget", density: "compact" } });
+  view.unmount();
+});
+
+it("removes only the car whose save failed, even when the refresh fails too", async () => {
+  const view = await open();
+  act(() => {
+    view.result.current.saveCar.mutate(car("lost"));
+    view.result.current.saveCar.mutate(car("kept"));
+  });
+  await waitFor(() => expect(view.result.current.garage.garage.map(({ id }) => id)).toEqual(["lost", "kept"]));
+  expect(view.queryClient.getQueryData(queryKeys.garage("a"))).toMatchObject({ value: [] });
+  await view.reply(0, { error: { code: "500" } });
+  await waitFor(() => expect(view.result.current.garage.garage.map(({ id }) => id)).toEqual(["kept"]));
+  view.fake.respond((call) => (isWrite(call) ? server.handle(call) : { error: { code: "500" } }));
+  await view.reply(1);
+  await waitFor(() => expect(view.result.current.garage.isError).toBe(true));
+  expect(view.result.current.garage.garage).toEqual([car("kept")]);
+  view.unmount();
+});
+
+it("does not refresh while another save is waiting", async () => {
+  const view = await open();
+  const reads = () => view.fake.calls.filter((call) => call.table === "user_garage" && !isWrite(call)).length;
+  const before = reads();
+  act(() => {
+    view.result.current.saveCar.mutate(car("one"));
+    view.result.current.saveCar.mutate(car("two"));
+  });
+  await view.reply(0, { error: { code: "500" } });
+  await waitFor(() => expect(view.waiting).toHaveLength(2));
+  expect(reads()).toBe(before);
+  await view.reply(1);
+  await waitFor(() => expect(reads()).toBe(before + 1));
+  view.unmount();
+});
+
+it.each(["savePrefs", "saveCar"] as const)("fails %s when the server stores nothing", async (name) => {
+  const view = await open();
+  act(() => (name === "savePrefs" ? view.result.current.savePrefs.mutate({ budget: "lost" }) : view.result.current.saveCar.mutate(car("lost"))));
+  await view.reply(0, { data: [] });
+  await waitFor(() => expect(view.result.current[name].isError).toBe(true));
+  expect(view.result.current.prefs.preferences.budget).toBe("a-budget");
+  expect(view.result.current.garage.garage).toEqual([]);
   view.unmount();
 });
 
@@ -148,7 +201,7 @@ it("starts a page afresh when the account changes under it", async () => {
   vi.resetModules();
   const { supabaseFake: fake } = await import("@/test/supabaseFake");
   fake.reset();
-  fake.respond(rows);
+  fake.respond(server.handle);
   const { AuthContext } = await import("@/lib/useAuth");
   const { default: RequireAuth } = await import("@/components/auth/RequireAuth");
   const { DEFAULT_PREFERENCES, usePreferences } = await import("@/lib/preferences");

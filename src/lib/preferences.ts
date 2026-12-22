@@ -1,5 +1,7 @@
-import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useQuery, useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { claimDevice, readDevice, updateDevice } from "@/lib/deviceStore";
 import { queryKeys } from "@/lib/queryKeys";
 import type { Json, TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/useAuth";
@@ -58,13 +60,6 @@ export interface GarageCar {
 
 export const DEFAULT_WATCHLIST_NAME = "Watchlist";
 
-export const LOCAL_KEYS = {
-  preferences: "borsa.prefs.v1",
-  watchlists: "borsa.watchlists.v1",
-  garage: "borsa.garage.v1",
-} as const;
-
-
 export function toInterests(p: Preferences): Interests {
   return { makes: p.interestsMakes, eras: p.interestsEras };
 }
@@ -90,7 +85,8 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences>)
 
 type Row = Record<string, unknown>;
 
-const toJson = (value: object): NonNullable<Json> => JSON.parse(JSON.stringify(value));
+const toJson = (value: object | undefined): NonNullable<Json> | undefined =>
+  value && JSON.parse(JSON.stringify(value));
 
 export function preferencesFromRow(row: Row | null): Preferences {
   if (!row) return DEFAULT_PREFERENCES;
@@ -110,7 +106,7 @@ export function preferencesFromRow(row: Row | null): Preferences {
   });
 }
 
-export function preferencesToRow(userId: string, p: Preferences): TablesInsert<"user_preferences"> {
+export function preferencesToRow(userId: string, p: Partial<Preferences>): TablesInsert<"user_preferences"> {
   return {
     user_id: userId,
     interests_makes: p.interestsMakes,
@@ -158,9 +154,6 @@ export function adoptablePreferences(
   return normalizePreferences(local);
 }
 
-export const adoptableItems = <T>(remote: unknown[] | null, local: T[] | null): T[] =>
-  (remote?.length ?? 0) === 0 && Array.isArray(local) ? local : [];
-
 export const sortWatchlists = (lists: Watchlist[]) =>
   [...lists].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 
@@ -171,32 +164,6 @@ export const newId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-
-
-const accountKey = (key: string, userId: string | undefined) => (userId ? `${key}.${userId}` : key);
-
-function readLocal<T>(key: string, userId: string | undefined, fallback: T): T {
-  try {
-    const raw = window.localStorage.getItem(accountKey(key, userId)) ?? window.localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-function clearLocal(key: string, userId: string) {
-  try {
-    window.localStorage.removeItem(accountKey(key, userId));
-    window.localStorage.removeItem(key);
-  } catch {}
-}
-
-function writeLocal(key: string, userId: string | undefined, value: unknown) {
-  try {
-    window.localStorage.setItem(accountKey(key, userId), JSON.stringify(value));
-    if (userId) window.localStorage.removeItem(key);
-  } catch {}
-}
 
 
 let remoteMissing = false;
@@ -211,7 +178,7 @@ interface Loaded<T> {
 async function withFallback<T>(
   userId: string | undefined,
   remote: (uid: string) => Promise<T>,
-  local: () => T,
+  local: () => T | Promise<T>,
 ): Promise<Loaded<T>> {
   if (canUseRemote(userId)) {
     try {
@@ -221,315 +188,357 @@ async function withFallback<T>(
       remoteMissing = true;
     }
   }
-  return { value: local(), source: "local" };
+  return { value: await local(), source: "local" };
+}
+
+const answer = <T,>({ data, error }: { data: T; error: unknown }): T => {
+  if (error) throw error;
+  return data;
+};
+
+async function ownRows<T>(uid: string, reply: { data: T[] | null; error: unknown }): Promise<T[]> {
+  const rows = answer(reply) ?? [];
+  if (rows.length > 0) return rows;
+  const { session } = (await supabase.auth.getSession()).data;
+  if (session && session.user.id !== uid) throw new Error("The account changed during this request");
+  return rows;
 }
 
 const STALE_MS = 5 * 60_000;
 
+class ChangedElsewhere extends Error {}
 
+const useAccountId = () => useAuth().session?.user.id;
 
-const loadPreferences = (userId: string | undefined): Promise<Loaded<Preferences>> =>
-  withFallback(
+function useSaved<TValue, TEdit>(
+  key: readonly unknown[],
+  load: () => Promise<Loaded<TValue>>,
+  apply: (value: TValue, edit: TEdit) => TValue,
+) {
+  const query = useQuery({ queryKey: key, staleTime: STALE_MS, queryFn: load });
+  const pending = useMutationState({
+    filters: { mutationKey: key, status: "pending" },
+    select: (mutation) => mutation.state.variables as TEdit,
+  });
+  const { data } = query;
+  const value = useMemo(() => data && pending.reduce(apply, data.value), [data, pending, apply]);
+  return { ...query, value, source: data?.source };
+}
+
+export interface Confirmed<TValue> extends Loaded<(truth: TValue) => TValue> {
+  confirmed?: () => Promise<void>;
+}
+
+export function useEdit<TEdit, TValue>(
+  truthKey: readonly unknown[],
+  mutationFn: (edit: TEdit) => Promise<Confirmed<TValue>>,
+  { mutationKey = truthKey, onMutate }: { mutationKey?: readonly unknown[]; onMutate?: () => void } = {},
+) {
+  const qc = useQueryClient();
+  const scope = { id: truthKey.join("/") };
+  return useMutation({
+    mutationKey,
+    scope,
+    mutationFn,
+    onMutate,
+    retry: (failures, error) => error instanceof ChangedElsewhere && failures < 3,
+    retryDelay: 50,
+    onSuccess: async ({ value: update, source, confirmed }) => {
+      await qc.cancelQueries({ queryKey: truthKey });
+      qc.setQueryData<Loaded<TValue>>(truthKey, (truth) => truth && { value: update(truth.value), source });
+      await confirmed?.();
+    },
+    onSettled: () => {
+      const queued = qc.isMutating({ predicate: ({ options }) => options.scope?.id === scope.id });
+      if (queued === 1) void qc.invalidateQueries({ queryKey: truthKey });
+    },
+  });
+}
+
+const asRecord = (value: unknown): object => (typeof value === "object" && value !== null ? value : {});
+
+async function readPreferences(uid: string) {
+  const { data, error } = await supabase.from("user_preferences").select("*").eq("user_id", uid).maybeSingle();
+  return (await ownRows(uid, { data: data && [data], error }))[0] ?? null;
+}
+
+async function loadPreferences(userId: string | undefined): Promise<Loaded<Preferences>> {
+  if (userId) await claimDevice("preferences", userId, (own, unowned) => ({ ...asRecord(unowned), ...asRecord(own) }));
+  const device = asRecord(readDevice("preferences", userId ?? null));
+  return withFallback(
     userId,
     async (uid) => {
-      const { data, error } = await supabase
-        .from("user_preferences")
-        .select("*")
-        .eq("user_id", uid)
-        .maybeSingle();
-      if (error) throw error;
-      const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, userId, null));
-      if (adopt) {
-        const { error: upsertError } = await supabase
-          .from("user_preferences")
-          .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id" });
-        if (upsertError) throw upsertError;
-        clearLocal(LOCAL_KEYS.preferences, uid);
-        return adopt;
-      }
-      return preferencesFromRow(data);
+      const row = await readPreferences(uid);
+      const adopt = adoptablePreferences(row, device);
+      if (!adopt) return preferencesFromRow(row);
+      const [stored] =
+        answer(
+          await supabase
+            .from("user_preferences")
+            .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id", ignoreDuplicates: true })
+            .select("*"),
+        ) ?? [];
+      if (stored) await updateDevice("preferences", uid, () => null);
+      const saved = stored ?? (await readPreferences(uid));
+      if (!saved) throw new Error("The settings on this device have not reached the account");
+      return preferencesFromRow(saved);
     },
-    () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, userId, {})),
+    () => normalizePreferences(device),
   );
+}
 
 export function usePreferences() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const query = useQuery({
-    queryKey: queryKeys.preferences(userId),
-    staleTime: STALE_MS,
-    queryFn: () => loadPreferences(userId),
-  });
+  const userId = useAccountId();
+  const query = useSaved(queryKeys.preferences(userId), () => loadPreferences(userId), mergePreferences);
   return {
     ...query,
-    preferences: query.data?.value ?? DEFAULT_PREFERENCES,
-    source: query.data?.source,
+    preferences: query.value ?? DEFAULT_PREFERENCES,
     unavailable: !query.data && query.failureCount > 0,
   };
 }
 
-const oneAccount = (key: readonly unknown[]) => ({ mutationKey: key, scope: { id: key.join("/") } });
-
-const isLastSave = (qc: QueryClient, key: readonly unknown[]) => qc.isMutating({ mutationKey: key }) === 1;
-
 export function useUpdatePreferences() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
+  const userId = useAccountId();
   const qc = useQueryClient();
   const key = queryKeys.preferences(userId);
-  return useMutation({
-    ...oneAccount(key),
-    mutationFn: async (patch: Partial<Preferences>) => {
-      const current = qc.getQueryData<Loaded<Preferences>>(key) ?? (await loadPreferences(userId));
-      const next = mergePreferences(current.value, patch);
-      return withFallback(
-        userId,
-        async (uid) => {
-          const { error } = await supabase
-            .from("user_preferences")
-            .upsert(preferencesToRow(uid, next), { onConflict: "user_id" });
-          if (error) throw error;
-          return next;
-        },
-        () => {
-          writeLocal(LOCAL_KEYS.preferences, userId, next);
-          return next;
-        },
-      );
-    },
-    onMutate: async (patch) => {
-      if (canUseRemote(userId) && !qc.getQueryData(key)) {
-        throw new Error("Saved preferences have not loaded, so nothing was saved");
-      }
-      await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<Loaded<Preferences>>(key);
-      if (previous) {
-        qc.setQueryData<Loaded<Preferences>>(key, { ...previous, value: mergePreferences(previous.value, patch) });
-      }
-      return { previous };
-    },
-    onError: (_e, _p, ctx) => {
-      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
-      void qc.invalidateQueries({ queryKey: key });
-    },
-    onSuccess: (loaded) => {
-      if (isLastSave(qc, key)) qc.setQueryData(key, loaded);
-    },
-  });
-}
-
-
-
-export function useWatchlists() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const query = useQuery({
-    queryKey: queryKeys.watchlists(userId),
-    staleTime: STALE_MS,
-    queryFn: (): Promise<Loaded<Watchlist[]>> =>
+  return useEdit<Partial<Preferences>, Preferences>(
+    key,
+    (patch) =>
       withFallback(
         userId,
         async (uid) => {
-          const { data, error } = await supabase
-            .from("user_watchlists")
-            .select("id, name, model_slugs, position")
-            .eq("user_id", uid)
-            .order("position");
-          if (error) throw error;
-          const adopt = adoptableItems(data, readLocal<Watchlist[] | null>(LOCAL_KEYS.watchlists, userId, null));
-          if (adopt.length > 0) {
-            const { data: inserted, error: insertError } = await supabase
-              .from("user_watchlists")
-              .insert(adopt.map((w) => ({ user_id: uid, name: w.name, model_slugs: w.modelSlugs, position: w.position })))
-              .select("id, name, model_slugs, position");
-            if (insertError) throw insertError;
-            clearLocal(LOCAL_KEYS.watchlists, uid);
-            return sortWatchlists((inserted ?? []).map(watchlistFromRow));
-          }
-          return sortWatchlists((data ?? []).map(watchlistFromRow));
+          const [stored] =
+            answer(
+              await supabase.from("user_preferences").upsert(preferencesToRow(uid, patch), { onConflict: "user_id" }).select("*"),
+            ) ?? [];
+          if (!stored) throw new Error("The settings were not saved");
+          return () => preferencesFromRow(stored);
         },
-        () => sortWatchlists(readLocal<Watchlist[]>(LOCAL_KEYS.watchlists, userId, [])),
+        async () => {
+          const saved = await updateDevice("preferences", userId ?? null, (device) =>
+            mergePreferences(normalizePreferences(asRecord(device)), patch),
+          );
+          return () => saved;
+        },
       ),
-  });
-  return {
-    ...query,
-    watchlists: query.data?.value ?? [],
-    source: query.data?.source,
-  };
+    {
+      onMutate: () => {
+        if (canUseRemote(userId) && !qc.getQueryData(key)) {
+          throw new Error("Saved preferences have not loaded, so nothing was saved");
+        }
+      },
+    },
+  );
 }
+
+const asItems = <T,>(value: unknown): T[] => (Array.isArray(value) ? value : []);
+
+interface ItemStore<TItem, TEdit> {
+  store: "watchlists" | "garage";
+  read: (uid: string) => Promise<TItem[]>;
+  insert: (uid: string, items: TItem[]) => Promise<unknown>;
+  apply: (items: TItem[], edit: TEdit | string) => TItem[];
+}
+
+async function loadItems<TItem extends { id: string }, TEdit>(
+  { store, read, insert }: ItemStore<TItem, TEdit>,
+  userId: string | undefined,
+): Promise<Loaded<TItem[]>> {
+  if (userId) {
+    await claimDevice(store, userId, (own, unowned) => asItems<TItem>(own).reduce(upsertById, asItems<TItem>(unowned)));
+  }
+  const device = asItems<TItem>(readDevice(store, userId ?? null));
+  return withFallback(
+    userId,
+    async (uid) => {
+      if (device.length === 0) return read(uid);
+      await insert(uid, device);
+      const items = await read(uid);
+      const unconfirmed = (item: TItem) => !items.some(({ id }) => id === item.id);
+      await updateDevice(store, uid, (saved) => {
+        const kept = asItems<TItem>(saved).filter(unconfirmed);
+        return kept.length > 0 ? kept : null;
+      });
+      if (device.some(unconfirmed)) throw new Error(`Part of the ${store} on this device has not reached the account`);
+      return items;
+    },
+    () => device,
+  );
+}
+
+const useItems = <TItem extends { id: string }, TEdit>(items: ItemStore<TItem, TEdit>) => {
+  const userId = useAccountId();
+  return useSaved(queryKeys[items.store](userId), () => loadItems(items, userId), items.apply);
+};
+
+function useItemEdit<TItem extends { id: string }, TEdit, TInput extends TEdit | string>(
+  { store, apply }: ItemStore<TItem, TEdit>,
+  save: (uid: string, edit: TInput) => Promise<TItem | null>,
+) {
+  const userId = useAccountId();
+  return useEdit<TInput, TItem[]>(queryKeys[store](userId), (edit) =>
+    withFallback(
+      userId,
+      async (uid) => {
+        const stored = await save(uid, edit);
+        return (items: TItem[]) => (stored ? upsertById(items, stored) : apply(items, edit));
+      },
+      async () => {
+        const saved = await updateDevice(store, userId ?? null, (device) => apply(asItems(device), edit));
+        return () => saved;
+      },
+    ),
+  );
+}
+
+export type Stars = Record<string, boolean>;
+
+export const applyStars = (slugs: string[], stars: Stars): string[] => [
+  ...slugs.filter((slug) => stars[slug] !== false),
+  ...Object.keys(stars).filter((slug) => stars[slug] && !slugs.includes(slug)),
+];
+
+export const isDefaultWatchlist = (list: Pick<Watchlist, "name" | "position">) =>
+  list.name === DEFAULT_WATCHLIST_NAME && list.position === 0;
+
+export const defaultSlugs = (lists: Watchlist[]): string[] => [
+  ...new Set(lists.filter(isDefaultWatchlist).flatMap((list) => list.modelSlugs)),
+];
 
 export interface SaveWatchlistInput {
   id: string;
-  name: string;
-  modelSlugs: string[];
+  name?: string;
   position?: number;
+  stars?: Stars;
 }
 
-function useListMutation<TInput, TItem extends { id: string }>(opts: {
-  keyFor: (userId: string | undefined) => readonly unknown[];
-  apply: (list: TItem[], input: TInput) => TItem[];
-  persist: (userId: string, input: TInput, next: TItem[]) => Promise<void>;
-  localKey: string;
-}) {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const qc = useQueryClient();
-  const key = opts.keyFor(userId);
-  return useMutation({
-    ...oneAccount(key),
-    mutationFn: async (input: TInput) => {
-      const next =
-        qc.getQueryData<Loaded<TItem[]>>(key)?.value ?? opts.apply(readLocal<TItem[]>(opts.localKey, userId, []), input);
-      return withFallback(
-        userId,
-        async (uid) => {
-          await opts.persist(uid, input, next);
-          return next;
-        },
-        () => {
-          writeLocal(opts.localKey, userId, next);
-          return next;
-        },
-      );
-    },
-    onMutate: async (input: TInput) => {
-      await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<Loaded<TItem[]>>(key);
-      if (previous) qc.setQueryData<Loaded<TItem[]>>(key, { ...previous, value: opts.apply(previous.value, input) });
-      return { previous };
-    },
-    onError: (_e, _i, ctx) => {
-      if (ctx?.previous && isLastSave(qc, key)) qc.setQueryData(key, ctx.previous);
-    },
-    onSettled: () => {
-      if (isLastSave(qc, key)) return qc.invalidateQueries({ queryKey: key });
-    },
+const editList = (list: Watchlist | undefined, { id, name, position, stars = {} }: SaveWatchlistInput): Watchlist => ({
+  id,
+  name: name ?? list?.name ?? "",
+  modelSlugs: applyStars(list?.modelSlugs ?? [], stars),
+  position: position ?? list?.position ?? 0,
+});
+
+const LIST_COLUMNS = "id, name, model_slugs, position, updated_at";
+const UNIQUE_VIOLATION = "23505";
+
+const readLists = async (uid: string) =>
+  ownRows(
+    uid,
+    await supabase.from("user_watchlists").select(LIST_COLUMNS).eq("user_id", uid).order("position").order("created_at").order("id"),
+  );
+
+type ListRow = Awaited<ReturnType<typeof readLists>>[number];
+
+const listToRow = (uid: string, { id, name, modelSlugs, position }: Watchlist) => ({
+  id,
+  user_id: uid,
+  name,
+  model_slugs: modelSlugs,
+  position,
+});
+
+async function writeList(uid: string, seen: ListRow | undefined, next: Watchlist): Promise<Watchlist> {
+  const table = supabase.from("user_watchlists");
+  const { data, error } = await (seen
+    ? table.update(listToRow(uid, next)).eq("id", seen.id).eq("user_id", uid).eq("updated_at", seen.updated_at)
+    : table.insert(listToRow(uid, next))
+  ).select(LIST_COLUMNS);
+  if (error && error.code !== UNIQUE_VIOLATION) throw error;
+  const stored = data?.[0];
+  if (!stored) throw new ChangedElsewhere("The watchlist changed elsewhere before this save");
+  return watchlistFromRow(stored);
+}
+
+const toLists = (rows: ListRow[]) => sortWatchlists(rows.map(watchlistFromRow));
+
+export async function saveStars(uid: string, stars: Stars): Promise<Watchlist[]> {
+  const rows = await readLists(uid);
+  const lists = toLists(rows);
+  const [seen, ...extra] = rows.filter((row) => isDefaultWatchlist(watchlistFromRow(row)));
+  const slugs = applyStars(defaultSlugs(lists), stars);
+  const kept = seen && watchlistFromRow(seen);
+  if (kept ? kept.modelSlugs.join() !== slugs.join() : slugs.length > 0) {
+    const next = { id: kept?.id ?? uid, name: DEFAULT_WATCHLIST_NAME, modelSlugs: slugs, position: 0 };
+    lists.splice(0, lists.length, ...upsertById(lists, await writeList(uid, seen, next)));
+  }
+  for (const { id, updated_at } of extra) {
+    answer(await supabase.from("user_watchlists").delete().eq("id", id).eq("user_id", uid).eq("updated_at", updated_at));
+  }
+  return sortWatchlists(lists.filter(({ id }) => !extra.some((row) => row.id === id)));
+}
+
+const WATCHLISTS: ItemStore<Watchlist, SaveWatchlistInput> = {
+  store: "watchlists",
+  read: async (uid) => toLists(await readLists(uid)),
+  insert: async (uid, lists) =>
+    answer(
+      await supabase
+        .from("user_watchlists")
+        .upsert(lists.map((list) => listToRow(uid, list)), { onConflict: "id", ignoreDuplicates: true }),
+    ),
+  apply: (lists, edit) =>
+    typeof edit === "string"
+      ? lists.filter(({ id }) => id !== edit)
+      : sortWatchlists(upsertById(lists, editList(lists.find(({ id }) => id === edit.id), edit))),
+};
+
+export function useWatchlists() {
+  const query = useItems(WATCHLISTS);
+  return { ...query, watchlists: query.value ?? [] };
+}
+
+export const useSaveWatchlist = () =>
+  useItemEdit(WATCHLISTS, async (uid, edit: SaveWatchlistInput) => {
+    const seen = (await readLists(uid)).find(({ id }) => id === edit.id);
+    if (!seen && edit.position === undefined) throw new Error("That watchlist no longer exists");
+    return writeList(uid, seen, editList(seen && watchlistFromRow(seen), edit));
   });
-}
 
-export function useSaveWatchlist() {
-  return useListMutation<SaveWatchlistInput, Watchlist>({
-    keyFor: queryKeys.watchlists,
-    localKey: LOCAL_KEYS.watchlists,
-    apply: (list, input) => {
-      const existing = list.find((w) => w.id === input.id);
-      const item: Watchlist = {
-        id: input.id,
-        name: input.name,
-        modelSlugs: input.modelSlugs,
-        position: input.position ?? existing?.position ?? list.length,
-      };
-      return sortWatchlists(upsertById(list, item));
-    },
-    persist: async (uid, input, next) => {
-      const row = {
-        id: input.id,
-        user_id: uid,
-        name: input.name,
-        model_slugs: input.modelSlugs,
-        position: input.position ?? next.find((w) => w.id === input.id)?.position ?? 0,
-      };
-      const { error } = await supabase.from("user_watchlists").upsert(row, { onConflict: "id" });
-      if (error) throw error;
-    },
-  });
-}
+export const useDeleteWatchlist = () =>
+  useItemEdit(WATCHLISTS, async (uid, id: string) =>
+    answer(await supabase.from("user_watchlists").delete().eq("id", id).eq("user_id", uid)),
+  );
 
-export function useDeleteWatchlist() {
-  return useListMutation<string, Watchlist>({
-    keyFor: queryKeys.watchlists,
-    localKey: LOCAL_KEYS.watchlists,
-    apply: (list, id) => list.filter((w) => w.id !== id),
-    persist: async (uid, id) => {
-      const { error } = await supabase.from("user_watchlists").delete().eq("id", id).eq("user_id", uid);
-      if (error) throw error;
-    },
-  });
-}
+const GARAGE_COLUMNS = "id, model_slug, year, purchase_price, purchase_date, notes";
 
+const garageToRow = (uid: string, car: GarageCar) => ({
+  id: car.id,
+  user_id: uid,
+  model_slug: car.modelSlug,
+  year: car.year,
+  purchase_price: car.purchasePrice,
+  purchase_date: car.purchaseDate,
+  notes: car.notes,
+});
 
-
+const GARAGE: ItemStore<GarageCar, GarageCar> = {
+  store: "garage",
+  read: async (uid) =>
+    (await ownRows(uid, await supabase.from("user_garage").select(GARAGE_COLUMNS).eq("user_id", uid).order("created_at"))).map(garageFromRow),
+  insert: async (uid, cars) =>
+    answer(
+      await supabase
+        .from("user_garage")
+        .upsert(cars.map((car) => garageToRow(uid, car)), { onConflict: "id", ignoreDuplicates: true }),
+    ),
+  apply: (cars, edit) => (typeof edit === "string" ? cars.filter(({ id }) => id !== edit) : upsertById(cars, edit)),
+};
 
 export function useGarage() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const query = useQuery({
-    queryKey: queryKeys.garage(userId),
-    staleTime: STALE_MS,
-    queryFn: (): Promise<Loaded<GarageCar[]>> =>
-      withFallback(
-        userId,
-        async (uid) => {
-          const { data, error } = await supabase
-            .from("user_garage")
-            .select("id, model_slug, year, purchase_price, purchase_date, notes")
-            .eq("user_id", uid)
-            .order("created_at");
-          if (error) throw error;
-          const adopt = adoptableItems(data, readLocal<GarageCar[] | null>(LOCAL_KEYS.garage, userId, null));
-          if (adopt.length > 0) {
-            const { data: inserted, error: insertError } = await supabase
-              .from("user_garage")
-              .insert(
-                adopt.map((c) => ({
-                  user_id: uid,
-                  model_slug: c.modelSlug,
-                  year: c.year,
-                  purchase_price: c.purchasePrice,
-                  purchase_date: c.purchaseDate,
-                  notes: c.notes,
-                })),
-              )
-              .select("id, model_slug, year, purchase_price, purchase_date, notes");
-            if (insertError) throw insertError;
-            clearLocal(LOCAL_KEYS.garage, uid);
-            return (inserted ?? []).map(garageFromRow);
-          }
-          return (data ?? []).map(garageFromRow);
-        },
-        () => readLocal<GarageCar[]>(LOCAL_KEYS.garage, userId, []),
-      ),
-  });
-  return {
-    ...query,
-    garage: query.data?.value ?? [],
-    source: query.data?.source,
-  };
+  const query = useItems(GARAGE);
+  return { ...query, garage: query.value ?? [] };
 }
 
-export type SaveGarageInput = Omit<GarageCar, "id"> & { id?: string };
-
-export function useSaveGarageCar() {
-  return useListMutation<SaveGarageInput, GarageCar>({
-    keyFor: queryKeys.garage,
-    localKey: LOCAL_KEYS.garage,
-    apply: (list, input) => upsertById(list, { ...input, id: input.id ?? newId() }),
-    persist: async (uid, input) => {
-      const { error } = await supabase.from("user_garage").upsert(
-        {
-          ...(input.id ? { id: input.id } : {}),
-          user_id: uid,
-          model_slug: input.modelSlug,
-          year: input.year,
-          purchase_price: input.purchasePrice,
-          purchase_date: input.purchaseDate,
-          notes: input.notes,
-        },
-        { onConflict: "id" },
-      );
-      if (error) throw error;
-    },
+export const useSaveGarageCar = () =>
+  useItemEdit(GARAGE, async (uid, car: GarageCar) => {
+    const [stored] =
+      answer(await supabase.from("user_garage").upsert(garageToRow(uid, car), { onConflict: "id" }).select(GARAGE_COLUMNS)) ?? [];
+    if (!stored) throw new Error("The car was not saved");
+    return garageFromRow(stored);
   });
-}
 
-export function useDeleteGarageCar() {
-  return useListMutation<string, GarageCar>({
-    keyFor: queryKeys.garage,
-    localKey: LOCAL_KEYS.garage,
-    apply: (list, id) => list.filter((c) => c.id !== id),
-    persist: async (uid, id) => {
-      const { error } = await supabase.from("user_garage").delete().eq("id", id).eq("user_id", uid);
-      if (error) throw error;
-    },
-  });
-}
+export const useDeleteGarageCar = () =>
+  useItemEdit(GARAGE, async (uid, id: string) =>
+    answer(await supabase.from("user_garage").delete().eq("id", id).eq("user_id", uid)),
+  );

@@ -1,59 +1,35 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { isDefaultWatchlist, saveStars, useEdit, useWatchlists, type Stars, type Watchlist } from "@/lib/preferences";
+import { queryKeys } from "@/lib/queryKeys";
 import { useAuth } from "@/lib/useAuth";
-import {
-  DEFAULT_WATCHLIST_NAME,
-  newId,
-  useSaveWatchlist,
-  useWatchlists,
-  type Watchlist,
-} from "@/lib/preferences";
-import {
-  commitWatchlist,
-  findDefaultWatchlist,
-  getWatchlistIds,
-  hasWatchlistPush,
-  mergeIds,
-  pushWatchlist,
-  registerWatchlistPush,
-  setWatchlistOwner,
-} from "@/lib/watchlist";
-
-function mergeRemote(remote: string[]) {
-  const current = getWatchlistIds();
-  const merged = mergeIds(remote, current);
-  const same = merged.length === current.length && merged.every((x, i) => x === current[i]);
-  if (!same) commitWatchlist(merged);
-  if (merged.length !== remote.length) pushWatchlist(merged);
-}
+import { claimStars, forgetStars, onStarsSavedElsewhere, readStars, useStars } from "@/lib/watchlist";
 
 export function useDefaultWatchlistSync() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
+  const userId = useAuth().session?.user.id;
+  const qc = useQueryClient();
+  const stars = useStars(userId ?? null);
   const { watchlists, source } = useWatchlists();
-  const save = useSaveWatchlist();
-  const saveRef = useRef(save.mutate);
-  saveRef.current = save.mutate;
-  const defaultRef = useRef<Watchlist | undefined>();
-  defaultRef.current = findDefaultWatchlist(watchlists);
+  const { mutate } = useEdit<void, Watchlist[]>(queryKeys.watchlists(userId), async () => {
+    if (!userId) throw new Error("Stars sync needs an account");
+    const sent: Stars = readStars(userId);
+    const saved = await saveStars(userId, sent);
+    return { value: () => saved, source: "supabase", confirmed: () => forgetStars(userId, sent) };
+  }, { mutationKey: queryKeys.stars(userId) });
 
-  const live = Boolean(userId) && source === "supabase";
-
-  useEffect(() => setWatchlistOwner(userId ?? null), [userId]);
+  const unsettled = Object.keys(stars).length > 0 || watchlists.filter(isDefaultWatchlist).length > 1;
+  const due = Boolean(userId) && source === "supabase" && unsettled;
 
   useEffect(() => {
-    if (!live) return;
-    const alreadyMerged = hasWatchlistPush();
-    const firstListId = newId();
-    const unregister = registerWatchlistPush((owner, next) => {
-      if (owner !== userId) return;
-      saveRef.current({
-        id: defaultRef.current?.id ?? firstListId,
-        name: DEFAULT_WATCHLIST_NAME,
-        modelSlugs: next,
-        position: 0,
-      });
-    });
-    if (!alreadyMerged) mergeRemote(defaultRef.current?.modelSlugs ?? []);
-    return unregister;
-  }, [live, userId]);
+    if (userId) void claimStars(userId);
+  }, [userId]);
+
+  useEffect(() => {
+    if (due) mutate();
+  }, [due, stars, mutate]);
+
+  useEffect(() => {
+    if (!userId) return;
+    return onStarsSavedElsewhere(userId, () => void qc.invalidateQueries({ queryKey: queryKeys.watchlists(userId) }));
+  }, [qc, userId]);
 }

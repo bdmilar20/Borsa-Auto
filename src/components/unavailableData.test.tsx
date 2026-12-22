@@ -115,6 +115,16 @@ it("portfolio total says how many cars it covers", () => {
   expect(container).toHaveTextContent("1 of 2 cars have market data");
 });
 
+it("counts purchase prices without market data", () => {
+  const car = { id: "mine", modelSlug: "bmw/m3", year: null, purchasePrice: 55_000, purchaseDate: null, notes: null };
+  const props = { models: [], loading: false, unavailable: true, defaultRange: "1Y" as const, onAdd: noop, onEdit: noop, onRemove: noop };
+  act(() => root.render(<MemoryRouter><OwnedCars garage={[car]} {...props} /></MemoryRouter>));
+  expect(container).toHaveTextContent("$55,000");
+  expect(container).not.toHaveTextContent("cars have a price");
+  act(() => root.render(<MemoryRouter><OwnedCars garage={[car, { ...car, id: "two", purchasePrice: null }]} {...props} /></MemoryRouter>));
+  expect(container).toHaveTextContent("1 of 2 cars have a price");
+});
+
 it("a photo that failed to load is not reported as missing a licence", async () => {
   show(<ModelPhoto slug="bmw/m3" make="BMW" />, { model_photos: failed });
   await says("Photo unavailable right now");

@@ -19,8 +19,6 @@ const session = { access_token: token, refresh_token: "r", token_type: "bearer",
 
 async function setup(page: Page, signedIn: boolean) {
   await page.addInitScript(([k, s, si]) => {
-    const p = JSON.parse(localStorage.getItem("borsa.prefs.v1") ?? "{}");
-    localStorage.setItem("borsa.prefs.v1", JSON.stringify({ ...p, onboardedAt: "2026-01-01T00:00:00Z" }));
     if (si) localStorage.setItem(k as string, JSON.stringify(s));
   }, [`sb-${REF}-auth-token`, session, signedIn] as const);
   await page.route("**/rest/v1/**", (route) => {
@@ -28,6 +26,9 @@ async function setup(page: Page, signedIn: boolean) {
     return route.continue({ headers });
   });
   await page.route("**/rest/v1/user_*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rest/v1/user_preferences*", (route) =>
+    route.fulfill({ json: [{ user_id: user.id, onboarded_at: "2026-01-01T00:00:00Z" }] }),
+  );
   await page.route("**/auth/v1/user**", (route) => route.fulfill({ json: user }));
   await page.route("**/auth/v1/factors**", (route) => route.fulfill({ json: [] }));
 }

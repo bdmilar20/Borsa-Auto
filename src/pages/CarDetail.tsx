@@ -29,7 +29,8 @@ import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesS
 import { useDormantModel, useMarketModels } from "@/lib/auctionsQueries";
 import { familyOf, type MarketModel } from "@/lib/marketModel";
 import { ChevronRight, Star } from "lucide-react";
-import { toggleWatch, useWatchlist } from "@/lib/watchlist";
+import { useAuth } from "@/lib/useAuth";
+import { setWatched, useWatchlist } from "@/lib/watchlist";
 import { RangeKey, formatCount, formatUsd, monthsIn } from "@/lib/marketMetrics";
 import { valueBand } from "@/lib/valueBand";
 import { formatDay } from "@/lib/timeAxis";
@@ -96,6 +97,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   const months = monthsIn(range);
+  const owner = useAuth().session?.user.id ?? null;
   const watchlist = useWatchlist();
   const watched = watchlist.includes(car.id);
 
@@ -135,7 +137,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
       </Link>
 
       <button
-        onClick={() => toggleWatch(car.id)}
+        onClick={() => void setWatched(owner, car.id, !watched)}
         aria-pressed={watched}
         className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg border text-sm font-semibold transition-colors ${
           watched

@@ -25,7 +25,7 @@ const PreferencesForm = () => {
   const navigate = useNavigate();
   const { preferences, source, unavailable } = usePreferences();
   const update = useUpdatePreferences();
-  const { data, isLoadingError } = useMarketModels();
+  const { data, isPending, isLoadingError } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
@@ -39,7 +39,7 @@ const PreferencesForm = () => {
         <UsesQuestion answers={answers} onChange={change} />
       </Field>
       <Field title={QUESTION_TITLES.interests}>
-        <InterestsQuestion answers={answers} onChange={change} models={models} unavailable={isLoadingError} />
+        <InterestsQuestion answers={answers} onChange={change} models={models} loading={isPending} unavailable={isLoadingError} />
       </Field>
       <Field title={QUESTION_TITLES.owns}>
         <OwnershipQuestion answers={answers} onChange={change} models={models} editCars={false} />
@@ -76,8 +76,14 @@ const PreferencesForm = () => {
           Restart onboarding
         </button>
         {source && (
-          <p className="text-xs text-muted-foreground">
-            {source === "supabase" ? "Saved to your account" : "Saved on this device until account sync is enabled"}
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {update.isPending
+              ? "Saving…"
+              : update.isError
+                ? "Your last change was not saved. Try again."
+                : source === "supabase"
+                  ? "Saved to your account"
+                  : "Saved on this device until account sync is enabled"}
           </p>
         )}
       </div>
