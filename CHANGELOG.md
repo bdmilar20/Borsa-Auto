@@ -10,10 +10,11 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 ### Fixed
 
 - Signed-in watchlist changes keep syncing when one view closes and another stays open.
-- Changing a dashboard setting after saved preferences failed to load no longer replaces them
-  with the defaults.
+- Changing a setting after saved preferences failed to load no longer replaces them with the
+  defaults: nothing is saved, the preferences load again, and the page says they are unavailable.
 - A read that fails in the garage, auction results, watchlist panel, search, brand top sales or a
-  research brief now says so instead of looking empty or missing.
+  research brief now says so instead of looking empty or missing. Data already on screen stays
+  there when a later refresh fails.
 - One account's local watchlist no longer merges into another when browser storage is full.
 - Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
 - The value range on a car page no longer starts from the 50 newest sales, some of them replicas or

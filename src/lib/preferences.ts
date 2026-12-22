@@ -261,6 +261,7 @@ export function usePreferences() {
     ...query,
     preferences: query.data?.value ?? DEFAULT_PREFERENCES,
     source: query.data?.source,
+    unavailable: !query.data && query.failureCount > 0,
   };
 }
 
@@ -289,6 +290,9 @@ export function useUpdatePreferences() {
       );
     },
     onMutate: async (patch) => {
+      if (canUseRemote(userId) && !qc.getQueryData(key)) {
+        throw new Error("Saved preferences have not loaded, so nothing was saved");
+      }
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<Loaded<Preferences>>(key);
       if (previous) {
@@ -298,6 +302,7 @@ export function useUpdatePreferences() {
     },
     onError: (_e, _p, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      else void qc.invalidateQueries({ queryKey: key });
     },
     onSuccess: (loaded) => qc.setQueryData(key, loaded),
   });
@@ -387,7 +392,8 @@ function useListMutation<TInput, TItem extends { id: string }>(opts: {
     onError: (_e, _i, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+    onSettled: (_d, _e, _i, ctx) =>
+      ctx?.previous ? qc.invalidateQueries({ queryKey: key }) : qc.resetQueries({ queryKey: key }),
   });
 }
 

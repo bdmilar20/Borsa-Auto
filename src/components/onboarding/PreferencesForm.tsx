@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import PanelMessage from "@/components/shared/PanelMessage";
 import RangeChips from "@/components/shared/RangeChips";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { CHART_RANGES } from "@/lib/marketMetrics";
@@ -22,13 +23,15 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
 
 const PreferencesForm = () => {
   const navigate = useNavigate();
-  const { preferences, source, isSuccess } = usePreferences();
+  const { preferences, source, isSuccess, unavailable } = usePreferences();
   const update = useUpdatePreferences();
   const { data } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
   const change = (patch: Partial<Answers>) => update.mutate(answersToPatch({ ...answers, ...patch }));
+
+  if (unavailable) return <PanelMessage>Your settings are unavailable right now.</PanelMessage>;
 
   return (
     <div className="space-y-8">

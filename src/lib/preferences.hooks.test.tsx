@@ -223,12 +223,39 @@ describe("useUpdatePreferences", () => {
     expect(result.current.read.isSuccess).toBe(false);
 
     failing = false;
+    const fromDefaults = { interestsMakes: [], layout: { order: [], hidden: [] } };
+    await act(() => result.current.update.mutateAsync(fromDefaults).catch(() => undefined));
+    expect(fake.calls.filter(isWrite)).toEqual([]);
+    await waitFor(() => expect(result.current.read.preferences.interestsMakes).toEqual(["Porsche"]));
+
     await act(() => result.current.update.mutateAsync({ defaultRange: "5Y" }).then(() => undefined));
     const write = fake.calls.find(isWrite);
     expect(write && argsOf(write, "upsert")?.[0]).toMatchObject({
       interests_makes: ["Porsche"],
       onboarded_at: "2026-01-01T00:00:00Z",
       default_range: "5Y",
+    });
+  });
+
+  it("refuses a save during the first load and still finishes that load", async () => {
+    const { fake, prefs, as } = await load();
+    fake.respond((call) => (isWrite(call) ? { error: { code: "500" } } : { data: { user_id: "u1", interests_makes: ["Porsche"] } }));
+    const { result } = renderHook(() => ({ read: prefs.usePreferences(), update: prefs.useUpdatePreferences() }), as("u1"));
+    expect(result.current.read.isPending).toBe(true);
+    await act(() => result.current.update.mutateAsync({ interestsMakes: [] }).catch(() => undefined));
+    await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
+    expect(result.current.read.preferences.interestsMakes).toEqual(["Porsche"]);
+    expect(fake.calls.filter(isWrite)).toEqual([]);
+  });
+
+  it("signed out, saves over the local copy even when nothing has read it yet", async () => {
+    const { prefs, as } = await load();
+    window.localStorage.setItem(prefs.LOCAL_KEYS.preferences, JSON.stringify({ density: "compact" }));
+    const { result } = renderHook(() => prefs.useUpdatePreferences(), as(null));
+    await act(() => result.current.mutateAsync({ defaultRange: "5Y" }).then(() => undefined));
+    expect(JSON.parse(window.localStorage.getItem(prefs.LOCAL_KEYS.preferences) ?? "{}")).toMatchObject({
+      density: "compact",
+      defaultRange: "5Y",
     });
   });
 });
@@ -311,4 +338,16 @@ describe("useGarage", () => {
     await waitFor(() => expect(result.current.read.garage).toHaveLength(0));
     expect(JSON.parse(window.localStorage.getItem(prefs.LOCAL_KEYS.garage) ?? "null")).toEqual([]);
   });
+});
+
+it("does not present a car added to a garage that failed to load as the whole garage", async () => {
+  const { fake, prefs, as } = await load();
+  fake.respond((call) => (isWrite(call) ? { data: null } : { error: { code: "500" } }));
+  const { result } = renderHook(() => ({ read: prefs.useGarage(), save: prefs.useSaveGarageCar() }), as("u1"));
+  await waitFor(() => expect(result.current.read.isLoadingError).toBe(true));
+  const car = { id: "new", modelSlug: "bmw/m3", year: null, purchasePrice: null, purchaseDate: null, notes: null };
+  await act(() => result.current.save.mutateAsync(car).then(() => undefined));
+  await waitFor(() => expect(result.current.read.isLoadingError).toBe(true));
+  expect(result.current.read.garage).toEqual([]);
+  expect(fake.calls.some(isWrite)).toBe(true);
 });

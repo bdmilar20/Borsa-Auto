@@ -8,6 +8,7 @@ import { model } from "@/test/marketModel";
 import { commitWatchlist } from "@/lib/watchlist";
 import Onboarding from "./Onboarding";
 
+let unavailable = false;
 const save = vi.fn();
 const saveList = vi.fn();
 const saveCar = vi.fn();
@@ -42,7 +43,7 @@ vi.mock("@/lib/preferences", () => ({
     watchlists: [{ name: "Watchlist", id: "default", modelSlugs: ["bmw/m3"], position: 0 }],
   }),
   useSaveWatchlist: () => ({ mutate: saveList }),
-  usePreferences: () => ({ preferences: saved, isSuccess: true }),
+  usePreferences: () => ({ preferences: saved, isSuccess: !unavailable, unavailable }),
   useUpdatePreferences: () => ({ mutateAsync: save }),
   useGarage: () => ({ garage: [{ modelSlug: "bmw/m3", year: 1994 }] }),
   useSaveGarageCar: () => ({ mutateAsync: saveCar }),
@@ -60,6 +61,10 @@ describe("Onboarding", () => {
     saveCar.mockReset();
     document.body.append(container);
     root = createRoot(container);
+    open();
+  });
+
+  function open() {
     act(() => root.render(
       <MemoryRouter initialEntries={["/onboarding"]}>
         <Routes>
@@ -68,12 +73,13 @@ describe("Onboarding", () => {
         </Routes>
       </MemoryRouter>,
     ));
-  });
+  }
 
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
     commitWatchlist([]);
+    unavailable = false;
     vi.unstubAllGlobals();
   });
 
@@ -82,6 +88,18 @@ describe("Onboarding", () => {
     if (!button) throw new Error(`Missing button: ${label}`);
     act(() => button.click());
   }
+
+  it("asks nothing while the saved answers are unavailable, then picks up where it was", () => {
+    click("Buying");
+    click("Continue");
+    unavailable = true;
+    open();
+    expect(container.querySelector('[role="status"]')).toHaveTextContent("Your settings are unavailable right now.");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    unavailable = false;
+    open();
+    expect(container.querySelector("h1")?.textContent).toBe(QUESTION_TITLES.interests);
+  });
 
   it("clears only the skipped question, then saves remaining answers and exits on Skip for now", async () => {
     const preferences = pendingSave();

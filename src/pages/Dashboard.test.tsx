@@ -18,12 +18,14 @@ const saved = {
 const gridLayout = vi.fn<(layout: GridLayout) => void>();
 let preference: RangeKey;
 let allPanels = false;
+let unavailable = false;
 vi.mock("@/lib/preferences", async (importOriginal) => {
   const { DEFAULT_PREFERENCES } = await importOriginal<typeof import("@/lib/preferences")>();
   return {
     DEFAULT_PREFERENCES,
     toInterests: () => ({ makes: [], eras: [] }),
     usePreferences: () => ({
+      unavailable,
       preferences: {
         ...DEFAULT_PREFERENCES,
         defaultRange: preference,
@@ -71,6 +73,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   gridLayout.mockClear();
   allPanels = false;
+  unavailable = false;
   mutate.mockClear();
 });
 
@@ -168,6 +171,17 @@ it("pauses arranging in flow, restores it on widening and saves only the active 
       expect(isTiling(grid)).toBe(true);
       expect(grid.map(({ i }) => i).sort()).toEqual(PANEL_IDS.filter(id => id !== "movers").sort());
     }
+  } finally {
+    unmount();
+  }
+});
+
+it("says the saved settings are unavailable while keeping the market panels", () => {
+  unavailable = true;
+  const { container, unmount } = renderDashboard();
+  try {
+    expect(container.querySelector('[role="status"]')).toHaveTextContent("Your settings are unavailable right now.");
+    expect(container.querySelectorAll("output")).toHaveLength(4);
   } finally {
     unmount();
   }

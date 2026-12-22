@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useFocusOnChange } from "@/hooks/use-focus-on-change";
 import BrandLogo from "@/components/brand/BrandLogo";
+import PanelMessage from "@/components/shared/PanelMessage";
 import ReadyScreen from "@/components/onboarding/ReadyScreen";
 import { BudgetQuestion, InterestsQuestion, OwnershipQuestion, UsesQuestion } from "@/components/onboarding/Questions";
 import {
@@ -59,7 +60,7 @@ const isAnswered = (step: (typeof QUESTIONS)[number], a: Answers) => {
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { preferences, isSuccess: prefsLoaded } = usePreferences();
+  const { preferences, isSuccess: prefsLoaded, unavailable } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const { garage } = useGarage();
   const saveGarageCar = useSaveGarageCar();
@@ -151,6 +152,14 @@ const Onboarding = () => {
 
   const title = isReady ? "Your dashboard is ready" : QUESTION_TITLES[step];
   const hint = isReady ? "This is what we built from your answers." : QUESTION_HINTS[step];
+
+  if (unavailable) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black px-5">
+        <PanelMessage>Your settings are unavailable right now.</PanelMessage>
+      </div>
+    );
+  }
 
   return (
     <div onKeyDown={onKeyDown} className="fixed inset-0 z-50 overflow-y-auto bg-black text-foreground">

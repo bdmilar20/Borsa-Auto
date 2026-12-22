@@ -11,6 +11,7 @@ import WatchlistPanel from "@/components/dashboard/WatchlistPanel";
 import CustomizeSheet from "@/components/dashboard/CustomizeSheet";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
 import { PanelFrameContext } from "@/components/dashboard/panelFrame";
+import PanelMessage from "@/components/shared/PanelMessage";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePersistentState } from "@/hooks/use-persistent-state";
 import { useWindowEvent } from "@/hooks/use-window-event";
@@ -32,7 +33,7 @@ const toolbarButton =
 
 const Dashboard = () => {
   useDocumentTitle("Dashboard");
-  const { preferences } = usePreferences();
+  const { preferences, unavailable } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const [legacyRange, setLegacyRange] = usePersistentState<string>("borsa.dashboard.range", DEFAULT_PREFERENCES.defaultRange);
   const breakpoint = useDashboardBreakpoint();
@@ -164,6 +165,8 @@ const Dashboard = () => {
           </>
         )}
       </div>
+
+      {unavailable && <PanelMessage className="mb-3">Your settings are unavailable right now.</PanelMessage>}
 
       <div style={DENSITY_VARS[preferences.density] ?? DENSITY_VARS.comfortable}>
         {breakpoint === "flow" ? (
