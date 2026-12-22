@@ -132,7 +132,7 @@ describe("watchlist ownership", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  async function open(userId: string | null) {
+  async function open(userId: string | null, { noRow = false } = {}) {
     vi.resetModules();
     const { supabaseFake: fake } = await import("@/test/supabaseFake");
     fake.reset();
@@ -140,7 +140,7 @@ describe("watchlist ownership", () => {
       if (call.ops.some(([op]) => op === "upsert")) return { data: null };
       const list = lists[String(argsOf(call, "eq")?.[1])];
       if (list === "fails") return { error: { code: "500" } };
-      return { data: [{ id: "wl", name: "Watchlist", model_slugs: list, position: 0 }] };
+      return { data: noRow ? [] : [{ id: "wl", name: "Watchlist", model_slugs: list, position: 0 }] };
     });
     const { AuthContext } = await import("@/lib/useAuth");
     const { useWatchlists } = await import("@/lib/preferences");
@@ -181,8 +181,8 @@ describe("watchlist ownership", () => {
         await settled();
         await act(() => sleep(10));
       },
-      star: async (id: string) => {
-        act(() => toggleWatch(id));
+      star: async (...ids: string[]) => {
+        act(() => ids.forEach((id) => toggleWatch(id)));
         await settled();
       },
       refresh: async () => {
@@ -329,6 +329,30 @@ describe("watchlist ownership", () => {
     const device = await open(null);
     expect(device.ids()).toEqual(["old/device"]);
     device.close();
+  });
+
+  it("keeps a star another tab of the same account added, on screen and in the upload", async () => {
+    const first = await open("a");
+    const second = await open("a");
+    await second.star("tab/two");
+    second.close();
+    await first.star("tab/one");
+    expect(first.ids()).toEqual(["remote/a", "tab/two", "tab/one"]);
+    expect(first.uploads().slice(-1)).toEqual([
+      expect.objectContaining({ model_slugs: ["remote/a", "tab/two", "tab/one"] }),
+    ]);
+    await first.star("tab/two");
+    expect(first.ids()).toEqual(["remote/a", "tab/one"]);
+    first.close();
+  });
+
+  it("uploads one default list when two cars are starred before the first save lands", async () => {
+    lists.a = [];
+    const view = await open("a", { noRow: true });
+    await view.star("one", "two");
+    expect(view.uploads().slice(-1)).toEqual([expect.objectContaining({ model_slugs: ["one", "two"] })]);
+    expect(new Set(view.uploads().map((row) => JSON.stringify(Object.entries(row).find(([k]) => k === "id")))).size).toBe(1);
+    view.close();
   });
 
   it("keeps uploading stars after a background refresh fails", async () => {

@@ -30,7 +30,7 @@ const RequireAuth = () => {
     return <Navigate to="/welcome" replace />;
   }
 
-  return <Outlet />;
+  return <Outlet key={session.user?.id} />;
 };
 
 export default RequireAuth;

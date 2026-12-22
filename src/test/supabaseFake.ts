@@ -10,7 +10,7 @@ export interface Reply {
   count?: number | null;
 }
 
-type Responder = (call: Call) => Reply;
+type Responder = (call: Call) => Reply | Promise<Reply>;
 
 function builder(call: Call, respond: () => Responder): unknown {
   const proxy: unknown = new Proxy(

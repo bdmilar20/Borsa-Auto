@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "@/lib/useAuth";
 import {
   DEFAULT_WATCHLIST_NAME,
+  newId,
   useSaveWatchlist,
   useWatchlists,
   type Watchlist,
@@ -10,11 +11,20 @@ import {
   commitWatchlist,
   findDefaultWatchlist,
   getWatchlistIds,
+  hasWatchlistPush,
   mergeIds,
   pushWatchlist,
   registerWatchlistPush,
   setWatchlistOwner,
 } from "@/lib/watchlist";
+
+function mergeRemote(remote: string[]) {
+  const current = getWatchlistIds();
+  const merged = mergeIds(remote, current);
+  const same = merged.length === current.length && merged.every((x, i) => x === current[i]);
+  if (!same) commitWatchlist(merged);
+  if (merged.length !== remote.length) pushWatchlist(merged);
+}
 
 export function useDefaultWatchlistSync() {
   const { session } = useAuth();
@@ -25,7 +35,6 @@ export function useDefaultWatchlistSync() {
   saveRef.current = save.mutate;
   const defaultRef = useRef<Watchlist | undefined>();
   defaultRef.current = findDefaultWatchlist(watchlists);
-  const hydratedFor = useRef<string | null>(null);
 
   const live = Boolean(userId) && source === "supabase";
 
@@ -33,25 +42,18 @@ export function useDefaultWatchlistSync() {
 
   useEffect(() => {
     if (!live) return;
-    return registerWatchlistPush((owner, next) => {
+    const alreadyMerged = hasWatchlistPush();
+    const firstListId = newId();
+    const unregister = registerWatchlistPush((owner, next) => {
       if (owner !== userId) return;
       saveRef.current({
-        id: defaultRef.current?.id,
+        id: defaultRef.current?.id ?? firstListId,
         name: DEFAULT_WATCHLIST_NAME,
         modelSlugs: next,
         position: 0,
       });
     });
-  }, [live, userId]);
-
-  useEffect(() => {
-    if (!live || !userId || hydratedFor.current === userId) return;
-    hydratedFor.current = userId;
-    const remote = defaultRef.current?.modelSlugs ?? [];
-    const current = getWatchlistIds();
-    const merged = mergeIds(remote, current);
-    const same = merged.length === current.length && merged.every((x, i) => x === current[i]);
-    if (!same) commitWatchlist(merged);
-    if (merged.length !== remote.length) pushWatchlist(merged);
+    if (!alreadyMerged) mergeRemote(defaultRef.current?.modelSlugs ?? []);
+    return unregister;
   }, [live, userId]);
 }
