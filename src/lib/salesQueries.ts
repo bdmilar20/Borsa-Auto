@@ -42,6 +42,7 @@ export async function fetchModelSalesHistory(slug: string): Promise<ModelSalesHi
       .not("sold_price_usd", "is", null)
       .gte("sold_date", since)
       .order("sold_date", { ascending: false })
+      .order("id", { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     const rows = (data ?? []) as Row[];
