@@ -1,5 +1,5 @@
 
-import { PANEL_IDS, type PanelId } from "@/lib/dashboardLayout";
+import { isPanelId, type PanelId } from "@/lib/dashboardLayout";
 
 export const GRID_COLS = 12;
 export const GRID_ROW = 16;
@@ -139,7 +139,6 @@ export function fillGaps(layout: readonly GridItem[]): GridLayout {
 const repair = (layout: readonly GridItem[]) => fillGaps(compact(layout));
 
 
-const isPanelId = (v: unknown): v is PanelId => typeof v === "string" && (PANEL_IDS as readonly string[]).includes(v);
 const int = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
 function parseItems(raw: unknown): GridLayout {

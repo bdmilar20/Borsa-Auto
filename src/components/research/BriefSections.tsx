@@ -8,18 +8,9 @@ import { useTimeout } from "@/hooks/use-timeout";
 import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
 import { reportError } from "@/lib/reportError";
+import { formatDay } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 
-
-const shortDate = (iso: string | null) =>
-  iso
-    ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "";
 
 export function ShareActions() {
   const [copied, setCopied] = useState(false);
@@ -72,7 +63,7 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
                     <span className="text-foreground">{s.name}</span>
                   )}
                   <span className="block font-mono text-[11px] text-muted-foreground">
-                    {shortDate(s.soldDate)}
+                    {s.soldDate && formatDay(s.soldDate)}
                     {s.url && (
                       <span className="print:hidden">
                         {" · "}

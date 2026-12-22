@@ -1,4 +1,4 @@
-
+import { formatMonthOf } from "@/lib/timeAxis";
 import { carryLevelsForward, parseLevel } from "@/lib/indexLevels";
 
 export const INDEX_NAME = "Borsa Collector Car Index";
@@ -40,14 +40,7 @@ export interface CollectorIndex {
   latest: CollectorIndexPoint;
 }
 
-const monthLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
-export const BASE_LABEL = monthLabel(INDEX_PARAMS.baseMonth);
+export const BASE_LABEL = formatMonthOf(INDEX_PARAMS.baseMonth);
 
 export function toCollectorIndex(rows: CollectorIndexRow[]): CollectorIndex | null {
   const points = carryLevelsForward(
@@ -55,7 +48,7 @@ export function toCollectorIndex(rows: CollectorIndexRow[]): CollectorIndex | nu
       .sort((a, b) => a.month_start.localeCompare(b.month_start))
       .map((r) => ({
         month: r.month_start,
-        label: monthLabel(r.month_start),
+        label: formatMonthOf(r.month_start),
         level: parseLevel(r.level),
         constituents: r.constituents,
         windowSales: r.window_sales,
