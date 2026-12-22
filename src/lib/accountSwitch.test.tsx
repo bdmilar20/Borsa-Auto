@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function open(read: (call: Call) => Reply = server.handle, first = "a") {
+async function open(read: (call: Call) => Reply | Promise<Reply> = server.handle, first = "a") {
   vi.resetModules();
   const { supabaseFake: fake } = await import("@/test/supabaseFake");
   fake.reset();
@@ -134,6 +134,34 @@ it("keeps a later settings save when an earlier one fails and its refresh is slo
   await waitFor(() => expect(view.queryClient.isFetching()).toBe(0));
   expect(view.result.current.prefs.preferences).toMatchObject({ budget: "a-budget", density: "compact" });
   expect(view.queryClient.getQueryData(queryKeys.preferences("a"))).toMatchObject({ value: { budget: "a-budget", density: "compact" } });
+  view.unmount();
+});
+
+it("keeps a confirmed setting when an older read returns with a second save pending", async () => {
+  const view = await open(server.respond);
+  let release = () => {};
+  server.intercept = (call) => {
+    const seen = server.handle(call);
+    return new Promise<Reply>((resolve) => {
+      release = () => resolve(seen);
+    });
+  };
+  const read = view.result.current.prefs.refetch();
+  await waitFor(() => expect(view.fake.callsTo("user_preferences")).toHaveLength(2));
+  server.intercept = () => undefined;
+  act(() => {
+    view.result.current.savePrefs.mutate({ budget: "saved" });
+    view.result.current.savePrefs.mutate({ density: "compact" });
+  });
+  await view.reply(0);
+  await waitFor(() => expect(view.waiting).toHaveLength(2));
+  await act(async () => {
+    release();
+    await read;
+  });
+  expect(view.queryClient.isMutating()).toBe(1);
+  expect(view.queryClient.getQueryData(queryKeys.preferences("a"))).toMatchObject({ value: { budget: "saved" } });
+  await view.reply(1);
   view.unmount();
 });
 
