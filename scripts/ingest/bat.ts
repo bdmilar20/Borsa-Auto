@@ -196,7 +196,9 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
 
 export async function fetchModelDirectory(): Promise<BatModel[]> {
   const res = await request(`${BASE_URL}/models/`);
-  return parseModelDirectory(await res.text());
+  const models = parseModelDirectory(await res.text());
+  if (models.length === 0) throw new Error("The model directory came back with no models; its page may have changed.");
+  return models;
 }
 
 export function parseListingModel(html: string, models: Map<string, BatModel>): BatModel | null {

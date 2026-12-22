@@ -7,7 +7,7 @@ const COLUMNS = { gridTemplateColumns: "repeat(auto-fit, minmax(clamp(calc(25% -
 
 const MarketSnapshot = () => {
   const { data: snapshot, isLoadingError } = useMarketSnapshot();
-  const { data: models } = useMarketModels();
+  const { data: models, isLoadingError: modelsFailed } = useMarketModels();
 
   const sold12m = models ? models.reduce((sum, m) => sum + m.auctionVolume, 0) : null;
 
@@ -20,10 +20,10 @@ const MarketSnapshot = () => {
   const topName = top ? saleNote(top.title ?? [top.year, top.make, top.model].filter(Boolean).join(" "), top.soldDate) : undefined;
 
   const stats: { label: string; value: string | null; note?: string }[] = [
-    { label: "Sold · 12 mo", value: sold12m == null ? null : formatCount(sold12m) },
+    { label: "Sold · 12 mo", value: modelsFailed ? "n/a" : sold12m == null ? null : formatCount(sold12m) },
     {
       label: "Sell-through",
-      value: isLoadingError ? "n/a" : sellThrough,
+      value: sellThrough ?? (snapshot || isLoadingError ? "n/a" : null),
       note: "sold vs. reserve not met",
     },
     {
@@ -31,7 +31,7 @@ const MarketSnapshot = () => {
       value: isLoadingError ? "n/a" : top ? formatUsd(top.soldPrice) : snapshot ? "None yet" : null,
       note: topName,
     },
-    { label: "Models tracked", value: models ? formatCount(models.length) : null },
+    { label: "Models tracked", value: modelsFailed ? "n/a" : models ? formatCount(models.length) : null },
   ];
 
   return (

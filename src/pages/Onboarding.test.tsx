@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_TITLES } from "@/components/onboarding/answers";
 import { defined } from "@/test/defined";
 import { model } from "@/test/marketModel";
-import { commitWatchlist } from "@/lib/watchlist";
+import { commitWatchlist, isWatched, setWatchlistOwner } from "@/lib/watchlist";
 import Onboarding from "./Onboarding";
 
 let unavailable = false;
@@ -197,6 +197,17 @@ describe("Onboarding", () => {
     expect(container.textContent).not.toBe("Dashboard");
     await act(async () => car.resolve());
     expect(container.textContent).toBe("Dashboard");
+  });
+
+  it("stars the chosen cars for the account that chose them when the account changes during the save", async () => {
+    const preferences = pendingSave();
+    save.mockReturnValue(preferences.promise);
+    for (let i = 0; i < 4; i++) click("Continue");
+    await act(async () => { click("Open my dashboard"); });
+    act(() => setWatchlistOwner("next"));
+    await act(async () => preferences.resolve());
+    expect(isWatched("porsche/911", "next")).toBe(false);
+    expect(isWatched("porsche/911", "owner")).toBe(true);
   });
 
   it("lets Enter advance an answered question except on buttons, inputs and links", () => {

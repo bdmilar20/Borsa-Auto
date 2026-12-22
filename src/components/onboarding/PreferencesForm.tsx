@@ -25,7 +25,7 @@ const PreferencesForm = () => {
   const navigate = useNavigate();
   const { preferences, source, unavailable } = usePreferences();
   const update = useUpdatePreferences();
-  const { data } = useMarketModels();
+  const { data, isLoadingError } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
@@ -39,7 +39,7 @@ const PreferencesForm = () => {
         <UsesQuestion answers={answers} onChange={change} />
       </Field>
       <Field title={QUESTION_TITLES.interests}>
-        <InterestsQuestion answers={answers} onChange={change} models={models} />
+        <InterestsQuestion answers={answers} onChange={change} models={models} unavailable={isLoadingError} />
       </Field>
       <Field title={QUESTION_TITLES.owns}>
         <OwnershipQuestion answers={answers} onChange={change} models={models} editCars={false} />

@@ -14,9 +14,10 @@ interface ReadyScreenProps {
   answers: Answers;
   models: MarketModel[];
   loading: boolean;
+  unavailable: boolean;
 }
 
-const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading }: ReadyScreenProps) => {
+const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading, unavailable }: ReadyScreenProps) => {
   const bySlug = new Map(models.map((m) => [m.id, m]));
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
@@ -27,6 +28,10 @@ const ReadyScreen = ({ starter, selected, onToggle, answers, models, loading }: 
         {loading ? (
           <p role="status" className="text-sm text-muted-foreground">
             Building your watchlist…
+          </p>
+        ) : unavailable ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Market data is unavailable right now. You can add cars to your watchlist from any car page.
           </p>
         ) : starter.length === 0 ? (
           <p className="text-sm text-muted-foreground">No models to suggest yet. You can add cars to your watchlist from any car page.</p>

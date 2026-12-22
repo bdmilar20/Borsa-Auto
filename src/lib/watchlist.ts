@@ -22,17 +22,19 @@ function unownedLegacyKeys(): string[] {
   }
 }
 
-function readIds(key: string): string[] {
+function readIds(key: string): string[] | null {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) || "[]");
-    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : [];
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
+    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === "string") : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-const load = (owner: Owner): string[] =>
-  [slotKey(owner), ...(owner === null ? unownedLegacyKeys() : [])].map(readIds).reduce(mergeIds, []);
+const loadDevice = (): string[] =>
+  [slotKey(null), ...unownedLegacyKeys()].map((key) => readIds(key) ?? []).reduce(mergeIds, []);
+
+const load = (owner: Owner): string[] | null => (owner === null ? loadDevice() : readIds(slotKey(owner)));
 
 function store(owner: Owner, ids: string[], keys: string[]): boolean {
   try {
@@ -50,46 +52,57 @@ function store(owner: Owner, ids: string[], keys: string[]): boolean {
   }
 }
 
-const memory = new Map<Owner, string[]>();
+interface Slot {
+  ids: string[];
+  onDisk: string[];
+}
+
+const slots = new Map<Owner, Slot>();
 let current: Owner = null;
-let deviceOnDisk: string[] = [];
 const listeners = new Set<() => void>();
 
 const notifyAll = () => listeners.forEach((notify) => notify());
 
-function idsFor(owner: Owner): string[] {
-  const known = memory.get(owner);
+function slotFor(owner: Owner): Slot {
+  const known = slots.get(owner);
   if (known) return known;
-  const loaded = load(owner);
-  if (owner === null) deviceOnDisk = loaded;
-  memory.set(owner, loaded);
-  return loaded;
+  const ids = load(owner) ?? [];
+  const slot = { ids, onDisk: ids };
+  slots.set(owner, slot);
+  return slot;
 }
 
-function rereadDevice() {
-  const known = idsFor(null);
-  const stored = load(null);
-  const kept = known.filter((id) => stored.includes(id) || !deviceOnDisk.includes(id));
-  memory.set(null, mergeIds(kept, stored.filter((id) => !deviceOnDisk.includes(id))));
-  deviceOnDisk = stored;
+const idsFor = (owner: Owner): string[] => slotFor(owner).ids;
+
+function reread(owner: Owner) {
+  const { ids, onDisk } = slotFor(owner);
+  const stored = load(owner);
+  if (stored === null) return;
+  const kept = ids.filter((id) => stored.includes(id) || !onDisk.includes(id));
+  slots.set(owner, { ids: mergeIds(kept, stored.filter((id) => !onDisk.includes(id))), onDisk: stored });
 }
 
-function commit(next: string[]) {
-  memory.set(current, next);
-  const saved = store(current, next, current === null ? unownedLegacyKeys() : []);
-  if (saved && current === null) deviceOnDisk = next;
+function commit(owner: Owner, next: string[]) {
+  const saved = store(owner, next, owner === null ? unownedLegacyKeys() : []);
+  slots.set(owner, { ids: next, onDisk: saved ? next : slotFor(owner).onDisk });
   notifyAll();
+}
+
+function claimDevice(owner: string) {
+  const device = loadDevice();
+  if (device.length === 0) return;
+  const ids = mergeIds(idsFor(owner), device);
+  if (store(owner, ids, [slotKey(null), ...unownedLegacyKeys()])) slots.set(owner, { ids, onDisk: ids });
 }
 
 export function setWatchlistOwner(owner: Owner) {
   if (owner === current) return;
   current = owner;
   if (owner !== null) {
-    const device = load(null);
-    const merged = mergeIds(idsFor(owner), device);
-    if (device.length > 0 && store(owner, merged, [slotKey(null), ...unownedLegacyKeys()])) memory.set(owner, merged);
+    reread(owner);
+    claimDevice(owner);
   }
-  rereadDevice();
+  reread(null);
   notifyAll();
 }
 
@@ -100,16 +113,17 @@ function subscribe(listener: () => void) {
 
 const pushHandlers: Array<(owner: Owner, next: string[]) => void> = [];
 
-export function toggleWatch(id: string) {
-  if (current === null) rereadDevice();
-  const ids = getWatchlistIds();
-  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-  commit(next);
-  pushWatchlist(next);
+export function toggleWatch(id: string, owner: Owner = current) {
+  const watched = isWatched(id, owner);
+  reread(owner);
+  const others = idsFor(owner).filter((x) => x !== id);
+  const next = watched ? others : [...others, id];
+  commit(owner, next);
+  pushWatchlist(next, owner);
 }
 
-export function isWatched(id: string) {
-  return getWatchlistIds().includes(id);
+export function isWatched(id: string, owner: Owner = current) {
+  return idsFor(owner).includes(id);
 }
 
 export function useWatchlist(): string[] {
@@ -128,8 +142,10 @@ export function getWatchlistIds(): string[] {
 }
 
 export function commitWatchlist(next: string[]) {
-  commit(next);
+  commit(current, next);
 }
+
+export const hasWatchlistPush = () => pushHandlers.length > 0;
 
 export function registerWatchlistPush(handler: (owner: Owner, next: string[]) => void): () => void {
   pushHandlers.push(handler);
@@ -139,8 +155,8 @@ export function registerWatchlistPush(handler: (owner: Owner, next: string[]) =>
   };
 }
 
-export function pushWatchlist(next: string[]) {
-  pushHandlers[pushHandlers.length - 1]?.(current, next);
+export function pushWatchlist(next: string[], owner: Owner = current) {
+  pushHandlers[pushHandlers.length - 1]?.(owner, next);
 }
 
 export const mergeIds = (remote: string[], local: string[]): string[] => [

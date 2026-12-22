@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   decodeEntities,
+  fetchModelDirectory,
   parseKeywordPages,
   parseListingModel,
   parseMileage,
@@ -35,6 +36,17 @@ describe("parseModelDirectory", () => {
     expect(parseModelDirectory(html)).toEqual([
       { makeSlug: "ac", modelSlug: "ace-aceca", name: "AC Ace & Aceca" },
     ]);
+  });
+});
+
+describe("fetchModelDirectory", () => {
+  it("stops the run when the page lists no models", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>redesigned</html>")));
+    try {
+      await expect(fetchModelDirectory()).rejects.toThrow("no models");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

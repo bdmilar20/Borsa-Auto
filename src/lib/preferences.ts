@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
 import type { Json, TablesInsert } from "@/integrations/supabase/types";
@@ -173,25 +173,28 @@ export const newId = (): string =>
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 
-function readLocal<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
+const accountKey = (key: string, userId: string | undefined) => (userId ? `${key}.${userId}` : key);
+
+function readLocal<T>(key: string, userId: string | undefined, fallback: T): T {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(accountKey(key, userId)) ?? window.localStorage.getItem(key);
     return raw === null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
   }
 }
 
-function clearLocal(key: string) {
+function clearLocal(key: string, userId: string) {
   try {
+    window.localStorage.removeItem(accountKey(key, userId));
     window.localStorage.removeItem(key);
   } catch {}
 }
 
-function writeLocal(key: string, value: unknown) {
+function writeLocal(key: string, userId: string | undefined, value: unknown) {
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(accountKey(key, userId), JSON.stringify(value));
+    if (userId) window.localStorage.removeItem(key);
   } catch {}
 }
 
@@ -235,18 +238,18 @@ const loadPreferences = (userId: string | undefined): Promise<Loaded<Preferences
         .eq("user_id", uid)
         .maybeSingle();
       if (error) throw error;
-      const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, null));
+      const adopt = adoptablePreferences(data, readLocal<Partial<Preferences> | null>(LOCAL_KEYS.preferences, userId, null));
       if (adopt) {
         const { error: upsertError } = await supabase
           .from("user_preferences")
           .upsert(preferencesToRow(uid, adopt), { onConflict: "user_id" });
         if (upsertError) throw upsertError;
-        clearLocal(LOCAL_KEYS.preferences);
+        clearLocal(LOCAL_KEYS.preferences, uid);
         return adopt;
       }
       return preferencesFromRow(data);
     },
-    () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, {})),
+    () => normalizePreferences(readLocal<Partial<Preferences>>(LOCAL_KEYS.preferences, userId, {})),
   );
 
 export function usePreferences() {
@@ -265,12 +268,17 @@ export function usePreferences() {
   };
 }
 
+const oneAccount = (key: readonly unknown[]) => ({ mutationKey: key, scope: { id: key.join("/") } });
+
+const isLastSave = (qc: QueryClient, key: readonly unknown[]) => qc.isMutating({ mutationKey: key }) === 1;
+
 export function useUpdatePreferences() {
   const { session } = useAuth();
   const userId = session?.user.id;
   const qc = useQueryClient();
   const key = queryKeys.preferences(userId);
   return useMutation({
+    ...oneAccount(key),
     mutationFn: async (patch: Partial<Preferences>) => {
       const current = qc.getQueryData<Loaded<Preferences>>(key) ?? (await loadPreferences(userId));
       const next = mergePreferences(current.value, patch);
@@ -284,7 +292,7 @@ export function useUpdatePreferences() {
           return next;
         },
         () => {
-          writeLocal(LOCAL_KEYS.preferences, next);
+          writeLocal(LOCAL_KEYS.preferences, userId, next);
           return next;
         },
       );
@@ -302,9 +310,11 @@ export function useUpdatePreferences() {
     },
     onError: (_e, _p, ctx) => {
       if (ctx?.previous) qc.setQueryData(key, ctx.previous);
-      else void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: key });
     },
-    onSuccess: (loaded) => qc.setQueryData(key, loaded),
+    onSuccess: (loaded) => {
+      if (isLastSave(qc, key)) qc.setQueryData(key, loaded);
+    },
   });
 }
 
@@ -326,19 +336,19 @@ export function useWatchlists() {
             .eq("user_id", uid)
             .order("position");
           if (error) throw error;
-          const adopt = adoptableItems(data, readLocal<Watchlist[] | null>(LOCAL_KEYS.watchlists, null));
+          const adopt = adoptableItems(data, readLocal<Watchlist[] | null>(LOCAL_KEYS.watchlists, userId, null));
           if (adopt.length > 0) {
             const { data: inserted, error: insertError } = await supabase
               .from("user_watchlists")
               .insert(adopt.map((w) => ({ user_id: uid, name: w.name, model_slugs: w.modelSlugs, position: w.position })))
               .select("id, name, model_slugs, position");
             if (insertError) throw insertError;
-            clearLocal(LOCAL_KEYS.watchlists);
+            clearLocal(LOCAL_KEYS.watchlists, uid);
             return sortWatchlists((inserted ?? []).map(watchlistFromRow));
           }
           return sortWatchlists((data ?? []).map(watchlistFromRow));
         },
-        () => sortWatchlists(readLocal<Watchlist[]>(LOCAL_KEYS.watchlists, [])),
+        () => sortWatchlists(readLocal<Watchlist[]>(LOCAL_KEYS.watchlists, userId, [])),
       ),
   });
   return {
@@ -349,7 +359,7 @@ export function useWatchlists() {
 }
 
 export interface SaveWatchlistInput {
-  id?: string;
+  id: string;
   name: string;
   modelSlugs: string[];
   position?: number;
@@ -366,8 +376,10 @@ function useListMutation<TInput, TItem extends { id: string }>(opts: {
   const qc = useQueryClient();
   const key = opts.keyFor(userId);
   return useMutation({
+    ...oneAccount(key),
     mutationFn: async (input: TInput) => {
-      const next = qc.getQueryData<Loaded<TItem[]>>(key)?.value ?? [];
+      const next =
+        qc.getQueryData<Loaded<TItem[]>>(key)?.value ?? opts.apply(readLocal<TItem[]>(opts.localKey, userId, []), input);
       return withFallback(
         userId,
         async (uid) => {
@@ -375,7 +387,7 @@ function useListMutation<TInput, TItem extends { id: string }>(opts: {
           return next;
         },
         () => {
-          writeLocal(opts.localKey, next);
+          writeLocal(opts.localKey, userId, next);
           return next;
         },
       );
@@ -383,17 +395,15 @@ function useListMutation<TInput, TItem extends { id: string }>(opts: {
     onMutate: async (input: TInput) => {
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<Loaded<TItem[]>>(key);
-      qc.setQueryData<Loaded<TItem[]>>(key, {
-        value: opts.apply(previous?.value ?? [], input),
-        source: previous?.source ?? "local",
-      });
+      if (previous) qc.setQueryData<Loaded<TItem[]>>(key, { ...previous, value: opts.apply(previous.value, input) });
       return { previous };
     },
     onError: (_e, _i, ctx) => {
-      if (ctx?.previous) qc.setQueryData(key, ctx.previous);
+      if (ctx?.previous && isLastSave(qc, key)) qc.setQueryData(key, ctx.previous);
     },
-    onSettled: (_d, _e, _i, ctx) =>
-      ctx?.previous ? qc.invalidateQueries({ queryKey: key }) : qc.resetQueries({ queryKey: key }),
+    onSettled: () => {
+      if (isLastSave(qc, key)) return qc.invalidateQueries({ queryKey: key });
+    },
   });
 }
 
@@ -402,9 +412,9 @@ export function useSaveWatchlist() {
     keyFor: queryKeys.watchlists,
     localKey: LOCAL_KEYS.watchlists,
     apply: (list, input) => {
-      const existing = input.id ? list.find((w) => w.id === input.id) : undefined;
+      const existing = list.find((w) => w.id === input.id);
       const item: Watchlist = {
-        id: input.id ?? newId(),
+        id: input.id,
         name: input.name,
         modelSlugs: input.modelSlugs,
         position: input.position ?? existing?.position ?? list.length,
@@ -412,15 +422,12 @@ export function useSaveWatchlist() {
       return sortWatchlists(upsertById(list, item));
     },
     persist: async (uid, input, next) => {
-      const saved = input.id
-        ? next.find((w) => w.id === input.id)
-        : next.find((w) => w.name === input.name && w.modelSlugs === input.modelSlugs) ?? next[next.length - 1];
       const row = {
-        ...(saved ? { id: saved.id } : {}),
+        id: input.id,
         user_id: uid,
         name: input.name,
         model_slugs: input.modelSlugs,
-        position: saved?.position ?? input.position ?? 0,
+        position: input.position ?? next.find((w) => w.id === input.id)?.position ?? 0,
       };
       const { error } = await supabase.from("user_watchlists").upsert(row, { onConflict: "id" });
       if (error) throw error;
@@ -459,7 +466,7 @@ export function useGarage() {
             .eq("user_id", uid)
             .order("created_at");
           if (error) throw error;
-          const adopt = adoptableItems(data, readLocal<GarageCar[] | null>(LOCAL_KEYS.garage, null));
+          const adopt = adoptableItems(data, readLocal<GarageCar[] | null>(LOCAL_KEYS.garage, userId, null));
           if (adopt.length > 0) {
             const { data: inserted, error: insertError } = await supabase
               .from("user_garage")
@@ -475,12 +482,12 @@ export function useGarage() {
               )
               .select("id, model_slug, year, purchase_price, purchase_date, notes");
             if (insertError) throw insertError;
-            clearLocal(LOCAL_KEYS.garage);
+            clearLocal(LOCAL_KEYS.garage, uid);
             return (inserted ?? []).map(garageFromRow);
           }
           return (data ?? []).map(garageFromRow);
         },
-        () => readLocal<GarageCar[]>(LOCAL_KEYS.garage, []),
+        () => readLocal<GarageCar[]>(LOCAL_KEYS.garage, userId, []),
       ),
   });
   return {
@@ -497,11 +504,10 @@ export function useSaveGarageCar() {
     keyFor: queryKeys.garage,
     localKey: LOCAL_KEYS.garage,
     apply: (list, input) => upsertById(list, { ...input, id: input.id ?? newId() }),
-    persist: async (uid, input, next) => {
-      const saved = input.id ? next.find((c) => c.id === input.id) : next[next.length - 1];
+    persist: async (uid, input) => {
       const { error } = await supabase.from("user_garage").upsert(
         {
-          ...(saved ? { id: saved.id } : {}),
+          ...(input.id ? { id: input.id } : {}),
           user_id: uid,
           model_slug: input.modelSlug,
           year: input.year,

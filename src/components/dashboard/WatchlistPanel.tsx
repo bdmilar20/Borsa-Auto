@@ -78,7 +78,7 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
   const months = monthsIn(range);
   const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
-  const { isLoadingError: listUnavailable } = useWatchlists();
+  const { isPending: listPending, isLoadingError: listUnavailable } = useWatchlists();
   const personalised = preferences.interestsMakes.length + preferences.interestsEras.length > 0;
 
   const tracked = useMemo(() => {
@@ -140,7 +140,7 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
           </>
         ) : suggestions.length > 0 ? (
           <>
-            {!listUnavailable && (
+            {!listPending && !listUnavailable && (
               <p className="border-b border-border px-[var(--dash-pad)] py-3 text-[12px] leading-relaxed text-muted-foreground">
                 Nothing tracked yet. Star a model to follow its price here. These trade most often
                 {personalised ? ", weighted to what you follow" : ""}:

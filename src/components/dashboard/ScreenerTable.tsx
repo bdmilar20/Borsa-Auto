@@ -103,7 +103,7 @@ const ScreenerTable = ({ range, onRangeChange, className }: ScreenerTableProps) 
       title="MARKET SCREENER"
       className={className}
       meta={
-        isLoading
+        isLoading || isLoadingError
           ? undefined
           : sorted.length === models.length
             ? `${formatCount(models.length)} model${models.length === 1 ? "" : "s"}`

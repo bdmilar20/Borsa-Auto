@@ -43,6 +43,12 @@ const must = <T,>({ data, error }: { data: T | null; error: unknown }): T => {
   return data as T;
 };
 
+const mustHaveRows = <T,>(result: { data: T[] | null; error: unknown }): T[] => {
+  const rows = must(result);
+  if (!rows?.length) throw new Error("The data quality report came back empty");
+  return rows;
+};
+
 export async function fetchDataQuality(): Promise<DataQuality> {
   const [funnel, years, makes, currencies, metrics, freshness, alerts] = await Promise.all([
     supabase.from("data_quality_funnel").select("stage, n, priced_flag_disagrees, reason_disagrees"),
@@ -59,14 +65,14 @@ export async function fetchDataQuality(): Promise<DataQuality> {
   ]);
   if (alerts.error) reportError("data-quality.alerts", alerts.error);
   return {
-    funnel: toFunnel(must(funnel) as FunnelRow[]),
-    years: toYearCoverage(must(years) as YearRow[]),
-    makes: toMakeCoverage(must(makes) as MakeRow[]),
+    funnel: toFunnel(mustHaveRows(funnel) as FunnelRow[]),
+    years: toYearCoverage(mustHaveRows(years) as YearRow[]),
+    makes: toMakeCoverage(mustHaveRows(makes) as MakeRow[]),
     currencies: ((must(currencies) ?? []) as { currency: string | null; n: number }[]).map((c) => ({
       currency: c.currency ?? "Unknown",
       n: Number(c.n),
     })),
-    metrics: toMetrics(must(metrics) as MetricRow[]),
+    metrics: toMetrics(mustHaveRows(metrics) as MetricRow[]),
     freshness: toFreshness((must(freshness) ?? []) as FreshnessRow[]),
     alerts: alerts.error ? null : toIngestAlerts((alerts.data ?? []) as IngestAlertRow[]),
   };

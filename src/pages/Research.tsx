@@ -268,6 +268,8 @@ const Research = () => {
               <PanelMessage busy>Loading briefs…</PanelMessage>
             ) : asOf ? (
               <BriefTable rows={segmentRows} asOf={asOf} label="Segment briefs" indexLoading={segments.isLoading} indexError={segments.isLoadingError} />
+            ) : summary.isLoadingError ? (
+              <PanelMessage>Briefs could not be loaded.</PanelMessage>
             ) : null}
           </div>
         </section>

@@ -5,6 +5,23 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
+## 2026-12-22
+
+### Fixed
+
+- Changing accounts while a save is under way no longer writes that save, or its late reply, to the
+  other account. Pages start afresh for the new account.
+- A garage, settings or watchlists kept only in the browser now belong to the account that made them.
+- Settings, garage and watchlist changes made in quick succession are saved in order, and starring in
+  two tabs keeps both stars. Two quick first stars no longer create two default watchlists.
+- Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
+  longer show zeros, empty lists or endless loading when their data is loading or failed to load.
+- The garage's market value says how many cars it covers when some have no market data.
+- Models with no known years no longer show year 0.
+- The data quality page says it is unavailable instead of reporting zeros when its report is empty.
+- The daily results run stops when Bring a Trailer's model list comes back empty, instead of storing
+  every sale without its model.
+
 ## 2026-12-21
 
 ### Fixed
