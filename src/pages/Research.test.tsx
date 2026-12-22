@@ -39,6 +39,7 @@ const summary = new Map(Array.from({ length: 13 }, (_, i) => {
   return [key, { scope: { kind: "make", key }, ttm: { ...stats.ttm, sold: 100 + i } }];
 }));
 const points = months.map(({ start }, i) => ({ month: start, level: 100 + i, published: true, constituents: 20 }));
+const hondaPoints = points.map((point, i) => ({ ...point, level: 100 + 2 * i }));
 const honda = { id: "a", make: "Honda" };
 const ford = { id: "b", make: "Ford" };
 let host: HTMLDivElement;
@@ -52,7 +53,7 @@ beforeEach(() => {
   models.mockReturnValue({ data: [honda, ford] });
   members.mockReturnValue({ data: new Set(["b"]) });
   top.mockReturnValue({});
-  makes.mockReturnValue({ data: new Map([["Honda", points]]) });
+  makes.mockReturnValue({ data: new Map([["Honda", hondaPoints]]) });
   segments.mockReturnValue({ data: [{ key: "Market", points }, { key: "Blue Chip", points: points.slice(1) }] });
   return () => {
     act(() => root.unmount());
@@ -84,7 +85,7 @@ it("ranks the top twelve makes by trailing sales and distinguishes loading from 
   expect(rows()).toHaveLength(13);
   expect(rows()[12].textContent).toContain("Make0");
   expect(rows()[12].lastChild?.textContent).toContain("Not quoted");
-  expect(rows()[0].lastChild?.textContent).toContain("12.0%");
+  expect(rows()[0].lastChild?.textContent).toContain("24.0%");
 });
 
 it.each(["2020-12", "2026-12", "2026-13", "bad"])("rejects market month %s", slug => {
@@ -119,7 +120,10 @@ it("uses the make index and restricts movers to that make", () => {
   render("/research/make/honda");
   expect(makes).toHaveBeenCalledWith(["Honda"]);
   expect(briefMovers).toHaveBeenCalledWith([honda], end, 12);
-  expect(host.textContent).toContain("112.00");
+  expect(host.textContent).toContain("124.00");
+  expect(chart.mock.lastCall).toEqual(expect.arrayContaining([expect.objectContaining({
+    label: "Borsa Honda Index", points: hondaPoints.map(p => ({ t: p.month, v: p.level })),
+  })]));
 });
 
 it("uses segment membership and explains a thin segment basket", () => {

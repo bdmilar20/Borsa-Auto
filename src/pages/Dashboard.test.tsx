@@ -11,7 +11,10 @@ import { defined } from "@/test/defined";
 import Dashboard from "./Dashboard";
 
 const mutate = vi.fn<(patch: Partial<Preferences>) => void>();
-const saved = { lg: DEFAULT_GRIDS.xl, xl: DEFAULT_GRIDS.lg };
+const saved = {
+  lg: DEFAULT_GRIDS.xl.map(item => item.i === "screener" ? { ...item, h: item.h + 1 } : item),
+  xl: DEFAULT_GRIDS.lg,
+};
 const gridLayout = vi.fn<(layout: GridLayout) => void>();
 let preference: RangeKey;
 let allPanels = false;
@@ -144,7 +147,8 @@ it("pauses arranging in flow, restores it on widening and saves only the active 
   try {
     expect(button("Save")).toBeDisabled();
     const initial = gridLayout.mock.lastCall?.[0];
-    expect(initial).toEqual(saved.lg);
+    const originalLg = structuredClone(saved.lg);
+    expect(initial).toEqual(originalLg);
     act(() => defined(button("Arrange")).click());
     expect(button("Save")).toBeEnabled();
     expect(gridLayout.mock.lastCall?.[0]).toBe(initial);
@@ -156,7 +160,7 @@ it("pauses arranging in flow, restores it on widening and saves only the active 
     expect(gridLayout.mock.lastCall?.[0]).toEqual(saved.xl);
     expect(button("Save")).toBeEnabled();
     act(() => defined(button("Save")).click());
-    expect(mutate).toHaveBeenCalledWith({ layout: { order: [], hidden: [], grid: { lg: saved.lg, xl: DEFAULT_GRIDS.xl } } });
+    expect(mutate).toHaveBeenCalledWith({ layout: { order: [], hidden: [], grid: { lg: originalLg, xl: DEFAULT_GRIDS.xl } } });
     act(() => defined(button("Done")).click());
     act(() => defined(button("Toggle movers")).click());
     const grids = defined(mutate.mock.lastCall?.[0].layout?.grid);

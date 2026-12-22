@@ -38,12 +38,12 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-let push: ((next: string[]) => void) | null = null;
+const pushHandlers: Array<(next: string[]) => void> = [];
 
 export function toggleWatch(id: string) {
   const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
   commit(next);
-  push?.(next);
+  pushWatchlist(next);
 }
 
 export function isWatched(id: string) {
@@ -70,14 +70,15 @@ export function commitWatchlist(next: string[]) {
 }
 
 export function registerWatchlistPush(handler: (next: string[]) => void): () => void {
-  push = handler;
+  pushHandlers.push(handler);
   return () => {
-    if (push === handler) push = null;
+    const index = pushHandlers.indexOf(handler);
+    if (index !== -1) pushHandlers.splice(index, 1);
   };
 }
 
 export function pushWatchlist(next: string[]) {
-  push?.(next);
+  pushHandlers[pushHandlers.length - 1]?.(next);
 }
 
 export const mergeIds = (remote: string[], local: string[]): string[] => [

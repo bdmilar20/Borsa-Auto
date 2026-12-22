@@ -2,6 +2,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderHook } from "@/test/renderHook";
 import {
+  WATCHLIST_OWNER_KEY,
   commitWatchlist,
   findDefaultWatchlist,
   getWatchlistIds,
@@ -89,7 +90,22 @@ it.each([
   }
 });
 
-it("hydrates once per mounted hook and pushes only while the latest registration is live", () => {
+it("discards another account's local list before syncing the signed-in account", () => {
+  commitWatchlist(["private"]);
+  vi.mocked(localStorage.getItem).mockImplementation(key => key === WATCHLIST_OWNER_KEY ? "other" : null);
+  const view = renderHook(useWatchlist);
+  try {
+    expect(save).not.toHaveBeenCalled();
+    expect(view.result.current).toEqual(["a"]);
+    expect(localStorage.setItem).toHaveBeenCalledWith(WATCHLIST_OWNER_KEY, "owner");
+    act(() => toggleWatch("b"));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
+  } finally {
+    view.unmount();
+  }
+});
+
+it("hydrates once per mounted hook and keeps syncing when the newest subscriber unmounts", () => {
   const first = renderHook(useWatchlist);
   const second = renderHook(useWatchlist);
   try {
@@ -103,7 +119,8 @@ it("hydrates once per mounted hook and pushes only while the latest registration
   try {
     act(() => toggleWatch("b"));
     expect(first.result.current).toEqual(["b"]);
-    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith({ ...remote, modelSlugs: ["b"] });
   } finally {
     first.unmount();
   }
@@ -128,6 +145,24 @@ it("keeps a newer live registration when an older subscriber unmounts", () => {
   }
   toggleWatch("b");
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+it("stops syncing on sign-out even with subscribers still mounted", () => {
+  const first = renderHook(useWatchlist);
+  const second = renderHook(useWatchlist);
+  try {
+    act(() => toggleWatch("b"));
+    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
+    user = null;
+    act(() => commitWatchlist([]));
+    act(() => toggleWatch("local"));
+    expect(first.result.current).toEqual(["local"]);
+    expect(second.result.current).toEqual(["local"]);
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    first.unmount();
+    second.unmount();
+  }
 });
 
 it("uses array identity even when a caller commits equal contents", () => {

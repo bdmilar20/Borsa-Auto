@@ -58,34 +58,50 @@ const session: Session = {
   user: { id: "user", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01" },
 };
 
-it.each([
-  ["/garage?tab=cars", "/garage?tab=cars"],
-  ["//example.org", "/dashboard"],
-])("waits for Supabase to supply the session before following next=%s", (next, expected) => {
+function renderCallback(query: string) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   subscribe.mockClear();
   unsubscribe.mockClear();
   const container = document.createElement("div");
   const root = createRoot(container);
+  act(() => root.render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={[`/auth/callback${query}`]}>
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="*" element={<Destination />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  ));
+  const [notify] = defined(subscribe.mock.calls[0]);
+  return { container, notify, unmount: () => act(() => root.unmount()) };
+}
+
+it("finishes loading and returns to login on an empty initial session without a code", () => {
+  const { container, notify, unmount } = renderCallback("");
   try {
-    act(() => root.render(
-      <AuthProvider>
-        <MemoryRouter initialEntries={[`/auth/callback?code=abc&next=${encodeURIComponent(next)}`]}>
-          <Routes>
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="*" element={<Destination />} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>,
-    ));
-    const [notify] = defined(subscribe.mock.calls[0]);
+    expect(container.textContent).toBe("Signing you in…");
+    act(() => notify("INITIAL_SESSION", null));
+    expect(container.textContent).toBe("/login");
+  } finally {
+    unmount();
+  }
+});
+
+it.each([
+  ["/garage?tab=cars", "/garage?tab=cars"],
+  ["//example.org", "/dashboard"],
+])("waits for Supabase to supply the session before following next=%s", (next, expected) => {
+  const { container, notify, unmount } = renderCallback(`?code=abc&next=${encodeURIComponent(next)}`);
+  try {
     act(() => notify("INITIAL_SESSION", null));
     expect(container.textContent).toBe("Signing you in…");
     act(() => notify("SIGNED_IN", session));
     expect(container.textContent).toBe(expected);
     expect(subscribe).toHaveBeenCalledTimes(1);
   } finally {
-    act(() => root.unmount());
+    unmount();
   }
   expect(unsubscribe).toHaveBeenCalledTimes(1);
 });
