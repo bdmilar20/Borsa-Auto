@@ -600,6 +600,8 @@ Things that have cost a debugging round before.
 - **Saved data and waiting edits.** The query cache holds only what the server returned. Screens
   add the pending mutations on top (`useSaved`, `useEdit` in `src/lib/preferences.ts`), so a
   failed edit disappears alone, and a refresh waits until no save is queued.
+  `useSignOut` waits up to five seconds for the account's pending settings, garage and watchlist
+  edits (excluding device-backed stars) and asks for confirmation on failure or timeout.
 - **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
   `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
   user to `safeNext(next)`. Without either, it waits while loading or while a nonempty

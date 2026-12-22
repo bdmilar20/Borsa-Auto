@@ -9,6 +9,8 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- Signing out waits up to five seconds for settings, garage and watchlist changes to save and
+  asks before discarding changes if a save fails or takes longer.
 - Changing accounts while a save is under way no longer writes that save, or its late reply, to the
   other account. Pages start afresh for the new account.
 - A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
