@@ -567,6 +567,6 @@ it("does not bring back a deleted car whose device copy differed", async () => {
   await act(async () => { await view.result.current.remove.mutateAsync("c"); });
   await act(async () => { await view.result.current.read.refetch(); });
   expect(server.tables.user_garage).toEqual([]);
-  expect(view.result.current.read.garage).toEqual([]);
+  await waitFor(() => expect(view.result.current.read.garage).toEqual([]));
   view.unmount();
 });
