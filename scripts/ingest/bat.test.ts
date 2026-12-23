@@ -85,8 +85,25 @@ describe("pages that came back incomplete", () => {
     await expect(fetchKeywordPages(model)).rejects.toThrow();
   });
 
+  it.each([
+    ["its own address", `<link rel="canonical" href="${listing.url}"><meta property="og:url" content="${listing.url}"/>`],
+    ["shared styles", "<style>.single-listing{} .single-bat-listing{} [data-listing-intro-id]{}</style>"],
+    ["a menu link to a known model", '<a href="https://bringatrailer.com/porsche/993/">993</a>'],
+  ])("rejects maintenance HTML that has %s", async (_name, html) => {
+    answer(`<html>${html}<body>Maintenance</body></html>`);
+    await expect(fetchListingModel(listing.url, new Map([["porsche/993", model]]))).rejects.toThrow("without a listing");
+  });
+
+  it("ignores a filter for another kind of page", async () => {
+    const other = '"base_filter":{"keyword_pages":[],"items_type":"listing"}';
+    answer(`<html>${other}</html>`);
+    await expect(fetchKeywordPages(model)).rejects.toThrow("without a model filter");
+    answer(`<html>${other} "base_filter":{"keyword_pages":[12],"items_type":"model"}</html>`);
+    expect(await fetchKeywordPages(model)).toEqual([12]);
+  });
+
   it("accepts listing pages with and without a known model", async () => {
-    answer(`<html><link rel="canonical" href="${listing.url}"><a href="https://bringatrailer.com/porsche/993/">993</a></html>`);
+    answer(`<html><div class="listing-intro " data-listing-intro-id="123056422" data-current-user-id="0"></div><a href="https://bringatrailer.com/porsche/993/">993</a></html>`);
     expect(await fetchListingModel(listing.url, new Map([["porsche/993", model]]))).toBe(model);
     expect(await fetchListingModel(listing.url, new Map())).toBeNull();
   });

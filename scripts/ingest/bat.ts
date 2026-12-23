@@ -128,9 +128,12 @@ export function parseKeywordPages(html: string): number[] {
 }
 
 function keywordPages(html: string): number[] | undefined {
-  const ids = html.match(/"base_filter"\s*:\s*\{[^{}]*?"keyword_pages"\s*:\s*\[\s*(\d+(?:\s*,\s*\d+)*)?\s*\]/);
-  if (!ids) return undefined;
-  return ids[1] ? ids[1].split(",").map(Number) : [];
+  for (const [, filter] of html.matchAll(/"base_filter"\s*:\s*\{([^{}]*)\}/g)) {
+    const type = filter.match(/"items_type"\s*:\s*"([^"]*)"/)?.[1];
+    const ids = filter.match(/"keyword_pages"\s*:\s*\[([\d,\s]*)\]/)?.[1];
+    if (ids !== undefined && (type === undefined || type === "model")) return ids.split(",").filter((id) => id.trim()).map(Number);
+  }
+  return undefined;
 }
 
 export const slugifyMake = (s: string) =>
@@ -226,11 +229,8 @@ export function parseListingModel(html: string, models: Map<string, BatModel>): 
 
 export async function fetchListingModel(url: string, models: Map<string, BatModel>): Promise<BatModel | null> {
   const html = await requestPage(url);
-  const model = parseListingModel(html, models);
-  if (model || /\bsingle-listing\b|\bdata-listing-id=["']\d+["']/i.test(html)) return model;
-  const tags = html.match(/<(?:link|meta)\b[^>]*>/gi);
-  if (tags?.some((tag) => /canonical|og:url/i.test(tag) && tag.includes(url))) return null;
-  throw new Error(`${url} came back without a listing.`);
+  if (!/<div\b[^>]*\sdata-listing-intro-id="\d+"/.test(html)) throw new Error(`${url} came back without a listing.`);
+  return parseListingModel(html, models);
 }
 
 export async function fetchKeywordPages(model: BatModel): Promise<number[]> {
