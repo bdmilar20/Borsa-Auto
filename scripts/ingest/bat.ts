@@ -124,8 +124,13 @@ export function parseModelDirectory(html: string): BatModel[] {
 }
 
 export function parseKeywordPages(html: string): number[] {
-  const ids = html.match(/"base_filter":\{"keyword_pages":\[([\d,]*)\]/)?.[1];
-  return ids ? ids.split(",").filter(Boolean).map(Number) : [];
+  return keywordPages(html) ?? [];
+}
+
+function keywordPages(html: string): number[] | undefined {
+  const ids = html.match(/"base_filter"\s*:\s*\{[^{}]*?"keyword_pages"\s*:\s*\[\s*(\d+(?:\s*,\s*\d+)*)?\s*\]/);
+  if (!ids) return undefined;
+  return ids[1] ? ids[1].split(",").map(Number) : [];
 }
 
 export const slugifyMake = (s: string) =>
@@ -220,11 +225,19 @@ export function parseListingModel(html: string, models: Map<string, BatModel>): 
 }
 
 export async function fetchListingModel(url: string, models: Map<string, BatModel>): Promise<BatModel | null> {
-  return parseListingModel(await requestPage(url), models);
+  const html = await requestPage(url);
+  const model = parseListingModel(html, models);
+  if (model || /\bsingle-listing\b|\bdata-listing-id=["']\d+["']/i.test(html)) return model;
+  const tags = html.match(/<(?:link|meta)\b[^>]*>/gi);
+  if (tags?.some((tag) => /canonical|og:url/i.test(tag) && tag.includes(url))) return null;
+  throw new Error(`${url} came back without a listing.`);
 }
 
 export async function fetchKeywordPages(model: BatModel): Promise<number[]> {
-  return parseKeywordPages(await requestPage(`${BASE_URL}/${model.makeSlug}/${model.modelSlug}/`));
+  const url = `${BASE_URL}/${model.makeSlug}/${model.modelSlug}/`;
+  const ids = keywordPages(await requestPage(url));
+  if (!ids) throw new Error(`${url} came back without a model filter.`);
+  return ids;
 }
 
 export async function fetchListingsPage(keywordPages: number[], page: number): Promise<ListingsPage> {

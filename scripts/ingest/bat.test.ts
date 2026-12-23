@@ -75,6 +75,29 @@ describe("pages that came back incomplete", () => {
     await expect(fetchModelDirectory()).rejects.toThrow(message);
   });
 
+  it("rejects maintenance HTML for a listing", async () => {
+    answer("<html><body>Maintenance</body></html>");
+    await expect(fetchListingModel(listing.url, new Map())).rejects.toThrow();
+  });
+
+  it("rejects maintenance HTML for a model", async () => {
+    answer("<html><body>Maintenance</body></html>");
+    await expect(fetchKeywordPages(model)).rejects.toThrow();
+  });
+
+  it("accepts listing pages with and without a known model", async () => {
+    answer(`<html><link rel="canonical" href="${listing.url}"><a href="https://bringatrailer.com/porsche/993/">993</a></html>`);
+    expect(await fetchListingModel(listing.url, new Map([["porsche/993", model]]))).toBe(model);
+    expect(await fetchListingModel(listing.url, new Map())).toBeNull();
+  });
+
+  it("accepts populated and explicitly empty keyword filters", async () => {
+    answer('<html>"base_filter":{"keyword_pages":[65064925,12],"items_type":"model"}</html>');
+    expect(await fetchKeywordPages(model)).toEqual([65064925, 12]);
+    answer('<html>"base_filter":{"keyword_pages":[]}</html>');
+    expect(await fetchKeywordPages(model)).toEqual([]);
+  });
+
   it("refuses a listing or model page that is cut off", async () => {
     answer("<html><body>");
     await expect(fetchListingModel(listing.url, new Map())).rejects.toThrow("cut short");
