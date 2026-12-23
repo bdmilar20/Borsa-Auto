@@ -51,7 +51,7 @@ const TopNav = () => {
     { capture: true },
   );
 
-  const { signOut, dialog } = useSignOut();
+  const { signOut, dialog, note } = useSignOut();
 
   return (
     <>
@@ -131,6 +131,7 @@ const TopNav = () => {
           )}
         </div>
       </header>
+      {note && <p role="alert" className="fixed right-3 top-14 z-40 bg-surface p-3 text-sm text-foreground">{note}</p>}
       {dialog}
       {Palette && <Palette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />}
     </>

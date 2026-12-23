@@ -10,25 +10,29 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 ### Fixed
 
 - Signing out waits up to five seconds for settings, garage and watchlist changes to save and
-  asks before discarding changes if a save fails or takes longer.
+  asks before discarding changes if a save fails or takes longer. Discarded changes stay
+  discarded after reconnecting. A failed sign-out leaves you signed in and shows the error.
 - Changing accounts while a save is under way no longer writes that save, or its late reply, to the
   other account. Pages start afresh for the new account.
 - A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
   them. Older browser data that does not say whose it is stays stored, but is no longer shown or
-  added to an account.
+  added to an account. When a car or list on the device conflicts with the account copy,
+  the account copy is shown and the device copy is kept.
 - Settings, garage and watchlist changes made in quick succession are saved in order. When one fails,
   only that change is undone.
 - Stars added in two tabs or on two devices are all kept, and two default watchlists become one.
-- Settings say "Saved" only once the change is stored, and say so when it was not.
+- Settings save only the answers you change and show the save status when reopened.
+  Watchlists also report failed saves on a full device.
 - Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
   longer show zeros, empty lists or endless loading when their data is loading or failed to load.
-- The garage's market value says how many cars it covers when some have no market data.
+- Garage cost basis includes all recorded purchases. Market value and gain show how many
+  cars they cover. Gain compares only cars with both a purchase price and market data.
 - Models with no known years no longer show year 0.
 - The data quality page says so when its report, alerts or stage times are empty or incomplete, instead
   of reporting zeros, no alerts or every stage on time.
-- The daily results run stops when a Bring a Trailer page comes back empty or cut short, instead of
-  storing sales without their model.
-- A watchlist shows no count while it loads, and saved purchase prices are counted without market data.
+- Bring a Trailer lookups reject empty, cut-short and maintenance pages. The daily run
+  still tolerates occasional listing lookup failures.
+- A watchlist shows no count while it loads.
 
 ## 2026-12-21
 

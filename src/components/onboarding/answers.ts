@@ -83,13 +83,13 @@ export const answersFromPreferences = (p: Preferences): Answers => ({
   budget: p.budget,
 });
 
-export const answersToPatch = (a: Answers): Partial<Preferences> => ({
-  uses: a.uses,
-  interestsMakes: a.makes,
-  interestsEras: a.eras,
-  ownsCollectorCar: a.owns,
-  ownedCars: a.owned.map(encodeOwned),
-  budget: a.budget,
+export const answersToPatch = (a: Partial<Answers>): Partial<Preferences> => ({
+  ...(a.uses !== undefined && { uses: a.uses }),
+  ...(a.makes !== undefined && { interestsMakes: a.makes }),
+  ...(a.eras !== undefined && { interestsEras: a.eras }),
+  ...(a.owns !== undefined && { ownsCollectorCar: a.owns }),
+  ...(a.owned !== undefined && { ownedCars: a.owned.map(encodeOwned) }),
+  ...(a.budget !== undefined && { budget: a.budget }),
 });
 
 export const toggleIn = (list: string[], value: string): string[] =>

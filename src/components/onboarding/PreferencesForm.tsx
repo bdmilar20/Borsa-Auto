@@ -23,13 +23,13 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
 
 const PreferencesForm = () => {
   const navigate = useNavigate();
-  const { preferences, source, unavailable } = usePreferences();
+  const { preferences, source, unavailable, saveStatus } = usePreferences();
   const update = useUpdatePreferences();
   const { data, isPending, isLoadingError } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
-  const change = (patch: Partial<Answers>) => update.mutate(answersToPatch({ ...answers, ...patch }));
+  const change = (patch: Partial<Answers>) => update.mutate(answersToPatch(patch));
 
   if (unavailable) return <PanelMessage>Your settings are unavailable right now.</PanelMessage>;
 
@@ -77,9 +77,9 @@ const PreferencesForm = () => {
         </button>
         {source && (
           <p aria-live="polite" className="text-xs text-muted-foreground">
-            {update.isPending
+            {saveStatus === "pending"
               ? "Saving…"
-              : update.isError
+              : saveStatus === "error"
                 ? "Your last change was not saved. Try again."
                 : source === "supabase"
                   ? "Saved to your account"

@@ -51,7 +51,7 @@ const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: WatchlistsPanelProps) => {
-  const { watchlists, source, isPending, isLoadingError } = useWatchlists();
+  const { watchlists, source, saveStatus, isPending, isLoadingError } = useWatchlists();
   const loaded = !isPending && !isLoadingError;
   const save = useSaveWatchlist();
   const remove = useDeleteWatchlist();
@@ -245,7 +245,11 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
         );
       })}
 
-      {source === "local" && <p className="text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>}
+      {saveStatus === "error" ? (
+        <PanelMessage>Your last change was not saved. Try again.</PanelMessage>
+      ) : source === "local" && saveStatus !== "pending" && (
+        <p className="text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>
+      )}
 
       <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent>

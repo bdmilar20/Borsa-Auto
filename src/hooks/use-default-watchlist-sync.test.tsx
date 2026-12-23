@@ -430,3 +430,112 @@ describe("the account's list and waiting stars", () => {
     view.unmount();
   });
 });
+
+it("keeps the original when all claim writes fail", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  storage.save("stars", null, { private: true });
+  vi.spyOn(storage, "setItem").mockImplementation(() => { throw new Error("Full"); });
+  const { claimStars } = await import("@/lib/watchlist");
+  await claimStars("a");
+  expect(storage.saved("stars", null)).toEqual({ private: true });
+  expect(storage.saved("stars", "a")).toBeNull();
+});
+
+it("reserves an interrupted claim for the first owner", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  storage.save("stars", null, { private: true });
+  vi.spyOn(storage, "removeItem").mockImplementationOnce(() => { throw new Error("Interrupted"); });
+  const { claimStars } = await import("@/lib/watchlist");
+  await claimStars("a");
+  expect(storage.saved("stars", "a")).toEqual({ private: true });
+  vi.resetModules();
+  const next = await import("@/lib/watchlist");
+  expect(next.readStars(null)).toEqual({});
+  await next.claimStars("b");
+  expect(next.readStars("b")).toEqual({});
+  expect(next.readStars("a")).toEqual({ private: true });
+});
+
+it.each([true, false])("rechecks pending stars after a delayed read with locks %s", async (locks) => {
+  if (!locks) Reflect.deleteProperty(navigator, "locks");
+  const view = await open("a");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let reading = false;
+  server.intercept = (call) => {
+    if (isWrite(call)) return;
+    reading = true;
+    return held.then(() => server.handle(call));
+  };
+  view.set(true, ["stale"]);
+  await waitFor(() => expect(reading && view.queryClient.isMutating()).toBe(1));
+  act(() => storage.removeItem("borsa.device.stars.a"));
+  release();
+  await view.settle();
+  expect(server.stars("a")).toEqual([["remote/a"]]);
+  view.unmount();
+});
+
+it("serializes sync across tabs without blocking device edits", async () => {
+  const one = await open("a");
+  const two = await open("a");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let writes = 0;
+  server.intercept = (call) => {
+    if (isWrite(call)) {
+      writes++;
+      return held.then(() => server.handle(call));
+    }
+  };
+  one.set(true, ["shared"]);
+  await waitFor(() => expect(writes).toBeGreaterThan(0));
+  two.set(false, ["shared"]);
+  await waitFor(() => expect(storage.saved("stars", "a")).toEqual({ shared: false }));
+  const concurrent = writes;
+  release();
+  await one.settle();
+  await two.settle();
+  expect(concurrent).toBe(1);
+  expect(server.stars("a")).toEqual([["remote/a"]]);
+  one.unmount();
+  two.unmount();
+});
+
+it("retains an unstar on a null collection", async () => {
+  const view = await open("a");
+  server.intercept = () => ({ data: null });
+  await view.unstar("remote/a");
+  expect(storage.saved("stars", "a")).toEqual({ "remote/a": false });
+  view.unmount();
+});
+
+it("retries an unstar when a duplicate changed before deletion", async () => {
+  const view = await open("a");
+  server.tables.user_watchlists.push({ ...list("a", ["remote/a"], "extra"), updated_at: "old" });
+  let once = true;
+  server.intercept = (call) => {
+    if (once && argsOf(call, "delete")) {
+      once = false;
+      server.edit("user_watchlists", "extra", { model_slugs: ["remote/a", "late"] });
+    }
+    return undefined;
+  };
+  await view.unstar("remote/a");
+  expect(server.stars("a")).toEqual([["late"]]);
+  expect(storage.saved("stars", "a")).toBeNull();
+  view.unmount();
+});
+
+it("shows the saved list before it drops the waiting star", async () => {
+  const view = await open("a");
+  const shown: unknown[] = [];
+  const remove = storage.removeItem.bind(storage);
+  vi.spyOn(storage, "removeItem").mockImplementation((key) => {
+    shown.push(view.queryClient.getQueryData(queryKeys.watchlists("a")));
+    remove(key);
+  });
+  await view.star("new/car");
+  expect(shown).toEqual([expect.objectContaining({ value: [expect.objectContaining({ modelSlugs: ["remote/a", "new/car"] })] })]);
+  view.unmount();
+});

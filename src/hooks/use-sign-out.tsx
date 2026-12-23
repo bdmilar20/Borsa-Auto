@@ -34,10 +34,11 @@ export function useSignOut(scope?: "global") {
     return () => cancelWait.current?.();
   }, [userId]);
 
+  const keys = [queryKeys.preferences(userId), queryKeys.garage(userId), queryKeys.watchlists(userId)];
+  const predicate = (mutation: Mutation) =>
+    keys.some((mutationKey) => matchMutation({ mutationKey, exact: true }, mutation));
+
   const waitForSaves = () => {
-    const keys = [queryKeys.preferences(userId), queryKeys.garage(userId), queryKeys.watchlists(userId)];
-    const predicate = (mutation: Mutation) =>
-      keys.some((mutationKey) => matchMutation({ mutationKey, exact: true }, mutation));
     if (!qc.isMutating({ predicate })) return;
 
     return new Promise<SaveResult>((resolve) => {
@@ -70,8 +71,12 @@ export function useSignOut(scope?: "global") {
         if (result === "warn") return setConfirm(true);
       }
       const { error } = await (scope ? supabase.auth.signOut({ scope }) : supabase.auth.signOut());
-      if (scope && error) return setNote(error.message);
+      if (error) return setNote(error.message);
+      const cache = qc.getMutationCache();
+      for (const mutation of cache.findAll({ predicate, status: "pending" })) cache.remove(mutation);
       navigate("/login", { replace: true });
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : String(error));
     } finally {
       signingOut.delete(qc);
       setBusy(false);

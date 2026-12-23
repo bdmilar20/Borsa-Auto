@@ -39,7 +39,7 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
   const bySlug = new Map(models.map((m) => [m.id, m]));
   const holdings: Holding[] = garage.flatMap((car) => {
     const model = bySlug.get(car.modelSlug);
-    return model ? [{ car, model }] : [];
+    return model && marketValueOf(model) != null ? [{ car, model }] : [];
   });
 
   if (garage.length === 0) {
@@ -61,8 +61,9 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
     );
   }
 
-  const sum = totals(holdings);
-  const priced = garage.filter((car) => car.purchasePrice).length;
+  const sum = totals(holdings, garage);
+  const compared = sum.change && sum.costedCount < garage.length ? `${sum.costedCount} of ${garage.length} cars have both prices` : undefined;
+  const priced = garage.filter((car) => car.purchasePrice != null).length;
   const series = portfolioSeries(holdings);
 
   return (
@@ -73,7 +74,7 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
         </h2>
         <div className="grid grid-cols-2 gap-6 border-y border-border py-6 lg:grid-cols-4">
           <Stat label="Cost basis" note={priced < garage.length ? `${priced} of ${garage.length} cars have a price` : undefined}>
-            {sum.costedCount > 0 ? formatUsd(sum.costBasis) : "—"}
+            {priced > 0 ? formatUsd(sum.costBasis) : "—"}
           </Stat>
           <Stat
             label="Market value"
@@ -85,14 +86,14 @@ const OwnedCars = ({ garage, models, loading, unavailable, defaultRange, onAdd, 
           >
             {holdings.length > 0 ? formatUsd(sum.marketValue) : "—"}
           </Stat>
-          <Stat label="Change vs cost">
+          <Stat label="Change vs cost" note={compared}>
             {sum.change ? (
               <span className={sum.change.amount >= 0 ? "text-up" : "text-down"}>{signedUsd(sum.change.amount)}</span>
             ) : (
               "—"
             )}
           </Stat>
-          <Stat label="Change %">{sum.change ? <DeltaBadge value={sum.change.percent} showArrow={false} /> : "—"}</Stat>
+          <Stat label="Change %" note={compared}>{sum.change ? <DeltaBadge value={sum.change.percent} showArrow={false} /> : "—"}</Stat>
         </div>
 
         {series.length >= 2 ? (

@@ -499,3 +499,74 @@ describe("saves that change one thing", () => {
     view.unmount();
   });
 });
+
+it("shows server rows and keeps conflicting device contents across reloads", async () => {
+  const car = { id: "c", modelSlug: "x", notes: "new" };
+  const list = { id: "l", name: "List", position: 1, modelSlugs: ["new"] };
+  storage.save("garage", "a", [car, { id: "same", modelSlug: "x", purchasePrice: 100 }]);
+  storage.save("watchlists", "a", [list, { ...list, id: "same" }]);
+  server.tables.user_garage = [
+    { id: "c", user_id: "a", model_slug: "x", notes: "old" },
+    { id: "same", user_id: "a", model_slug: "x", purchase_price: "100", notes: null },
+  ];
+  server.tables.user_watchlists = ["l", "same"].map((id) => ({
+    id, user_id: "a", name: "List", position: "1", model_slugs: [id === "l" ? "old" : "new"],
+  }));
+  for (let i = 0; i < 2; i++) {
+    const { fake, prefs, as } = await load();
+    fake.respond(server.respond);
+    const view = renderHook(() => ({ cars: prefs.useGarage(), lists: prefs.useWatchlists() }), as("a"));
+    await waitFor(() => expect(view.result.current.cars.isSuccess && view.result.current.lists.isSuccess).toBe(true));
+    expect(view.result.current.cars.garage[0].notes).toBe("old");
+    expect(view.result.current.lists.watchlists[0].modelSlugs).toEqual(["old"]);
+    expect([storage.saved("garage", "a"), storage.saved("watchlists", "a")]).toEqual([[car], [list]]);
+    view.unmount();
+  }
+});
+
+it.each(["garage", "watchlists"] as const)("rejects null %s but accepts empty rows", async (store) => {
+  const { fake, prefs, as } = await load();
+  fake.respond(() => ({ data: null }));
+  const use = store === "garage" ? prefs.useGarage : prefs.useWatchlists;
+  const view = renderHook(() => use(), as("a"));
+  await waitFor(() => expect(view.result.current.isLoadingError).toBe(true));
+  fake.respond(server.respond);
+  await act(async () => { await view.result.current.refetch(); });
+  await waitFor(() => expect(view.result.current.value).toEqual([]));
+  view.unmount();
+});
+
+it.each(["garage", "watchlists"] as const)("confirms zero-row %s deletes only after seeing absence", async (store) => {
+  const { fake, prefs, as } = await load();
+  const table = `user_${store}`;
+  server.tables[table] = [{ user_id: "a", id: "one", model_slug: "x", name: "One" }];
+  fake.respond(server.respond);
+  const useRead = store === "garage" ? prefs.useGarage : prefs.useWatchlists;
+  const useRemove = store === "garage" ? prefs.useDeleteGarageCar : prefs.useDeleteWatchlist;
+  const view = renderHook(() => ({ read: useRead(), remove: useRemove() }), as("a"));
+  await waitFor(() => expect(view.result.current.read.value).toHaveLength(1));
+  fake.respond((call) => isWrite(call) ? { data: [] } : { error: new Error("Offline") });
+  const remove = () => view.result.current.remove.mutateAsync("one");
+  expect(await failure(remove)).toEqual(new Error("Offline"));
+  await waitFor(() => expect(view.result.current.read.value).toHaveLength(1));
+  fake.respond((call) => isWrite(call) ? { data: [] } : server.handle(call));
+  expect(await failure(remove)).toBeInstanceOf(Error);
+  server.tables[table] = [];
+  await act(async () => { await remove(); });
+  await waitFor(() => expect(view.result.current.read.value).toEqual([]));
+  view.unmount();
+});
+
+it("does not bring back a deleted car whose device copy differed", async () => {
+  storage.save("garage", "a", [{ id: "c", modelSlug: "x", notes: "new" }]);
+  server.tables.user_garage = [{ id: "c", user_id: "a", model_slug: "x", notes: "old" }];
+  const { fake, prefs, as } = await load();
+  fake.respond(server.respond);
+  const view = renderHook(() => ({ read: prefs.useGarage(), remove: prefs.useDeleteGarageCar() }), as("a"));
+  await waitFor(() => expect(view.result.current.read.garage).toHaveLength(1));
+  await act(async () => { await view.result.current.remove.mutateAsync("c"); });
+  await act(async () => { await view.result.current.read.refetch(); });
+  expect(server.tables.user_garage).toEqual([]);
+  expect(view.result.current.read.garage).toEqual([]);
+  view.unmount();
+});

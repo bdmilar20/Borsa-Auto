@@ -197,7 +197,8 @@ const answer = <T,>({ data, error }: { data: T; error: unknown }): T => {
 };
 
 async function ownRows<T>(uid: string, reply: { data: T[] | null; error: unknown }): Promise<T[]> {
-  const rows = answer(reply) ?? [];
+  const rows = answer(reply);
+  if (!Array.isArray(rows)) throw new Error("Missing account rows");
   if (rows.length > 0) return rows;
   const { session } = (await supabase.auth.getSession()).data;
   if (session && session.user.id !== uid) throw new Error("The account changed during this request");
@@ -216,37 +217,47 @@ function useSaved<TValue, TEdit>(
   apply: (value: TValue, edit: TEdit) => TValue,
 ) {
   const query = useQuery({ queryKey: key, staleTime: STALE_MS, queryFn: load });
-  const pending = useMutationState({
-    filters: { mutationKey: key, status: "pending" },
-    select: (mutation) => mutation.state.variables as TEdit,
+  const edits = useMutationState({
+    filters: { mutationKey: key, exact: true },
+    select: ({ state }) => ({ status: state.status, edit: state.variables as TEdit }),
   });
   const { data } = query;
+  const pending = useMemo(() => edits.filter(({ status }) => status === "pending").map(({ edit }) => edit), [edits]);
   const value = useMemo(() => data && pending.reduce(apply, data.value), [data, pending, apply]);
-  return { ...query, value, source: data?.source };
+  const saveStatus = pending.length ? "pending" : edits[edits.length - 1]?.status;
+  return { ...query, value, source: data?.source, saveStatus };
 }
 
-export interface Confirmed<TValue> extends Loaded<(truth: TValue) => TValue> {
-  confirmed?: () => Promise<void>;
-}
+type Confirmed<TValue> = Loaded<(truth: TValue) => TValue>;
 
 export function useEdit<TEdit, TValue>(
   truthKey: readonly unknown[],
-  mutationFn: (edit: TEdit) => Promise<Confirmed<TValue>>,
+  save: (edit: TEdit, check: () => void) => Promise<Confirmed<TValue>>,
   { mutationKey = truthKey, onMutate }: { mutationKey?: readonly unknown[]; onMutate?: () => void } = {},
 ) {
   const qc = useQueryClient();
   const scope = { id: truthKey.join("/") };
+  const active = (context: unknown) => qc.getMutationCache().find({ predicate: (m) => m.state.context === context });
   return useMutation({
     mutationKey,
     scope,
-    mutationFn,
-    onMutate,
+    onMutate: (_edit: TEdit, context) => {
+      onMutate?.();
+      return context;
+    },
+    mutationFn: async (edit, context) => {
+      const check = () => {
+        if (!active(context)) throw new Error("Save discarded at sign-out");
+      };
+      check();
+      return save(edit, check);
+    },
     retry: (failures, error) => error instanceof ChangedElsewhere && failures < 3,
     retryDelay: 50,
-    onSuccess: async ({ value: update, source, confirmed }) => {
+    onSuccess: async ({ value: update, source }, _edit, context) => {
       await qc.cancelQueries({ queryKey: truthKey });
+      if (!active(context)) return;
       qc.setQueryData<Loaded<TValue>>(truthKey, (truth) => truth && { value: update(truth.value), source });
-      await confirmed?.();
     },
     onSettled: () => {
       const queued = qc.isMutating({ predicate: ({ options }) => options.scope?.id === scope.id });
@@ -259,7 +270,7 @@ const asRecord = (value: unknown): object => (typeof value === "object" && value
 
 async function readPreferences(uid: string) {
   const { data, error } = await supabase.from("user_preferences").select("*").eq("user_id", uid).maybeSingle();
-  return (await ownRows(uid, { data: data && [data], error }))[0] ?? null;
+  return (await ownRows(uid, { data: data ? [data] : [], error }))[0] ?? null;
 }
 
 async function loadPreferences(userId: string | undefined): Promise<Loaded<Preferences>> {
@@ -354,12 +365,17 @@ async function loadItems<TItem extends { id: string }, TEdit>(
       if (device.length === 0) return read(uid);
       await insert(uid, device);
       const items = await read(uid);
-      const unconfirmed = (item: TItem) => !items.some(({ id }) => id === item.id);
+      const byId = new Map(items.map((item) => [item.id, item]));
       await updateDevice(store, uid, (saved) => {
-        const kept = asItems<TItem>(saved).filter(unconfirmed);
+        const kept = asItems<TItem>(saved).filter((item) => {
+          const row = byId.get(item.id);
+          return !row || (Object.keys(row) as (keyof TItem)[]).some(
+            (key) => JSON.stringify(row[key]) !== JSON.stringify(item[key] ?? null),
+          );
+        });
         return kept.length > 0 ? kept : null;
       });
-      if (device.some(unconfirmed)) throw new Error(`Part of the ${store} on this device has not reached the account`);
+      if (device.some(({ id }) => !byId.has(id))) throw new Error(`Part of the ${store} on this device has not reached the account`);
       return items;
     },
     () => device,
@@ -373,14 +389,17 @@ const useItems = <TItem extends { id: string }, TEdit>(items: ItemStore<TItem, T
 
 function useItemEdit<TItem extends { id: string }, TEdit, TInput extends TEdit | string>(
   { store, apply }: ItemStore<TItem, TEdit>,
-  save: (uid: string, edit: TInput) => Promise<TItem | null>,
+  save: (uid: string, edit: TInput, check: () => void) => Promise<TItem | null>,
 ) {
   const userId = useAccountId();
-  return useEdit<TInput, TItem[]>(queryKeys[store](userId), (edit) =>
+  return useEdit<TInput, TItem[]>(queryKeys[store](userId), (edit, check) =>
     withFallback(
       userId,
       async (uid) => {
-        const stored = await save(uid, edit);
+        const stored = await save(uid, edit, check);
+        if (typeof edit === "string" && asItems<TItem>(readDevice(store, uid)).some(({ id }) => id === edit)) {
+          await updateDevice(store, uid, (saved) => apply(asItems(saved), edit));
+        }
         return (items: TItem[]) => (stored ? upsertById(items, stored) : apply(items, edit));
       },
       async () => {
@@ -452,8 +471,20 @@ async function writeList(uid: string, seen: ListRow | undefined, next: Watchlist
 
 const toLists = (rows: ListRow[]) => sortWatchlists(rows.map(watchlistFromRow));
 
-export async function saveStars(uid: string, stars: Stars): Promise<Watchlist[]> {
+async function deleteRow(table: "user_watchlists" | "user_garage", uid: string, id: string, version?: string) {
+  const deletion = supabase.from(table).delete().eq("id", id).eq("user_id", uid);
+  if (version !== undefined) deletion.eq("updated_at", version);
+  const deleted = await ownRows(uid, await deletion.select("id"));
+  if (deleted.length === 0) {
+    const remaining = await ownRows(uid, await supabase.from(table).select("id").eq("id", id).eq("user_id", uid));
+    if (remaining.length) throw new ChangedElsewhere("The row changed before deletion");
+  }
+  return null;
+}
+
+export async function saveStars(uid: string, pending: Stars | (() => Stars)): Promise<Watchlist[]> {
   const rows = await readLists(uid);
+  const stars = typeof pending === "function" ? pending() : pending;
   const lists = toLists(rows);
   const [seen, ...extra] = rows.filter((row) => isDefaultWatchlist(watchlistFromRow(row)));
   const slugs = applyStars(defaultSlugs(lists), stars);
@@ -463,7 +494,7 @@ export async function saveStars(uid: string, stars: Stars): Promise<Watchlist[]>
     lists.splice(0, lists.length, ...upsertById(lists, await writeList(uid, seen, next)));
   }
   for (const { id, updated_at } of extra) {
-    answer(await supabase.from("user_watchlists").delete().eq("id", id).eq("user_id", uid).eq("updated_at", updated_at));
+    await deleteRow("user_watchlists", uid, id, updated_at);
   }
   return sortWatchlists(lists.filter(({ id }) => !extra.some((row) => row.id === id)));
 }
@@ -489,16 +520,15 @@ export function useWatchlists() {
 }
 
 export const useSaveWatchlist = () =>
-  useItemEdit(WATCHLISTS, async (uid, edit: SaveWatchlistInput) => {
+  useItemEdit(WATCHLISTS, async (uid, edit: SaveWatchlistInput, check) => {
     const seen = (await readLists(uid)).find(({ id }) => id === edit.id);
+    check();
     if (!seen && edit.position === undefined) throw new Error("That watchlist no longer exists");
     return writeList(uid, seen, editList(seen && watchlistFromRow(seen), edit));
   });
 
 export const useDeleteWatchlist = () =>
-  useItemEdit(WATCHLISTS, async (uid, id: string) =>
-    answer(await supabase.from("user_watchlists").delete().eq("id", id).eq("user_id", uid)),
-  );
+  useItemEdit(WATCHLISTS, (uid, id: string) => deleteRow("user_watchlists", uid, id));
 
 const GARAGE_COLUMNS = "id, model_slug, year, purchase_price, purchase_date, notes";
 
@@ -539,6 +569,4 @@ export const useSaveGarageCar = () =>
   });
 
 export const useDeleteGarageCar = () =>
-  useItemEdit(GARAGE, async (uid, id: string) =>
-    answer(await supabase.from("user_garage").delete().eq("id", id).eq("user_id", uid)),
-  );
+  useItemEdit(GARAGE, (uid, id: string) => deleteRow("user_garage", uid, id));

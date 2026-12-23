@@ -593,22 +593,26 @@ Things that have cost a debugging round before.
   cannot break a page. A settings, garage or list save that storage refuses fails and says so.
 - **Data on the device.** `src/lib/deviceStore.ts` keeps settings, lists, garage and stars under
   `borsa.device.<store>.<user id or nobody>`, each record naming its owner. Changes run under
-  one Web Lock across tabs. The first account to sign in takes what "nobody" owns; browsers
-  without Web Locks leave it unclaimed. A device copy goes only after the server returns the
-  stored rows. The older `borsa.prefs.v1`, `borsa.garage.v1`, `borsa.watchlists.v1` and
+  the `borsa.device` Web Lock across tabs. The first account to sign in marks the "nobody"
+  record with its owner before copying it to the account key. An interrupted claim resumes
+  for that owner. Browsers without Web Locks leave unowned records unclaimed. Garage and
+  watchlist copies stay on the device until the server returns matching contents or the item is
+  deleted. The older `borsa.prefs.v1`, `borsa.garage.v1`, `borsa.watchlists.v1` and
   `borsa.watchlist.v1` keys cannot prove an owner, so they stay stored but are never read.
 - **Saved data and waiting edits.** The query cache holds only what the server returned. Screens
   add the pending mutations on top (`useSaved`, `useEdit` in `src/lib/preferences.ts`), so a
   failed edit disappears alone, and a refresh waits until no save is queued.
   `useSignOut` waits up to five seconds for the account's pending settings, garage and watchlist
   edits (excluding device-backed stars) and asks for confirmation on failure or timeout.
+  Only a successful sign-out removes abandoned mutations from the queue.
 - **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
   `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
   user to `safeNext(next)`. Without either, it waits while loading or while a nonempty
   `code` remains in the query, even after loading ends. Otherwise it redirects to login.
 - **Stars.** A star is a waiting edit (`src/lib/watchlist.ts`) kept on the device until the
-  account's default list confirms it. Each save reads the list again, applies the edits and
-  writes only if `updated_at` has not moved, so another device's stars survive. A new default
+  account's default list confirms it. Where available, a separate Web Lock per account
+  serializes sync across tabs. Each save reads the list, rechecks pending edits and writes
+  only if `updated_at` has not moved, so another device's stars survive. A new default
   list uses the user's ID as its row ID, so a second one cannot be created at the same time;
   older duplicates are merged into the first.
 - **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a

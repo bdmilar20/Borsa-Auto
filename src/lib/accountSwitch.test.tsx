@@ -113,7 +113,7 @@ it("sends one account's saves in order and keeps every change", async () => {
   view.unmount();
 });
 
-it("keeps a later settings save when an earlier one fails and its refresh is slow", async () => {
+it.each(["before", "after"])("keeps a later settings save queued %s a failure when its refresh is slow", async (when) => {
   let slow: Promise<unknown> | undefined;
   const view = await open();
   view.fake.respond((call) => {
@@ -123,11 +123,16 @@ it("keeps a later settings save when an earlier one fails and its refresh is slo
   });
   let release = () => {};
   slow = new Promise<void>((resolve) => { release = resolve; });
+  const saveDensity = () => act(() => view.result.current.savePrefs.mutate({ density: "compact" }));
   act(() => view.result.current.savePrefs.mutate({ budget: "lost" }));
+  if (when === "before") saveDensity();
   await view.reply(0, { error: { code: "500" } });
-  await waitFor(() => expect(view.result.current.prefs.isFetching).toBe(true));
-  act(() => view.result.current.savePrefs.mutate({ density: "compact" }));
+  if (when === "after") {
+    await waitFor(() => expect(view.result.current.prefs.isFetching).toBe(true));
+    saveDensity();
+  }
   await view.reply(1);
+  if (when === "before") await waitFor(() => expect(view.result.current.prefs.isFetching).toBe(true));
   await waitFor(() => expect(view.queryClient.isMutating()).toBe(0));
   slow = undefined;
   await act(async () => release());
@@ -219,7 +224,8 @@ it("keeps one account's device-only garage and settings from the next account", 
   expect(view.result.current.garage.garage).toEqual([car("a-car")]);
   view.unmount();
 
-  const later = await open(() => ({ data: null }), "b");
+  const later = await open((call) => ({ data: call.table === "user_preferences" ? null : [] }), "b");
+  expect(later.result.current.prefs.preferences.budget).toBeNull();
   expect(later.waiting).toEqual([]);
   expect(later.result.current.garage.garage).toEqual([]);
   later.unmount();

@@ -50,11 +50,11 @@ export class MemoryStorage implements Storage {
 }
 
 export function fakeLocks() {
-  let last: Promise<unknown> = Promise.resolve();
+  const last = new Map<string, Promise<unknown>>();
   return {
-    request: vi.fn((_name: string, run: () => unknown) => {
-      const next = last.then(run);
-      last = next.catch(() => undefined);
+    request: vi.fn((name: string, run: () => unknown) => {
+      const next = (last.get(name) ?? Promise.resolve()).then(run);
+      last.set(name, next.catch(() => undefined));
       return next;
     }),
   };

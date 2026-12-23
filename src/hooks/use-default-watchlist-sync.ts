@@ -12,9 +12,20 @@ export function useDefaultWatchlistSync() {
   const { watchlists, source } = useWatchlists();
   const { mutate } = useEdit<void, Watchlist[]>(queryKeys.watchlists(userId), async () => {
     if (!userId) throw new Error("Stars sync needs an account");
-    const sent: Stars = readStars(userId);
-    const saved = await saveStars(userId, sent);
-    return { value: () => saved, source: "supabase", confirmed: () => forgetStars(userId, sent) };
+    const sync = async () => {
+      let sent: Stars = {};
+      const saved = await saveStars(userId, () => {
+        sent = readStars(userId);
+        return sent;
+      });
+      const key = queryKeys.watchlists(userId);
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, { value: saved, source: "supabase" });
+      await forgetStars(userId, sent);
+      return saved;
+    };
+    const saved = await (navigator.locks ? navigator.locks.request(`borsa.stars.${userId}`, sync) : sync());
+    return { value: () => saved, source: "supabase" };
   }, { mutationKey: queryKeys.stars(userId) });
 
   const unsettled = Object.keys(stars).length > 0 || watchlists.filter(isDefaultWatchlist).length > 1;

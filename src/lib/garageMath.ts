@@ -33,8 +33,9 @@ export interface GarageTotals {
   change: GainLoss | null;
 }
 
-export function totals(holdings: Holding<ModelLike>[]): GarageTotals {
-  let costBasis = 0;
+export function totals(holdings: Holding<ModelLike>[], garage = holdings.map(({ car }) => car)): GarageTotals {
+  const costBasis = garage.reduce((sum, car) => sum + (car.purchasePrice ?? 0), 0);
+  let comparableCost = 0;
   let marketValue = 0;
   let costedValue = 0;
   let costedCount = 0;
@@ -42,7 +43,7 @@ export function totals(holdings: Holding<ModelLike>[]): GarageTotals {
     const value = marketValueOf(model);
     if (value != null) marketValue += value;
     if (car.purchasePrice != null && car.purchasePrice > 0 && value != null) {
-      costBasis += car.purchasePrice;
+      comparableCost += car.purchasePrice;
       costedValue += value;
       costedCount += 1;
     }
@@ -52,7 +53,7 @@ export function totals(holdings: Holding<ModelLike>[]): GarageTotals {
     marketValue,
     costedValue,
     costedCount,
-    change: costedCount > 0 ? gainLoss(costBasis, costedValue) : null,
+    change: gainLoss(comparableCost, costedValue),
   };
 }
 
