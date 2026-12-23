@@ -596,15 +596,18 @@ Things that have cost a debugging round before.
   the `borsa.device` Web Lock across tabs. The first account to sign in marks the "nobody"
   record with its owner before copying it to the account key. An interrupted claim resumes
   for that owner. Browsers without Web Locks leave unowned records unclaimed. Garage and
-  watchlist copies stay on the device until the server returns matching contents or the item is
-  deleted. The older `borsa.prefs.v1`, `borsa.garage.v1`, `borsa.watchlists.v1` and
-  `borsa.watchlist.v1` keys cannot prove an owner, so they stay stored but are never read.
+  watchlist copies stay on the device until the server returns them. A copy that differs from the
+  account's moves to `borsa.device.<store>.conflict.<user id>`, which is kept but never uploaded.
+  The older `borsa.prefs.v1`, `borsa.garage.v1`, `borsa.watchlists.v1` and `borsa.watchlist.v1`
+  keys cannot prove an owner, so they stay stored but are never read.
 - **Saved data and waiting edits.** The query cache holds only what the server returned. Screens
   add the pending mutations on top (`useSaved`, `useEdit` in `src/lib/preferences.ts`), so a
   failed edit disappears alone, and a refresh waits until no save is queued.
   `useSignOut` waits up to five seconds for the account's pending settings, garage and watchlist
   edits (excluding device-backed stars) and asks for confirmation on failure or timeout.
-  Only a successful sign-out removes abandoned mutations from the queue.
+  `src/lib/saveGate.ts` holds every write while a sign-out is under way, then sends or drops it.
+  An edit to a list in the settings is a function applied to the row read just before the save, so
+  a refused choice is not sent again with the next one.
 - **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
   `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
   user to `safeNext(next)`. Without either, it waits while loading or while a nonempty

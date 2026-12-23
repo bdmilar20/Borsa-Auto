@@ -19,6 +19,7 @@ import ModelPhoto from "@/components/car/ModelPhoto";
 import { MoversSection, PriceDistribution, TopSalesTable } from "@/components/research/BriefSections";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { familyOf } from "@/lib/marketModel";
+import { setWatched } from "@/lib/watchlist";
 import Garage from "@/pages/Garage";
 import Research from "@/pages/Research";
 import { stubDevice } from "@/test/accounts";
@@ -212,5 +213,17 @@ it("reports a failed list creation on a full device", async () => {
   expect(defined(container.querySelector('button[type="submit"]'))).toBeEnabled();
   act(() => defined(input.form).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   await says("Your last change was not saved.");
+  expect(container).not.toHaveTextContent("Saved on this device");
+});
+
+it("does not say a star is saved on a device that is full", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { storage } = stubDevice();
+  storage.fill();
+  show(<Garage />, { user_watchlists: { error: { code: "PGRST205" } }, model_price_stats: { data: [stats] } });
+  openWatchlists();
+  await says("Saved on this device");
+  await act(() => setWatched("u1", "bmw/m3", true));
+  expect(container).toHaveTextContent("Your last change was not saved.");
   expect(container).not.toHaveTextContent("Saved on this device");
 });

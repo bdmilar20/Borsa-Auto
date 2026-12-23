@@ -519,7 +519,8 @@ it("shows server rows and keeps conflicting device contents across reloads", asy
     await waitFor(() => expect(view.result.current.cars.isSuccess && view.result.current.lists.isSuccess).toBe(true));
     expect(view.result.current.cars.garage[0].notes).toBe("old");
     expect(view.result.current.lists.watchlists[0].modelSlugs).toEqual(["old"]);
-    expect([storage.saved("garage", "a"), storage.saved("watchlists", "a")]).toEqual([[car], [list]]);
+    expect([storage.saved("garage", "a"), storage.saved("watchlists", "a")]).toEqual([null, null]);
+    expect([storage.saved("garage.conflict", "a"), storage.saved("watchlists.conflict", "a")]).toEqual([[car], [list]]);
     view.unmount();
   }
 });
@@ -568,5 +569,34 @@ it("does not bring back a deleted car whose device copy differed", async () => {
   await act(async () => { await view.result.current.read.refetch(); });
   expect(server.tables.user_garage).toEqual([]);
   await waitFor(() => expect(view.result.current.read.garage).toEqual([]));
+  view.unmount();
+});
+
+it("does not upload a conflicting copy again after another device deletes the row", async () => {
+  storage.save("garage", "a", [{ id: "c", modelSlug: "x", notes: "new" }]);
+  storage.save("watchlists", "a", [{ id: "extra", name: "Watchlist", position: 0, modelSlugs: ["unstarred"] }]);
+  server.tables.user_garage = [{ id: "c", user_id: "a", model_slug: "x", notes: "old" }];
+  server.tables.user_watchlists = [{ id: "extra", user_id: "a", name: "Watchlist", position: 0, model_slugs: [] }];
+  const { fake, prefs, as } = await load();
+  fake.respond(server.respond);
+  const view = renderHook(() => ({ cars: prefs.useGarage(), lists: prefs.useWatchlists() }), as("a"));
+  await waitFor(() => expect(view.result.current.cars.isSuccess && view.result.current.lists.isSuccess).toBe(true));
+  server.tables.user_garage = [];
+  server.tables.user_watchlists = [];
+  await act(async () => { await Promise.all([view.result.current.cars.refetch(), view.result.current.lists.refetch()]); });
+  expect(server.tables).toMatchObject({ user_garage: [], user_watchlists: [] });
+  await waitFor(() => expect([view.result.current.cars.garage, view.result.current.lists.watchlists]).toEqual([[], []]));
+  view.unmount();
+});
+
+it.each(["model_slugs", "name", "position"])("does not edit a watchlist that came back without its %s", async (column) => {
+  const row = { id: "l", user_id: "a", name: "Mine", position: 1, model_slugs: ["kept"] };
+  server = accountServer({ user_watchlists: [row] });
+  const { fake, prefs, as } = await load();
+  fake.respond((call) => (isWrite(call) ? server.handle(call) : { data: [{ ...server.tables.user_watchlists[0], [column]: undefined }] }));
+  const view = renderHook(() => ({ read: prefs.useWatchlists(), save: prefs.useSaveWatchlist() }), as("a"));
+  await waitFor(() => expect(view.result.current.read.isSuccess).toBe(true));
+  expect(await failure(() => view.result.current.save.mutateAsync({ id: "l", stars: { added: true } }))).toBeInstanceOf(Error);
+  expect(server.tables.user_watchlists[0]).toMatchObject(row);
   view.unmount();
 });

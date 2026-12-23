@@ -1,7 +1,7 @@
 import { reportError } from "@/lib/reportError";
 
 export type Owner = string | null;
-export type DeviceStore = "preferences" | "watchlists" | "garage" | "stars";
+export type DeviceStore = "preferences" | "watchlists" | "garage" | "stars" | "watchlists.conflict" | "garage.conflict";
 
 const LOCK = "borsa.device";
 

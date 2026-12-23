@@ -1,4 +1,4 @@
-import type { Preferences } from "@/lib/preferences";
+import { listChange, type Preferences, type PreferencesEdit } from "@/lib/preferences";
 import { decodeOwned, encodeOwned, type OwnedRef } from "@/lib/garageMath";
 
 
@@ -91,6 +91,18 @@ export const answersToPatch = (a: Partial<Answers>): Partial<Preferences> => ({
   ...(a.owned !== undefined && { ownedCars: a.owned.map(encodeOwned) }),
   ...(a.budget !== undefined && { budget: a.budget }),
 });
+
+export function answersToEdit(shown: Answers, patch: Partial<Answers>): PreferencesEdit {
+  const uses = listChange(shown.uses, patch.uses ?? shown.uses);
+  const makes = listChange(shown.makes, patch.makes ?? shown.makes);
+  const eras = listChange(shown.eras, patch.eras ?? shown.eras);
+  return (current) => ({
+    ...answersToPatch(patch),
+    ...(patch.uses && { uses: uses(current.uses) }),
+    ...(patch.makes && { interestsMakes: makes(current.interestsMakes) }),
+    ...(patch.eras && { interestsEras: eras(current.interestsEras) }),
+  });
+}
 
 export const toggleIn = (list: string[], value: string): string[] =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];

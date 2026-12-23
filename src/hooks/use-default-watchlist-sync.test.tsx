@@ -539,3 +539,12 @@ it("shows the saved list before it drops the waiting star", async () => {
   expect(shown).toEqual([expect.objectContaining({ value: [expect.objectContaining({ modelSlugs: ["remote/a", "new/car"] })] })]);
   view.unmount();
 });
+
+it.each([true, false])("keeps every star and the waiting edit when the list comes back without its models (%s)", async (on) => {
+  const view = await open("a");
+  server.intercept = (call) => (isWrite(call) ? undefined : { data: [{ ...server.tables.user_watchlists[0], model_slugs: undefined }] });
+  await (on ? view.star("new/car") : view.unstar("remote/a"));
+  expect(server.stars("a")).toEqual([["remote/a"]]);
+  expect(storage.saved("stars", "a")).toEqual(on ? { "new/car": true } : { "remote/a": false });
+  view.unmount();
+});

@@ -5,6 +5,7 @@ import { reportError } from "@/lib/reportError";
 import { useAuth } from "@/lib/useAuth";
 
 const unwritten = new Map<Owner, Stars>();
+const refused = new Set<Owner>();
 const listeners = new Set<() => void>();
 const notifyAll = () => listeners.forEach((notify) => notify());
 
@@ -28,7 +29,9 @@ export async function setWatched(owner: Owner, id: string, watched: boolean) {
       return orNothing(pick(written, (_slug, on) => on || owner !== null));
     });
     unwritten.set(owner, pick(unwritten.get(owner), (slug, on) => written[slug] !== on));
+    refused.delete(owner);
   } catch (error) {
+    refused.add(owner);
     reportError("watchlist.device", error);
   }
   notifyAll();
@@ -44,6 +47,9 @@ export async function forgetStars(owner: string, saved: Stars) {
   }
   notifyAll();
 }
+
+export const useStarsRefused = (owner: Owner) =>
+  useSyncExternalStore(subscribe, () => refused.has(owner) && orNothing(unwritten.get(owner) ?? {}) !== null);
 
 export async function claimStars(owner: string) {
   await claimDevice("stars", owner, (own, unowned) => ({ ...pick(unowned, (_slug, on) => on), ...pick(own, () => true) }));

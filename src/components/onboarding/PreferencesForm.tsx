@@ -6,7 +6,7 @@ import { useMarketModels } from "@/lib/auctionsQueries";
 import { CHART_RANGES } from "@/lib/marketMetrics";
 import { useUpdatePreferences, usePreferences, type Density } from "@/lib/preferences";
 import ChipToggle from "./ChipToggle";
-import { QUESTION_TITLES, answersFromPreferences, answersToPatch, type Answers } from "./answers";
+import { QUESTION_TITLES, answersFromPreferences, answersToEdit, type Answers } from "./answers";
 import { BudgetQuestion, InterestsQuestion, OwnershipQuestion, UsesQuestion } from "./Questions";
 
 const DENSITIES: { key: Density; label: string }[] = [
@@ -29,7 +29,7 @@ const PreferencesForm = () => {
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
-  const change = (patch: Partial<Answers>) => update.mutate(answersToPatch(patch));
+  const change = (patch: Partial<Answers>) => update.mutate(answersToEdit(answers, patch));
 
   if (unavailable) return <PanelMessage>Your settings are unavailable right now.</PanelMessage>;
 

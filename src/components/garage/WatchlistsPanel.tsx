@@ -29,7 +29,7 @@ import {
   type Watchlist,
 } from "@/lib/preferences";
 import { useAuth } from "@/lib/useAuth";
-import { setWatched, useWatchlist } from "@/lib/watchlist";
+import { setWatched, useStarsRefused, useWatchlist } from "@/lib/watchlist";
 import ModelPicker from "./ModelPicker";
 
 interface WatchlistsPanelProps {
@@ -57,6 +57,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
   const remove = useDeleteWatchlist();
   const owner = useAuth().session?.user.id ?? null;
   const defaultIds = useWatchlist();
+  const starsRefused = useStarsRefused(owner);
   const [range, setRange] = useState<RangeKey>(defaultRange);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -245,7 +246,7 @@ const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: Watchli
         );
       })}
 
-      {saveStatus === "error" ? (
+      {saveStatus === "error" || starsRefused ? (
         <PanelMessage>Your last change was not saved. Try again.</PanelMessage>
       ) : source === "local" && saveStatus !== "pending" && (
         <p className="text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { queryKeys } from "@/lib/queryKeys";
+import { holdSaves } from "@/lib/saveGate";
 import { after } from "@/lib/timers";
 import { useAuth } from "@/lib/useAuth";
 
@@ -70,7 +71,7 @@ export function useSignOut(scope?: "global") {
         if (result === "cancelled") return;
         if (result === "warn") return setConfirm(true);
       }
-      const { error } = await (scope ? supabase.auth.signOut({ scope }) : supabase.auth.signOut());
+      const { error } = await holdSaves(() => (scope ? supabase.auth.signOut({ scope }) : supabase.auth.signOut()));
       if (error) return setNote(error.message);
       const cache = qc.getMutationCache();
       for (const mutation of cache.findAll({ predicate, status: "pending" })) cache.remove(mutation);

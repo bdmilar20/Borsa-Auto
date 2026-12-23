@@ -3,6 +3,8 @@ import { useQuery, useMutation, useMutationState, useQueryClient } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { claimDevice, readDevice, updateDevice } from "@/lib/deviceStore";
 import { queryKeys } from "@/lib/queryKeys";
+import { reportError } from "@/lib/reportError";
+import { currentVisit, waitForVisit, type Visit } from "@/lib/saveGate";
 import type { Json, TablesInsert } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/useAuth";
 import type { RangeKey } from "@/lib/marketMetrics";
@@ -79,9 +81,17 @@ export function normalizePreferences(raw: Partial<Preferences> | null | undefine
   };
 }
 
-export function mergePreferences(base: Preferences, patch: Partial<Preferences>): Preferences {
-  return normalizePreferences({ ...base, ...patch });
+export type PreferencesEdit = Partial<Preferences> | ((current: Preferences) => Partial<Preferences>);
+
+export function mergePreferences(base: Preferences, edit: PreferencesEdit): Preferences {
+  return normalizePreferences({ ...base, ...(typeof edit === "function" ? edit(base) : edit) });
 }
+
+export const listChange = (before: string[], after: string[]) => {
+  const added = after.filter((item) => !before.includes(item));
+  const removed = before.filter((item) => !after.includes(item));
+  return (current: string[]) => [...new Set([...current.filter((item) => !removed.includes(item)), ...added])];
+};
 
 type Row = Record<string, unknown>;
 
@@ -230,33 +240,34 @@ function useSaved<TValue, TEdit>(
 
 type Confirmed<TValue> = Loaded<(truth: TValue) => TValue>;
 
+const visits = new WeakMap<object, Visit>();
+
 export function useEdit<TEdit, TValue>(
   truthKey: readonly unknown[],
-  save: (edit: TEdit, check: () => void) => Promise<Confirmed<TValue>>,
+  save: (edit: TEdit, check: () => Promise<void>) => Promise<Confirmed<TValue>>,
   { mutationKey = truthKey, onMutate }: { mutationKey?: readonly unknown[]; onMutate?: () => void } = {},
 ) {
   const qc = useQueryClient();
   const scope = { id: truthKey.join("/") };
-  const active = (context: unknown) => qc.getMutationCache().find({ predicate: (m) => m.state.context === context });
   return useMutation({
     mutationKey,
     scope,
     onMutate: (_edit: TEdit, context) => {
       onMutate?.();
-      return context;
+      const visit = currentVisit();
+      visits.set(context, visit);
+      return visit;
     },
     mutationFn: async (edit, context) => {
-      const check = () => {
-        if (!active(context)) throw new Error("Save discarded at sign-out");
-      };
-      check();
+      const check = () => waitForVisit(visits.get(context) ?? currentVisit());
+      await check();
       return save(edit, check);
     },
     retry: (failures, error) => error instanceof ChangedElsewhere && failures < 3,
     retryDelay: 50,
-    onSuccess: async ({ value: update, source }, _edit, context) => {
+    onSuccess: async ({ value: update, source }, _edit, visit) => {
+      if (visit.ended) return;
       await qc.cancelQueries({ queryKey: truthKey });
-      if (!active(context)) return;
       qc.setQueryData<Loaded<TValue>>(truthKey, (truth) => truth && { value: update(truth.value), source });
     },
     onSettled: () => {
@@ -312,12 +323,14 @@ export function useUpdatePreferences() {
   const userId = useAccountId();
   const qc = useQueryClient();
   const key = queryKeys.preferences(userId);
-  return useEdit<Partial<Preferences>, Preferences>(
+  return useEdit<PreferencesEdit, Preferences>(
     key,
-    (patch) =>
+    (edit, check) =>
       withFallback(
         userId,
         async (uid) => {
+          const patch = typeof edit === "function" ? edit(preferencesFromRow(await readPreferences(uid))) : edit;
+          await check();
           const [stored] =
             answer(
               await supabase.from("user_preferences").upsert(preferencesToRow(uid, patch), { onConflict: "user_id" }).select("*"),
@@ -326,8 +339,9 @@ export function useUpdatePreferences() {
           return () => preferencesFromRow(stored);
         },
         async () => {
+          await check();
           const saved = await updateDevice("preferences", userId ?? null, (device) =>
-            mergePreferences(normalizePreferences(asRecord(device)), patch),
+            mergePreferences(normalizePreferences(asRecord(device)), edit),
           );
           return () => saved;
         },
@@ -366,15 +380,22 @@ async function loadItems<TItem extends { id: string }, TEdit>(
       await insert(uid, device);
       const items = await read(uid);
       const byId = new Map(items.map((item) => [item.id, item]));
-      await updateDevice(store, uid, (saved) => {
-        const kept = asItems<TItem>(saved).filter((item) => {
-          const row = byId.get(item.id);
-          return !row || (Object.keys(row) as (keyof TItem)[]).some(
-            (key) => JSON.stringify(row[key]) !== JSON.stringify(item[key] ?? null),
-          );
+      const differs = (item: TItem) => {
+        const row = byId.get(item.id);
+        return row && (Object.keys(row) as (keyof TItem)[]).some((key) => JSON.stringify(row[key]) !== JSON.stringify(item[key] ?? null));
+      };
+      const conflicts = device.filter(differs);
+      try {
+        if (conflicts.length > 0) {
+          await updateDevice(`${store}.conflict`, uid, (saved) => conflicts.reduce(upsertById, asItems<TItem>(saved)));
+        }
+        await updateDevice(store, uid, (saved) => {
+          const waiting = asItems<TItem>(saved).filter(({ id }) => !byId.has(id));
+          return waiting.length > 0 ? waiting : null;
         });
-        return kept.length > 0 ? kept : null;
-      });
+      } catch (error) {
+        reportError(`${store}.device`, error);
+      }
       if (device.some(({ id }) => !byId.has(id))) throw new Error(`Part of the ${store} on this device has not reached the account`);
       return items;
     },
@@ -389,7 +410,7 @@ const useItems = <TItem extends { id: string }, TEdit>(items: ItemStore<TItem, T
 
 function useItemEdit<TItem extends { id: string }, TEdit, TInput extends TEdit | string>(
   { store, apply }: ItemStore<TItem, TEdit>,
-  save: (uid: string, edit: TInput, check: () => void) => Promise<TItem | null>,
+  save: (uid: string, edit: TInput, check: () => Promise<void>) => Promise<TItem | null>,
 ) {
   const userId = useAccountId();
   return useEdit<TInput, TItem[]>(queryKeys[store](userId), (edit, check) =>
@@ -397,12 +418,10 @@ function useItemEdit<TItem extends { id: string }, TEdit, TInput extends TEdit |
       userId,
       async (uid) => {
         const stored = await save(uid, edit, check);
-        if (typeof edit === "string" && asItems<TItem>(readDevice(store, uid)).some(({ id }) => id === edit)) {
-          await updateDevice(store, uid, (saved) => apply(asItems(saved), edit));
-        }
         return (items: TItem[]) => (stored ? upsertById(items, stored) : apply(items, edit));
       },
       async () => {
+        await check();
         const saved = await updateDevice(store, userId ?? null, (device) => apply(asItems(device), edit));
         return () => saved;
       },
@@ -466,7 +485,14 @@ async function writeList(uid: string, seen: ListRow | undefined, next: Watchlist
   if (error && error.code !== UNIQUE_VIOLATION) throw error;
   const stored = data?.[0];
   if (!stored) throw new ChangedElsewhere("The watchlist changed elsewhere before this save");
-  return watchlistFromRow(stored);
+  return wholeList(stored);
+}
+
+function wholeList(row: ListRow): Watchlist {
+  if (!Array.isArray(row.model_slugs) || typeof row.name !== "string" || typeof row.position !== "number") {
+    throw new Error("The watchlist came back incomplete");
+  }
+  return watchlistFromRow(row);
 }
 
 const toLists = (rows: ListRow[]) => sortWatchlists(rows.map(watchlistFromRow));
@@ -487,8 +513,9 @@ export async function saveStars(uid: string, pending: Stars | (() => Stars)): Pr
   const stars = typeof pending === "function" ? pending() : pending;
   const lists = toLists(rows);
   const [seen, ...extra] = rows.filter((row) => isDefaultWatchlist(watchlistFromRow(row)));
+  extra.forEach(wholeList);
   const slugs = applyStars(defaultSlugs(lists), stars);
-  const kept = seen && watchlistFromRow(seen);
+  const kept = seen && wholeList(seen);
   if (kept ? kept.modelSlugs.join() !== slugs.join() : slugs.length > 0) {
     const next = { id: kept?.id ?? uid, name: DEFAULT_WATCHLIST_NAME, modelSlugs: slugs, position: 0 };
     lists.splice(0, lists.length, ...upsertById(lists, await writeList(uid, seen, next)));
@@ -522,9 +549,9 @@ export function useWatchlists() {
 export const useSaveWatchlist = () =>
   useItemEdit(WATCHLISTS, async (uid, edit: SaveWatchlistInput, check) => {
     const seen = (await readLists(uid)).find(({ id }) => id === edit.id);
-    check();
+    await check();
     if (!seen && edit.position === undefined) throw new Error("That watchlist no longer exists");
-    return writeList(uid, seen, editList(seen && watchlistFromRow(seen), edit));
+    return writeList(uid, seen, editList(seen && wholeList(seen), edit));
   });
 
 export const useDeleteWatchlist = () =>

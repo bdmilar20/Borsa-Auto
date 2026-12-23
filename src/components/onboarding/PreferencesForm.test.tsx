@@ -155,3 +155,23 @@ it("keeps pending and failed status across Settings remounts for this account", 
   mount();
   await waitFor(() => expect(container).toHaveTextContent("Saved to your account"));
 });
+
+it("does not send a refused choice again with the next choice in the same question", async () => {
+  render(false);
+  await waitFor(() => expect(container).toHaveTextContent("Saved to your account"));
+  const server = accountServer({ user_preferences: [{ user_id: "u1", uses: ["buying"] }] });
+  let refuse = () => {};
+  const held = new Promise<void>((resolve) => { refuse = resolve; });
+  let first = true;
+  supabaseFake.respond((call) => {
+    if (!first || !isWrite(call)) return server.handle(call);
+    first = false;
+    return held.then(() => ({ error: { code: "500" } }));
+  });
+  choose("Selling");
+  await waitFor(() => expect(container).toHaveTextContent("Saving…"));
+  choose("Following the market");
+  await act(async () => refuse());
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(server.tables.user_preferences[0].uses).toEqual(["buying", "following-market"]);
+});

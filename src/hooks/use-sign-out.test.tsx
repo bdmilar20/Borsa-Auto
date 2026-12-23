@@ -7,6 +7,8 @@ import TopNav from "@/components/layout/TopNav";
 import Sessions from "@/components/settings/Sessions";
 import { useDefaultWatchlistSync } from "@/hooks/use-default-watchlist-sync";
 import { usePreferences, useSaveGarageCar, useSaveWatchlist, useUpdatePreferences } from "@/lib/preferences";
+import { readDevice } from "@/lib/deviceStore";
+import { sleep } from "@/lib/timers";
 import { AuthContext } from "@/lib/useAuth";
 import { readStars, setWatched } from "@/lib/watchlist";
 import { accountServer, isWrite, sessionFor, stubDevice } from "@/test/accounts";
@@ -256,4 +258,42 @@ it("discards a list waiting for its read and preserves device stars", async () =
   expect(result.current.path).toBe("/login");
   expect(writes).toHaveLength(0);
   expect(readStars("a")).toEqual({ waiting: true });
+});
+
+it.each([true, false])("holds paused saves while signing out, then drops or sends them (%s)", async (success) => {
+  const { result, server, writes, reply } = await open();
+  onlineManager.setOnline(false);
+  await act(async () => result.current.settings({ budget: "abandoned" }));
+  let answer = (_reply: { error: unknown }) => {};
+  signOut.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  vi.useFakeTimers();
+  await click(everywhere());
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  vi.useRealTimers();
+  await click(control("Sign out anyway"));
+  await act(async () => onlineManager.setOnline(true));
+  await act(() => sleep(20));
+  expect(writes).toHaveLength(0);
+  await act(async () => answer({ error: success ? null : { message: "Try again" } }));
+  if (!success) await reply();
+  await act(() => sleep(20));
+  expect(writes).toHaveLength(0);
+  expect(server.tables.user_preferences[0].budget).toBe(success ? undefined : "abandoned");
+});
+
+it("does not keep an abandoned list on the device when its reply says the table is missing", async () => {
+  const { result, server } = await open();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  server.intercept = (call) => (call.table === "user_watchlists" ? held.then(() => ({ error: { code: "PGRST205" } })) : undefined);
+  act(() => result.current.list({ id: "abandoned", name: "Abandoned", position: 1 }));
+  vi.useFakeTimers();
+  await click(everywhere());
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  vi.useRealTimers();
+  await click(control("Sign out anyway"));
+  expect(result.current.path).toBe("/login");
+  release();
+  await act(() => sleep(20));
+  expect(readDevice("watchlists", "a")).toBeNull();
 });

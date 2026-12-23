@@ -17,12 +17,12 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 - A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
   them. Older browser data that does not say whose it is stays stored, but is no longer shown or
   added to an account. When a car or list on the device conflicts with the account copy,
-  the account copy is shown and the device copy is kept.
+  the account copy is shown and the device copy is set aside on the device, never uploaded again.
 - Settings, garage and watchlist changes made in quick succession are saved in order. When one fails,
-  only that change is undone.
+  only that change is undone, and it is not sent again with the next one.
 - Stars added in two tabs or on two devices are all kept, and two default watchlists become one.
 - Settings save only the answers you change and show the save status when reopened.
-  Watchlists also report failed saves on a full device.
+  Watchlists, including starred models, also report failed saves on a full device.
 - Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
   longer show zeros, empty lists or endless loading when their data is loading or failed to load.
 - Garage cost basis includes all recorded purchases. Market value and gain show how many
@@ -30,7 +30,7 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 - Models with no known years no longer show year 0.
 - The data quality page says so when its report, alerts or stage times are empty or incomplete, instead
   of reporting zeros, no alerts or every stage on time.
-- Bring a Trailer lookups reject empty, cut-short and maintenance pages. The daily run
+- Bring a Trailer lookups reject empty, cut-short, maintenance and other non-listing pages. The daily run
   still tolerates occasional listing lookup failures.
 - A watchlist shows no count while it loads.
 
