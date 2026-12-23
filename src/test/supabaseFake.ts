@@ -10,7 +10,7 @@ export interface Reply {
   count?: number | null;
 }
 
-type Responder = (call: Call) => Reply;
+type Responder = (call: Call) => Reply | Promise<Reply>;
 
 function builder(call: Call, respond: () => Responder): unknown {
   const proxy: unknown = new Proxy(
@@ -35,6 +35,7 @@ function builder(call: Call, respond: () => Responder): unknown {
 }
 
 function createSupabaseFake() {
+  let signedIn: string | null = null;
   const calls: Call[] = [];
   let responder: Responder = () => ({ data: [] });
   const start = (table: string) => {
@@ -45,16 +46,21 @@ function createSupabaseFake() {
   return {
     calls,
     client: {
+      auth: { getSession: async () => ({ data: { session: signedIn ? { user: { id: signedIn } } : null }, error: null }) },
       from: (table: string) => start(table),
       rpc: (name: string, args?: unknown) => {
         const b = start(`rpc:${name}`) as { args: (a: unknown) => unknown };
         return b.args(args);
       },
     },
+    signIn(id: string | null) {
+      signedIn = id;
+    },
     respond(fn: Responder) {
       responder = fn;
     },
     reset() {
+      signedIn = null;
       calls.length = 0;
       responder = () => ({ data: [] });
     },

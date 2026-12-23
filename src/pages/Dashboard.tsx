@@ -11,11 +11,12 @@ import WatchlistPanel from "@/components/dashboard/WatchlistPanel";
 import CustomizeSheet from "@/components/dashboard/CustomizeSheet";
 import DashboardGrid from "@/components/dashboard/DashboardGrid";
 import { PanelFrameContext } from "@/components/dashboard/panelFrame";
+import PanelMessage from "@/components/shared/PanelMessage";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePersistentState } from "@/hooks/use-persistent-state";
 import { useWindowEvent } from "@/hooks/use-window-event";
 import { CHART_RANGES, RangeKey, isRangeKey, rangeLabel } from "@/lib/marketMetrics";
-import { DEFAULT_PREFERENCES, usePreferences, useUpdatePreferences } from "@/lib/preferences";
+import { DEFAULT_PREFERENCES, listChange, usePreferences, useUpdatePreferences } from "@/lib/preferences";
 import { DEFAULT_LAYOUT, PanelId, resolveOrder, toggleHidden, visiblePanels } from "@/lib/dashboardLayout";
 import { DEFAULT_GRIDS, readingOrder, sanitizeGrid, type GridBreakpoint, type GridLayout, type StoredGrids } from "@/lib/dashboardGrid";
 import { useDashboardBreakpoint } from "@/lib/useDashboardBreakpoint";
@@ -32,7 +33,7 @@ const toolbarButton =
 
 const Dashboard = () => {
   useDocumentTitle("Dashboard");
-  const { preferences } = usePreferences();
+  const { preferences, unavailable } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const [legacyRange, setLegacyRange] = usePersistentState<string>("borsa.dashboard.range", DEFAULT_PREFERENCES.defaultRange);
   const breakpoint = useDashboardBreakpoint();
@@ -65,20 +66,23 @@ const Dashboard = () => {
 
   const saveGrid = useCallback(
     (next: GridLayout) =>
-      updatePreferences.mutate({
-        layout: { ...preferences.layout, grid: { ...preferences.layout.grid, [gridKey]: next } },
-      }),
-    [gridKey, preferences.layout, updatePreferences],
+      updatePreferences.mutate(({ layout }) => ({
+        layout: { ...layout, grid: { ...layout.grid, [gridKey]: next } },
+      })),
+    [gridKey, updatePreferences],
   );
 
   const togglePanel = (id: PanelId) => {
-    const nextHidden = toggleHidden(hidden, id);
-    const nextVisible = visiblePanels(order, nextHidden);
-    const grid: StoredGrids = {};
-    for (const key of Object.keys(stored) as GridBreakpoint[]) {
-      grid[key] = sanitizeGrid(stored[key], nextVisible, DEFAULT_GRIDS[key]);
-    }
-    updatePreferences.mutate({ layout: { order: resolveOrder(order), hidden: nextHidden, grid } });
+    const change = listChange(hidden, toggleHidden(hidden, id));
+    updatePreferences.mutate(({ layout: { order, hidden, grid: stored = {} } }) => {
+      const nextHidden = change(hidden);
+      const nextVisible = visiblePanels(order, nextHidden);
+      const grid: StoredGrids = {};
+      for (const key of Object.keys(stored) as GridBreakpoint[]) {
+        grid[key] = sanitizeGrid(stored[key], nextVisible, DEFAULT_GRIDS[key]);
+      }
+      return { layout: { order: resolveOrder(order), hidden: nextHidden, grid } };
+    });
   };
 
   const resetLayout = () => updatePreferences.mutate({ layout: DEFAULT_LAYOUT, density: DEFAULT_PREFERENCES.density });
@@ -164,6 +168,8 @@ const Dashboard = () => {
           </>
         )}
       </div>
+
+      {unavailable && <PanelMessage className="mb-3">Your settings are unavailable right now.</PanelMessage>}
 
       <div style={DENSITY_VARS[preferences.density] ?? DENSITY_VARS.comfortable}>
         {breakpoint === "flow" ? (

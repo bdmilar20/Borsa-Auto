@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defined } from "../../src/test/defined";
-import { deleteStale, makeFromUrl, parseLivePayload, slugifyMake, toLiveRow } from "./live";
+import { deleteStale, fetchKnownMakes, makeFromUrl, parseLivePayload, slugifyMake, toLiveRow } from "./live";
 
 const makes = new Map([
   ["mercedes-benz", "Mercedes-Benz"],
@@ -61,6 +61,7 @@ describe("slugifyMake", () => {
   it("matches BaT's listing-slug spelling", () => {
     expect(slugifyMake("Mercedes-Benz")).toBe("mercedes-benz");
     expect(slugifyMake("Alfa Romeo")).toBe("alfa-romeo");
+    expect(slugifyMake("Citroën")).toBe("citroen");
   });
 });
 
@@ -100,6 +101,17 @@ describe("toLiveRow", () => {
 
   it("decodes entities in titles", () => {
     expect(defined(toLiveRow(listing({ title: "1988 GMC Jimmy 4&#215;4" }), makes, now)).title).toBe("1988 GMC Jimmy 4×4");
+  });
+});
+
+describe("fetchKnownMakes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("pages in a fixed order, so no make is skipped between pages", async () => {
+    const fetchMock = vi.fn(async (_url: string) => Response.json([{ make: "Porsche" }]));
+    vi.stubGlobal("fetch", fetchMock);
+    expect([...(await fetchKnownMakes({ url: "https://example.test", secretKey: "secret" }))]).toEqual([["porsche", "Porsche"]]);
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("order")).toBe("slug");
   });
 });
 

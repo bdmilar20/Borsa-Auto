@@ -1,180 +1,90 @@
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderHook } from "@/test/renderHook";
-import {
-  WATCHLIST_OWNER_KEY,
-  commitWatchlist,
-  findDefaultWatchlist,
-  getWatchlistIds,
-  isWatched,
-  toggleWatch,
-  useWatchlist,
-} from "./watchlist";
+import { stubDevice, type MemoryStorage } from "@/test/accounts";
+import { isDefaultWatchlist } from "./preferences";
+import { readStars, setWatched, useWatchlist } from "./watchlist";
 
-const save = vi.fn();
 const remote = { name: "Watchlist", position: 0, id: "default", modelSlugs: ["a"] };
 let user: string | null;
-let source: "supabase" | "local";
-let ready: boolean;
+let watchlists: (typeof remote)[];
+let storage: MemoryStorage;
 
 vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: user ? { user: { id: user } } : null }) }));
 vi.mock("@/lib/preferences", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/preferences")>()),
-  useWatchlists: () => ({ watchlists: [remote], source, isSuccess: ready }),
-  useSaveWatchlist: () => ({ mutate: save }),
+  useWatchlists: () => ({ watchlists }),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 beforeEach(() => {
-  vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-  save.mockReset();
-  user = "owner";
-  source = "supabase";
-  ready = true;
+  ({ storage } = stubDevice());
+  user = null;
+  watchlists = [];
 });
+afterEach(() => vi.unstubAllGlobals());
 
-afterEach(() => {
-  commitWatchlist([]);
-  vi.unstubAllGlobals();
-});
+const watch = (id: string, watched: boolean) => act(() => setWatched(user, id, watched));
 
 it("requires both the reserved name and position for the default list", () => {
-  const others = [{ ...remote, name: "Other" }, { ...remote, position: 1 }];
-  expect(findDefaultWatchlist(others)).toBeUndefined();
-  expect(findDefaultWatchlist([...others, remote])).toBe(remote);
+  expect(isDefaultWatchlist(remote)).toBe(true);
+  expect(isDefaultWatchlist({ ...remote, name: "Other" })).toBe(false);
+  expect(isDefaultWatchlist({ ...remote, position: 1 })).toBe(false);
 });
 
-it("shares one in-memory snapshot across subscribers even when storage throws", () => {
-  user = null;
-  vi.stubGlobal("localStorage", { setItem: () => { throw new Error("Storage blocked"); } });
+it("shows the same stars to every subscriber even when storage throws", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("Storage blocked"); }, removeItem: () => {} });
   const first = renderHook(useWatchlist);
   const second = renderHook(useWatchlist);
-  try {
-    const initial = first.result.current;
-    expect(second.result.current).toBe(initial);
-    act(() => toggleWatch("a"));
-    const added = first.result.current;
-    expect(added).not.toBe(initial);
-    expect(initial).toEqual([]);
-    expect(added).toEqual(["a"]);
-    expect(second.result.current).toBe(added);
-    expect(getWatchlistIds()).toBe(added);
-    expect(isWatched("a")).toBe(true);
-    act(() => toggleWatch("a"));
-    expect(first.result.current).toEqual([]);
-    expect(first.result.current).toBe(second.result.current);
-    expect(added).toEqual(["a"]);
-    expect(save).not.toHaveBeenCalled();
-  } finally {
-    first.unmount();
-    second.unmount();
-  }
-});
-
-it.each([
-  [null, "supabase", true],
-  ["owner", "local", true],
-  ["owner", "supabase", false],
-] as const)("stores only locally for user %s, source %s, success %s", (id, backend, success) => {
-  user = id;
-  source = backend;
-  ready = success;
-  const view = renderHook(useWatchlist);
-  try {
-    act(() => toggleWatch("local"));
-    expect(view.result.current).toEqual(["local"]);
-    expect(localStorage.setItem).toHaveBeenCalledWith("borsa.watchlist.v1", '["local"]');
-    expect(save).not.toHaveBeenCalled();
-  } finally {
-    view.unmount();
-  }
-});
-
-it("discards another account's local list before syncing the signed-in account", () => {
-  commitWatchlist(["private"]);
-  vi.mocked(localStorage.getItem).mockImplementation(key => key === WATCHLIST_OWNER_KEY ? "other" : null);
-  const view = renderHook(useWatchlist);
-  try {
-    expect(save).not.toHaveBeenCalled();
-    expect(view.result.current).toEqual(["a"]);
-    expect(localStorage.setItem).toHaveBeenCalledWith(WATCHLIST_OWNER_KEY, "owner");
-    act(() => toggleWatch("b"));
-    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
-  } finally {
-    view.unmount();
-  }
-});
-
-it("hydrates once per mounted hook and keeps syncing when the newest subscriber unmounts", () => {
-  const first = renderHook(useWatchlist);
-  const second = renderHook(useWatchlist);
-  try {
-    expect(first.result.current).toEqual(["a"]);
-    act(() => toggleWatch("a"));
-    expect(second.result.current).toEqual([]);
-    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: [] });
-  } finally {
-    second.unmount();
-  }
-  try {
-    act(() => toggleWatch("b"));
-    expect(first.result.current).toEqual(["b"]);
-    expect(save).toHaveBeenCalledTimes(2);
-    expect(save).toHaveBeenLastCalledWith({ ...remote, modelSlugs: ["b"] });
-  } finally {
-    first.unmount();
-  }
-  const remounted = renderHook(useWatchlist);
-  try {
-    expect(remounted.result.current).toEqual(["a", "b"]);
-    expect(save).toHaveBeenLastCalledWith({ ...remote, modelSlugs: ["a", "b"] });
-  } finally {
-    remounted.unmount();
-  }
-});
-
-it("keeps a newer live registration when an older subscriber unmounts", () => {
-  const first = renderHook(useWatchlist);
-  const second = renderHook(useWatchlist);
+  const initial = first.result.current;
+  expect(initial).toEqual([]);
+  await watch("a", true);
+  const added = first.result.current;
+  expect(added).toEqual(["a"]);
+  expect(second.result.current).toEqual(["a"]);
+  expect(readStars(null)).toEqual({ a: true });
+  expect(initial).toEqual([]);
+  expect(logged).toHaveBeenCalled();
+  await watch("a", false);
+  expect(first.result.current).toEqual([]);
+  expect(second.result.current).toEqual([]);
+  expect(added).toEqual(["a"]);
   first.unmount();
-  try {
-    act(() => toggleWatch("b"));
-    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
-  } finally {
-    second.unmount();
-  }
-  toggleWatch("b");
-  expect(save).toHaveBeenCalledTimes(1);
+  second.unmount();
+  logged.mockRestore();
 });
 
-it("stops syncing on sign-out even with subscribers still mounted", () => {
-  const first = renderHook(useWatchlist);
-  const second = renderHook(useWatchlist);
-  try {
-    act(() => toggleWatch("b"));
-    expect(save).toHaveBeenCalledExactlyOnceWith({ ...remote, modelSlugs: ["a", "b"] });
-    user = null;
-    act(() => commitWatchlist([]));
-    act(() => toggleWatch("local"));
-    expect(first.result.current).toEqual(["local"]);
-    expect(second.result.current).toEqual(["local"]);
-    expect(save).toHaveBeenCalledTimes(1);
-  } finally {
-    first.unmount();
-    second.unmount();
-  }
-});
-
-it("uses array identity even when a caller commits equal contents", () => {
-  user = null;
+it.each([null, "owner"])("records who a star belongs to: %s", async (owner) => {
+  user = owner;
   const view = renderHook(useWatchlist);
-  try {
-    const previous = view.result.current;
-    const replacement = [...previous];
-    act(() => commitWatchlist(replacement));
-    expect(view.result.current).toBe(replacement);
-    expect(view.result.current).not.toBe(previous);
-  } finally {
-    view.unmount();
-  }
+  await watch("local", true);
+  expect(view.result.current).toEqual(["local"]);
+  expect(storage.saved("stars", owner)).toEqual({ local: true });
+  expect(storage).toHaveLength(1);
+  view.unmount();
+});
+
+it("lays waiting stars over the account's list without changing it", async () => {
+  user = "owner";
+  watchlists = [remote];
+  const view = renderHook(useWatchlist);
+  await watch("b", true);
+  await watch("a", false);
+  expect(view.result.current).toEqual(["b"]);
+  expect(remote.modelSlugs).toEqual(["a"]);
+  view.unmount();
+  user = null;
+  watchlists = [];
+  const signedOut = renderHook(useWatchlist);
+  expect(signedOut.result.current).toEqual([]);
+  signedOut.unmount();
+});
+
+it("keeps the last of several quick changes to one star", async () => {
+  const view = renderHook(useWatchlist);
+  await act(() => Promise.all([setWatched(null, "x", true), setWatched(null, "x", false), setWatched(null, "x", true), setWatched(null, "y", true)]));
+  expect(view.result.current).toEqual(["x", "y"]);
+  expect(storage.saved("stars", null)).toEqual({ x: true, y: true });
+  view.unmount();
 });

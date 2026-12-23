@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useFocusOnChange } from "@/hooks/use-focus-on-change";
 import BrandLogo from "@/components/brand/BrandLogo";
+import PanelMessage from "@/components/shared/PanelMessage";
 import ReadyScreen from "@/components/onboarding/ReadyScreen";
 import { BudgetQuestion, InterestsQuestion, OwnershipQuestion, UsesQuestion } from "@/components/onboarding/Questions";
 import {
@@ -23,7 +24,8 @@ import {
   usePreferences,
   useUpdatePreferences,
 } from "@/lib/preferences";
-import { isWatched, toggleWatch, useWatchlist } from "@/lib/watchlist";
+import { useAuth } from "@/lib/useAuth";
+import { setWatched, useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
 import { reportError } from "@/lib/reportError";
 
@@ -59,13 +61,15 @@ const isAnswered = (step: (typeof QUESTIONS)[number], a: Answers) => {
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { preferences, isSuccess: prefsLoaded } = usePreferences();
+  const userId = useAuth().session?.user.id;
+  const { preferences, source, unavailable } = usePreferences();
+  const prefsLoaded = source !== undefined;
   const updatePreferences = useUpdatePreferences();
-  const { garage } = useGarage();
+  const { garage, source: garageSource, refetch: refetchGarage } = useGarage();
   const saveGarageCar = useSaveGarageCar();
   const modelsQuery = useMarketModels();
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
-  useWatchlist();
+  const watchlist = useWatchlist();
 
   const [stepIndex, setStepIndex] = useState(0);
   const [hydrated, setHydrated] = useState(prefsLoaded);
@@ -119,10 +123,12 @@ const Onboarding = () => {
     setBusy(true);
     setError(null);
     try {
+      const needsGarage = answers.owned.length > 0 && garageSource === undefined;
+      const owned = needsGarage ? ((await refetchGarage({ throwOnError: true })).data?.value ?? []) : garage;
       await updatePreferences.mutateAsync({ ...answersToPatch(answers), onboardedAt });
-      for (const id of selectedIds) if (!isWatched(id)) toggleWatch(id);
+      for (const id of selectedIds) if (!watchlist.includes(id)) void setWatched(userId ?? null, id, true);
       for (const o of answers.owned.slice(0, MAX_OWNED)) {
-        const already = garage.some((g) => g.modelSlug === o.slug && g.year === o.year);
+        const already = owned.some((g) => g.modelSlug === o.slug && g.year === o.year);
         if (already) continue;
         await saveGarageCar.mutateAsync({
           id: newId(),
@@ -151,6 +157,14 @@ const Onboarding = () => {
 
   const title = isReady ? "Your dashboard is ready" : QUESTION_TITLES[step];
   const hint = isReady ? "This is what we built from your answers." : QUESTION_HINTS[step];
+
+  if (unavailable) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black px-5">
+        <PanelMessage>Your settings are unavailable right now.</PanelMessage>
+      </div>
+    );
+  }
 
   return (
     <div onKeyDown={onKeyDown} className="fixed inset-0 z-50 overflow-y-auto bg-black text-foreground">
@@ -185,7 +199,7 @@ const Onboarding = () => {
 
           <div className={cn("mt-8 sm:mt-10", step === "interests" && "max-w-3xl")}>
             {step === "uses" && <UsesQuestion answers={answers} onChange={patch} />}
-            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} />}
+            {step === "interests" && <InterestsQuestion answers={answers} onChange={patch} models={models} loading={modelsQuery.isPending} unavailable={modelsQuery.isLoadingError} />}
             {step === "owns" && <OwnershipQuestion answers={answers} onChange={patch} models={models} />}
             {step === "budget" && <BudgetQuestion answers={answers} onChange={patch} />}
             {isReady && (
@@ -196,6 +210,7 @@ const Onboarding = () => {
                 answers={answers}
                 models={models}
                 loading={modelsQuery.isPending}
+                unavailable={modelsQuery.isLoadingError}
               />
             )}
           </div>

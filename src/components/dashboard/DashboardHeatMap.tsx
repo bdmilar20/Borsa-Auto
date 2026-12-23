@@ -26,7 +26,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
   const navigate = useNavigate();
   const months = monthsIn(range);
   const [group, setGroup] = usePersistentState<HeatGroup>("borsa.heatmap.group", "make");
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const [boxRef, size] = useSize<HTMLDivElement>();
   const frame = usePanelFrame();
 
@@ -85,7 +85,7 @@ const DashboardHeatMap = ({ range, className }: { range: RangeKey; className?: s
         <PanelMessage busy className="m-4 border-0">
           Loading market data…
         </PanelMessage>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <PanelMessage className="m-4 border-0">Market data is unavailable right now.</PanelMessage>
       ) : cells.length === 0 ? (
         <PanelMessage className="m-4 border-0">No sales recorded in the last 12 months yet.</PanelMessage>

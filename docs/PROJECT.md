@@ -589,16 +589,35 @@ Things that have cost a debugging round before.
   `src/lib/sqlParity.test.ts` and `marketIndexes.test.ts` fail CI when any other pair drifts.
 - **PostgREST caps responses at `max-rows` (1,000).** `select=make` on `auctions` returns
   1,000 arbitrary rows, not every make. Read aggregates from `model_price_stats`.
-- **Browser storage is optional.** `src/lib/preferences.ts` ignores localStorage read,
-  write and clear failures so private browsing or a full quota cannot break the app.
+- **Browser storage is optional.** Unreadable storage counts as empty, so private browsing
+  cannot break a page. A settings, garage or list save that storage refuses fails and says so.
+- **Data on the device.** `src/lib/deviceStore.ts` keeps settings, lists, garage and stars under
+  `borsa.device.<store>.<user id or nobody>`, each record naming its owner. Changes run under
+  the `borsa.device` Web Lock across tabs. The first account to sign in marks the "nobody"
+  record with its owner before copying it to the account key. An interrupted claim resumes
+  for that owner. Browsers without Web Locks leave unowned records unclaimed. Garage and
+  watchlist copies stay on the device until the server returns them. A copy that differs from the
+  account's moves to `borsa.device.<store>.conflict.<user id>`, which is kept but never uploaded.
+  The older `borsa.prefs.v1`, `borsa.garage.v1`, `borsa.watchlists.v1` and `borsa.watchlist.v1`
+  keys cannot prove an owner, so they stay stored but are never read.
+- **Saved data and waiting edits.** The query cache holds only what the server returned. Screens
+  add the pending mutations on top (`useSaved`, `useEdit` in `src/lib/preferences.ts`), so a
+  failed edit disappears alone, and a refresh waits until no save is queued.
+  `useSignOut` waits up to five seconds for the account's pending settings, garage and watchlist
+  edits (excluding device-backed stars) and asks for confirmation on failure or timeout.
+  `src/lib/saveGate.ts` holds every write while a sign-out is under way, then sends or drops it.
+  An edit to a list in the settings is a function applied to the row read just before the save, so
+  a refused choice is not sent again with the next one.
 - **OAuth callbacks.** `useSupabaseAuthState` clears `loading` on the first auth event.
   `AuthCallback` redirects errors to login immediately. Otherwise a session sends the
   user to `safeNext(next)`. Without either, it waits while loading or while a nonempty
   `code` remains in the query, even after loading ends. Otherwise it redirects to login.
-- **Watchlist ownership.** All stars share the store in `src/lib/watchlist.ts`. Default
-  watchlist sync keeps remote order and appends local-only IDs unless a different owner
-  is recorded. If reading or writing the owner throws, `useDefaultWatchlistSync` treats
-  the owner as null and can merge another user's IDs into the signed-in account.
+- **Stars.** A star is a waiting edit (`src/lib/watchlist.ts`) kept on the device until the
+  account's default list confirms it. Where available, a separate Web Lock per account
+  serializes sync across tabs. Each save reads the list, rechecks pending edits and writes
+  only if `updated_at` has not moved, so another device's stars survive. A new default
+  list uses the user's ID as its row ID, so a second one cannot be created at the same time;
+  older duplicates are merged into the first.
 - **Chunk reloads.** `src/main.tsx` uses a sessionStorage guard when an old tab requests a
   hashed chunk removed by a deploy. The first `vite:preloadError` sets the guard,
   prevents the default error and reloads. Further errors pass through until window

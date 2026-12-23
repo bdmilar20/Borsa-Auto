@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { supabase } from "@/integrations/supabase/client";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { useAuth } from "@/lib/useAuth";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,10 +51,7 @@ const TopNav = () => {
     { capture: true },
   );
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/login", { replace: true });
-  };
+  const { signOut, dialog, note } = useSignOut();
 
   return (
     <>
@@ -134,6 +131,8 @@ const TopNav = () => {
           )}
         </div>
       </header>
+      {note && <p role="alert" className="fixed right-3 top-14 z-40 bg-surface p-3 text-sm text-foreground">{note}</p>}
+      {dialog}
       {Palette && <Palette open={searchOpen} onOpenChange={setSearchOpen} returnFocus={returnFocus} />}
     </>
   );

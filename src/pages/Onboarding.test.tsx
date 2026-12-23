@@ -3,13 +3,18 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_TITLES } from "@/components/onboarding/answers";
+import { stubDevice } from "@/test/accounts";
 import { defined } from "@/test/defined";
 import { model } from "@/test/marketModel";
-import { commitWatchlist } from "@/lib/watchlist";
+import { readStars } from "@/lib/watchlist";
 import Onboarding from "./Onboarding";
 
+let account = "owner";
+let unavailable = false;
+let stale = false;
+let garageLoaded = true;
+const refetchGarage = vi.fn();
 const save = vi.fn();
-const saveList = vi.fn();
 const saveCar = vi.fn();
 const models = [
   model("bmw/m3", "BMW", 60_000, 100),
@@ -26,25 +31,29 @@ const saved = {
   onboardedAt: null,
 };
 
+const ownedGarage = [{ modelSlug: "bmw/m3", year: 1994 }];
+
 function pendingSave() {
   let finish: () => void;
   const promise = new Promise<void>((resolve) => { finish = resolve; });
   return { promise, resolve: () => finish() };
 }
 
-vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: "owner" } } }) }));
-vi.mock("@/lib/preferences", () => ({
-  DEFAULT_WATCHLIST_NAME: "Watchlist",
+vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: account } } }) }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/preferences", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/preferences")>()),
   newId: () => "new-car",
   useWatchlists: () => ({
     source: "supabase",
     isSuccess: true,
     watchlists: [{ name: "Watchlist", id: "default", modelSlugs: ["bmw/m3"], position: 0 }],
   }),
-  useSaveWatchlist: () => ({ mutate: saveList }),
-  usePreferences: () => ({ preferences: saved, isSuccess: true }),
+  usePreferences: () => ({ preferences: saved, isSuccess: !unavailable && !stale, source: unavailable ? undefined : "supabase", unavailable }),
   useUpdatePreferences: () => ({ mutateAsync: save }),
-  useGarage: () => ({ garage: [{ modelSlug: "bmw/m3", year: 1994 }] }),
+  useGarage: () => (garageLoaded
+    ? { garage: ownedGarage, source: "supabase", refetch: refetchGarage }
+    : { garage: [], source: undefined, refetch: refetchGarage }),
   useSaveGarageCar: () => ({ mutateAsync: saveCar }),
 }));
 vi.mock("@/lib/auctionsQueries", () => ({ useMarketModels: () => ({ data: models }) }));
@@ -56,10 +65,14 @@ describe("Onboarding", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     save.mockReset();
-    saveList.mockReset();
+    stubDevice();
     saveCar.mockReset();
     document.body.append(container);
     root = createRoot(container);
+    open();
+  });
+
+  function open() {
     act(() => root.render(
       <MemoryRouter initialEntries={["/onboarding"]}>
         <Routes>
@@ -68,12 +81,15 @@ describe("Onboarding", () => {
         </Routes>
       </MemoryRouter>,
     ));
-  });
+  }
 
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    commitWatchlist([]);
+    account = "owner";
+    unavailable = false;
+    stale = false;
+    garageLoaded = true;
     vi.unstubAllGlobals();
   });
 
@@ -82,6 +98,37 @@ describe("Onboarding", () => {
     if (!button) throw new Error(`Missing button: ${label}`);
     act(() => button.click());
   }
+
+  it("asks nothing while the saved answers are unavailable, then picks up where it was", () => {
+    click("Buying");
+    click("Continue");
+    unavailable = true;
+    open();
+    expect(container.querySelector('[role="status"]')).toHaveTextContent("Your settings are unavailable right now.");
+    expect(container.querySelectorAll("button")).toHaveLength(0);
+    unavailable = false;
+    open();
+    expect(container.querySelector("h1")?.textContent).toBe(QUESTION_TITLES.interests);
+  });
+
+  it("starts from the saved answers when only a background refresh failed", async () => {
+    act(() => root.unmount());
+    stale = true;
+    root = createRoot(container);
+    open();
+    await act(async () => { click("Skip for now"); });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ uses: ["selling"], interestsMakes: ["Porsche"], budget: "75-200k" }));
+  });
+
+  it("does not add cars twice when the garage had failed to load", async () => {
+    garageLoaded = false;
+    refetchGarage.mockResolvedValueOnce({ data: { value: ownedGarage } });
+    open();
+    for (let i = 0; i < 4; i++) click("Continue");
+    await act(async () => { click("Open my dashboard"); });
+    expect(refetchGarage).toHaveBeenCalledWith({ throwOnError: true });
+    expect(saveCar.mock.calls.map(([car]) => car.year)).toEqual([1995]);
+  });
 
   it("clears only the skipped question, then saves remaining answers and exits on Skip for now", async () => {
     const preferences = pendingSave();
@@ -104,7 +151,7 @@ describe("Onboarding", () => {
     expect(container.textContent).not.toBe("Dashboard");
     await act(async () => preferences.resolve());
     expect(container.textContent).toBe("Dashboard");
-    expect(saveList).not.toHaveBeenCalled();
+    expect(readStars("owner")).toEqual({});
     expect(saveCar).not.toHaveBeenCalled();
   });
 
@@ -139,18 +186,27 @@ describe("Onboarding", () => {
     await act(async () => enterReady());
     expect(save).toHaveBeenCalledTimes(1);
     expect(save).toHaveBeenCalledWith({ ...saved, onboardedAt: expect.any(String) });
-    expect(saveList).not.toHaveBeenCalled();
+    expect(readStars("owner")).toEqual({});
     expect(saveCar).not.toHaveBeenCalled();
     await act(async () => preferences.resolve());
-    expect(saveList).toHaveBeenCalledTimes(1);
-    expect(saveList).toHaveBeenCalledWith({
-      id: "default", name: "Watchlist", position: 0, modelSlugs: ["bmw/m3", "porsche/911"],
-    });
+    expect(readStars("owner")).toEqual({ "porsche/911": true });
     expect(saveCar).toHaveBeenCalledTimes(1);
     expect(saveCar).toHaveBeenCalledWith(expect.objectContaining({ modelSlug: "bmw/m3", year: 1995 }));
     expect(container.textContent).not.toBe("Dashboard");
     await act(async () => car.resolve());
     expect(container.textContent).toBe("Dashboard");
+  });
+
+  it("stars the chosen cars for the account that chose them when the account changes during the save", async () => {
+    const preferences = pendingSave();
+    save.mockReturnValue(preferences.promise);
+    for (let i = 0; i < 4; i++) click("Continue");
+    await act(async () => { click("Open my dashboard"); });
+    account = "next";
+    open();
+    await act(async () => preferences.resolve());
+    expect(readStars("next")).toEqual({});
+    expect(readStars("owner")).toMatchObject({ "porsche/911": true });
   });
 
   it("lets Enter advance an answered question except on buttons, inputs and links", () => {

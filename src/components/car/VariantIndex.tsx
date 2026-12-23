@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import MakeMark from "@/components/shared/MakeMark";
 import PanelMessage from "@/components/shared/PanelMessage";
 import SectionLabel from "@/components/shared/SectionLabel";
+import { eraOf } from "@/lib/carContext";
 import type { ModelFamily } from "@/lib/marketModel";
 import { formatCount, formatUsd } from "@/lib/marketMetrics";
 import { formatDay } from "@/lib/timeAxis";
@@ -61,7 +62,7 @@ const VariantIndex = ({ family, make }: { family: ModelFamily; make: string }) =
                     <Link to={`/car/${v.id}`} className="text-foreground hover:text-highlight">{v.model}</Link>
                   </td>
                   <td className="px-3 py-2.5 tabular-nums text-muted-foreground">
-                    {v.yearStart === v.yearEnd ? v.yearStart : `${v.yearStart}–${v.yearEnd}`}
+                    {eraOf(v).label || "—"}
                   </td>
                   <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">{formatUsd(v.avgPrice)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatDay(v.lastSaleDate)}</td>

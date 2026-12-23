@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import DeltaBadge from "@/components/shared/DeltaBadge";
+import QuotedDelta from "@/components/shared/QuotedDelta";
 import SectionLabel from "@/components/shared/SectionLabel";
-import { MIN_ENDPOINT_SALES, familyOf, isChangeMeasurable, type MarketModel } from "@/lib/marketModel";
-import { changeOver, formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
+import { eraOf } from "@/lib/carContext";
+import { familyOf, quotedChange, type MarketModel } from "@/lib/marketModel";
+import { formatUsd, monthsIn, rangeLabel, type RangeKey, formatCount } from "@/lib/marketMetrics";
 import { cn } from "@/lib/utils";
 
 
@@ -58,17 +59,11 @@ const VariantTable = ({
                     )}
                   </td>
                   <td className="px-3 py-2.5 tabular-nums text-muted-foreground">
-                    {m.yearStart === m.yearEnd ? m.yearStart : `${m.yearStart}–${m.yearEnd}`}
+                    {eraOf(m).label || "—"}
                   </td>
                   <td className="px-3 py-2.5 text-right font-medium tabular-nums text-foreground">{formatUsd(m.avgPrice)}</td>
                   <td className="px-3 py-2.5 text-right">
-                    {isChangeMeasurable(m, months) ? (
-                    <DeltaBadge value={changeOver(m.priceHistory, months)} showArrow={false} />
-                  ) : (
-                    <span className="text-muted-foreground" title={`Fewer than ${MIN_ENDPOINT_SALES} sales at one end of this window`}>
-                      —
-                    </span>
-                  )}
+                    <QuotedDelta value={quotedChange(m, months)} showArrow={false} />
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatCount(m.auctionVolume)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{formatCount(m.totalSales)}</td>

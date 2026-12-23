@@ -38,7 +38,10 @@ describe("fetchModelSalesHistory", () => {
       ["is_priced", true],
     ]);
     expect(argsOf(call, "gte")).toEqual(["sold_date", "2021-11-11"]);
-    expect(argsOf(call, "order")).toEqual(["sold_date", { ascending: false }]);
+    expect(allArgsOf(call, "order")).toEqual([
+      ["sold_date", { ascending: false }],
+      ["id", { ascending: false }],
+    ]);
   });
 
   it("is complete and empty for a model with no sales", async () => {

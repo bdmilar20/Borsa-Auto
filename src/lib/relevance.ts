@@ -1,6 +1,5 @@
 import type { MarketModel } from "@/lib/marketModel";
-import { MIN_ENDPOINT_SALES, MIN_SALES_FOR_RANKING } from "@/lib/marketModel";
-import { changeOver } from "@/lib/marketMetrics";
+import { MIN_SALES_FOR_RANKING, quotedChange } from "@/lib/marketModel";
 import { decadesSpanned, isCollectorCar, segmentOf } from "@/lib/carContext";
 
 
@@ -121,22 +120,8 @@ export function isMoverEligible(
   if (!options?.includeNonCollector && !isDefaultListable(model)) return false;
   if (model.auctionVolume < MIN_SALES_FOR_RANKING) return false;
 
-  const history = model.priceHistory;
-  if (history.length < 2) return false;
-
-  const startIndex = Math.max(0, history.length - 1 - months);
-  if (model.observed && model.observed[startIndex] === false) return false;
-  if (model.observed && model.observed[history.length - 1] === false)
-    return false;
-  const sizes = model.sampleSizes;
-  if (
-    sizes &&
-    ((sizes[startIndex] ?? 0) < MIN_ENDPOINT_SALES ||
-      (sizes[history.length - 1] ?? 0) < MIN_ENDPOINT_SALES)
-  )
-    return false;
-
-  const change = changeOver(history, months);
+  const change = quotedChange(model, months);
+  if (change === null) return false;
   if (model.auctionVolume < DEEP_MARKET_SALES) {
     if (
       change > sanityCapPercent(months) ||

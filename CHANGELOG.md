@@ -5,11 +5,58 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
+## 2026-12-22
+
+### Fixed
+
+- Signing out waits up to five seconds for settings, garage and watchlist changes to save and
+  asks before discarding changes if a save fails or takes longer. Discarded changes stay
+  discarded after reconnecting. A failed sign-out leaves you signed in and shows the error.
+- Changing accounts while a save is under way no longer writes that save, or its late reply, to the
+  other account. Pages start afresh for the new account.
+- A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
+  them. Older browser data that does not say whose it is stays stored, but is no longer shown or
+  added to an account. When a car or list on the device conflicts with the account copy,
+  the account copy is shown and the device copy is set aside on the device, never uploaded again.
+- Settings, garage and watchlist changes made in quick succession are saved in order. When one fails,
+  only that change is undone, and it is not sent again with the next one.
+- Stars added in two tabs or on two devices are all kept, and two default watchlists become one.
+- Settings save only the answers you change and show the save status when reopened.
+  Watchlists, including starred models, also report failed saves on a full device.
+- Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
+  longer show zeros, empty lists or endless loading when their data is loading or failed to load.
+- Garage cost basis includes all recorded purchases. Market value and gain show how many
+  cars they cover. Gain compares only cars with both a purchase price and market data.
+- Models with no known years no longer show year 0.
+- The data quality page says so when its report, alerts or stage times are empty or incomplete, instead
+  of reporting zeros, no alerts or every stage on time.
+- Bring a Trailer lookups reject empty, cut-short, maintenance and other non-listing pages. The daily run
+  still tolerates occasional listing lookup failures.
+- A watchlist shows no count while it loads.
+
 ## 2026-12-21
 
 ### Fixed
 
 - Signed-in watchlist changes keep syncing when one view closes and another stays open.
+- Changing a setting after saved preferences failed to load no longer replaces them with the
+  defaults: nothing is saved, the preferences load again, and the page says they are unavailable.
+- A read that fails in the garage, auction results, watchlist panel, search, brand top sales or a
+  research brief now says so instead of looking empty or missing.
+- Data already on screen in the app, including every dashboard panel, stays there when a later
+  refresh fails.
+- One account's stars no longer show in or upload to another account on the same browser, even
+  when browser storage is full or a watchlist fails to load. Each account's stars are kept.
+- "Skip for now" no longer overwrites saved answers after a failed refresh, and finishing
+  onboarding no longer adds a car twice when the garage failed to load.
+- Stars keep syncing after a failed refresh, and a watchlist that fails to load now says so.
+- The data quality page no longer says no job is overdue when the alerts could not be read.
+  Research indexes, sign-in methods and two-factor also say when they are loading or unavailable.
+- Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
+- The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
+  projects, before the full history loads.
+- Resizing a dashboard panel no longer scrolls the page before the pointer moves.
+- Live auctions from makes with an accented name, such as Citroën, are matched to their make.
 
 ## 2026-12-12
 

@@ -45,7 +45,13 @@ export const UsesQuestion = ({ answers, onChange }: QuestionProps) => (
   </Group>
 );
 
-export const InterestsQuestion = ({ answers, onChange, models }: WithModels) => {
+export const InterestsQuestion = ({
+  answers,
+  onChange,
+  models,
+  loading,
+  unavailable = false,
+}: WithModels & { loading: boolean; unavailable?: boolean }) => {
   const [search, setSearch] = useState("");
   const top = useMemo(() => topMakes(models, 24), [models]);
   const every = useMemo(() => allMakes(models), [models]);
@@ -70,7 +76,7 @@ export const InterestsQuestion = ({ answers, onChange, models }: WithModels) => 
       <div>
         <p className="section-label mb-3">Makes</p>
         {models.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Loading makes…</p>
+          <p className="text-sm text-muted-foreground">{loading && !unavailable ? "Loading makes…" : "Makes are unavailable right now."}</p>
         ) : (
           <Group label="Makes you follow">{shownMakes.map(makeChip)}</Group>
         )}

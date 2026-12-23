@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import {
-  adoptableItems,
   adoptablePreferences,
+  applyStars,
   DEFAULT_PREFERENCES,
   isMissingTable,
   mergePreferences,
@@ -15,7 +15,6 @@ import {
   toInterests,
   upsertById,
 } from "@/lib/preferences";
-import { localIdsFor, mergeIds } from "@/lib/watchlist";
 
 describe("preferences", () => {
   it("has the documented defaults", () => {
@@ -79,8 +78,9 @@ describe("list helpers", () => {
     expect(upsertById([{ id: "1", v: 1 }], { id: "1", v: 2 })).toEqual([{ id: "1", v: 2 }]);
     expect(upsertById([{ id: "1", v: 1 }], { id: "2", v: 2 })).toHaveLength(2);
   });
-  it("merges default watchlist ids keeping remote first", () => {
-    expect(mergeIds(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+  it("applies stars to the saved ids, keeping their order and adding new ones last", () => {
+    expect(applyStars(["a", "b"], { b: true, c: true })).toEqual(["a", "b", "c"]);
+    expect(applyStars(["a", "b"], { a: false, d: false })).toEqual(["b"]);
   });
 });
 
@@ -97,16 +97,5 @@ describe("adopting data saved before the tables existed", () => {
   it("adopts nothing when nothing was saved locally", () => {
     expect(adoptablePreferences(null, null)).toBeNull();
     expect(adoptablePreferences(null, {})).toBeNull();
-  });
-  it("copies local list items only when the remote list is empty", () => {
-    expect(adoptableItems([], [1, 2])).toEqual([1, 2]);
-    expect(adoptableItems(null, [1])).toEqual([1]);
-    expect(adoptableItems([{}], [1])).toEqual([]);
-    expect(adoptableItems([], null)).toEqual([]);
-  });
-  it("does not merge another account's local watchlist", () => {
-    expect(localIdsFor(null, "b", ["x"])).toEqual(["x"]);
-    expect(localIdsFor("b", "b", ["x"])).toEqual(["x"]);
-    expect(localIdsFor("a", "b", ["x"])).toEqual([]);
   });
 });

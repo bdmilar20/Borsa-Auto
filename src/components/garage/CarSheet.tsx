@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { describe } from "@/lib/carContext";
 import { parseMoney } from "@/lib/garageMath";
 import type { MarketModel } from "@/lib/marketModel";
-import { newId, type GarageCar, type SaveGarageInput } from "@/lib/preferences";
+import { newId, type GarageCar } from "@/lib/preferences";
 import ModelPicker from "./ModelPicker";
 import { reportError } from "@/lib/reportError";
 
@@ -14,7 +14,7 @@ interface CarSheetProps {
   models: MarketModel[];
   car: GarageCar | null;
   initialSlug?: string | null;
-  onSave: (input: SaveGarageInput) => Promise<void> | void;
+  onSave: (input: GarageCar) => Promise<void> | void;
 }
 
 const labelCls = "block font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground";

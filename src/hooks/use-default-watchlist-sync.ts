@@ -1,62 +1,46 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { isDefaultWatchlist, saveStars, useEdit, useWatchlists, type Stars, type Watchlist } from "@/lib/preferences";
+import { queryKeys } from "@/lib/queryKeys";
 import { useAuth } from "@/lib/useAuth";
-import {
-  DEFAULT_WATCHLIST_NAME,
-  useSaveWatchlist,
-  useWatchlists,
-  type Watchlist,
-} from "@/lib/preferences";
-import {
-  WATCHLIST_OWNER_KEY,
-  commitWatchlist,
-  findDefaultWatchlist,
-  getWatchlistIds,
-  localIdsFor,
-  mergeIds,
-  pushWatchlist,
-  registerWatchlistPush,
-} from "@/lib/watchlist";
+import { claimStars, forgetStars, onStarsSavedElsewhere, readStars, useStars } from "@/lib/watchlist";
 
 export function useDefaultWatchlistSync() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const { watchlists, source, isSuccess } = useWatchlists();
-  const save = useSaveWatchlist();
-  const saveRef = useRef(save.mutate);
-  saveRef.current = save.mutate;
-  const defaultRef = useRef<Watchlist | undefined>();
-  defaultRef.current = findDefaultWatchlist(watchlists);
-  const hydratedFor = useRef<string | null>(null);
-
-  const live = Boolean(userId) && isSuccess && source === "supabase";
-
-  useEffect(() => {
-    if (!live) return;
-    return registerWatchlistPush((next: string[]) => {
-      saveRef.current({
-        id: defaultRef.current?.id,
-        name: DEFAULT_WATCHLIST_NAME,
-        modelSlugs: next,
-        position: 0,
+  const userId = useAuth().session?.user.id;
+  const qc = useQueryClient();
+  const stars = useStars(userId ?? null);
+  const { watchlists, source } = useWatchlists();
+  const { mutate } = useEdit<void, Watchlist[]>(queryKeys.watchlists(userId), async () => {
+    if (!userId) throw new Error("Stars sync needs an account");
+    const sync = async () => {
+      let sent: Stars = {};
+      const saved = await saveStars(userId, () => {
+        sent = readStars(userId);
+        return sent;
       });
-    });
-  }, [live]);
+      const key = queryKeys.watchlists(userId);
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, { value: saved, source: "supabase" });
+      await forgetStars(userId, sent);
+      return saved;
+    };
+    const saved = await (navigator.locks ? navigator.locks.request(`borsa.stars.${userId}`, sync) : sync());
+    return { value: () => saved, source: "supabase" };
+  }, { mutationKey: queryKeys.stars(userId) });
+
+  const unsettled = Object.keys(stars).length > 0 || watchlists.filter(isDefaultWatchlist).length > 1;
+  const due = Boolean(userId) && source === "supabase" && unsettled;
 
   useEffect(() => {
-    if (!live || !userId || hydratedFor.current === userId) return;
-    hydratedFor.current = userId;
-    const remote = defaultRef.current?.modelSlugs ?? [];
-    let owner: string | null = null;
-    try {
-      owner = window.localStorage.getItem(WATCHLIST_OWNER_KEY);
-      window.localStorage.setItem(WATCHLIST_OWNER_KEY, userId);
-    } catch {
-      owner = null;
-    }
-    const current = getWatchlistIds();
-    const merged = mergeIds(remote, localIdsFor(owner, userId, current));
-    const same = merged.length === current.length && merged.every((x, i) => x === current[i]);
-    if (!same) commitWatchlist(merged);
-    if (merged.length !== remote.length) pushWatchlist(merged);
-  }, [live, userId]);
+    if (userId) void claimStars(userId);
+  }, [userId]);
+
+  useEffect(() => {
+    if (due) mutate();
+  }, [due, stars, mutate]);
+
+  useEffect(() => {
+    if (!userId) return;
+    return onStarsSavedElsewhere(userId, () => void qc.invalidateQueries({ queryKey: queryKeys.watchlists(userId) }));
+  }, [qc, userId]);
 }

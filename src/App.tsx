@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { lazy, Suspense, type ReactNode } from "react";
 import { BlankSkeleton, DashboardSkeleton, PageSkeleton } from "./components/layout/RouteSkeletons";
 import RequireAuth from "./components/auth/RequireAuth";
+import WatchlistSync from "./components/layout/WatchlistSync";
 import RouteErrorBoundary from "./components/layout/RouteErrorBoundary";
 import { AuthProvider } from "./lib/auth";
 
@@ -55,8 +54,6 @@ const queryClient = new QueryClient({
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -68,13 +65,15 @@ const App = () => (
             <Route path="/research" element={page(<Research />)} />
             <Route path="/research/:kind/:slug" element={page(<ResearchBrief />)} />
             <Route element={<RequireAuth />}>
-              <Route path="/dashboard" element={page(<Dashboard />, <DashboardSkeleton />)} />
-              <Route path="/brand/:make" element={page(<BrandPage />)} />
-              <Route path="/car/:make/:model" element={page(<CarDetail />)} />
-              <Route path="/garage" element={page(<Garage />)} />
-              <Route path="/auctions" element={page(<LiveAuctions />)} />
-              <Route path="/settings" element={page(<Settings />)} />
-              <Route path="/welcome" element={page(<Onboarding />, <BlankSkeleton />)} />
+              <Route element={<WatchlistSync />}>
+                <Route path="/dashboard" element={page(<Dashboard />, <DashboardSkeleton />)} />
+                <Route path="/brand/:make" element={page(<BrandPage />)} />
+                <Route path="/car/:make/:model" element={page(<CarDetail />)} />
+                <Route path="/garage" element={page(<Garage />)} />
+                <Route path="/auctions" element={page(<LiveAuctions />)} />
+                <Route path="/settings" element={page(<Settings />)} />
+                <Route path="/welcome" element={page(<Onboarding />, <BlankSkeleton />)} />
+              </Route>
             </Route>
             <Route path="*" element={page(<NotFound />, <BlankSkeleton />)} />
           </Routes>

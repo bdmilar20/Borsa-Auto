@@ -165,3 +165,11 @@ it("quotes the matching published segment instead of the headline market", () =>
     label: "Blue Chip Index", points: expect.arrayContaining([{ t: end, v: 142 }]),
   })]));
 });
+
+it("does not blame a thin basket when the indexes fail to load", () => {
+  makes.mockReturnValue({ isLoadingError: true });
+  segments.mockReturnValue({ isLoadingError: true });
+  render("/research");
+  expect(host).toHaveTextContent("Index unavailable");
+  expect(host).not.toHaveTextContent("basket too thin");
+});

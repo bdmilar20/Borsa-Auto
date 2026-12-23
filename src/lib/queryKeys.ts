@@ -9,7 +9,6 @@ export const queryKeys = {
   marketModels: () => ["market-models"] as const,
   marketSnapshot: () => ["market-snapshot"] as const,
   dormantModel: (slug: string) => ["dormant-model", slug] as const,
-  modelSales: (slug: string | undefined) => ["model-sales", slug] as const,
   modelSalesHistory: (slug: string | undefined) => ["model-sales-history", slug] as const,
   topSales: (make: string | undefined) => ["top-sales", make] as const,
   collectorIndex: () => ["collector-index"] as const,
@@ -41,5 +40,6 @@ export const queryKeys = {
 
   preferences: (userId: UserId) => ["preferences", owner(userId)] as const,
   watchlists: (userId: UserId) => ["watchlists", owner(userId)] as const,
+  stars: (userId: UserId) => ["stars", owner(userId)] as const,
   garage: (userId: UserId) => ["garage", owner(userId)] as const,
 };

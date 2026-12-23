@@ -1,36 +1,22 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { FormNote } from "@/components/auth/AuthShell";
-import { supabase } from "@/integrations/supabase/client";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { button } from "./settingsUi";
 
 const Sessions = () => {
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-
-  const signOutEverywhere = async () => {
-    setBusy(true);
-    setNote(null);
-    const { error } = await supabase.auth.signOut({ scope: "global" });
-    if (error) {
-      setBusy(false);
-      return setNote(error.message);
-    }
-    navigate("/login", { replace: true });
-  };
+  const { signOut, busy, note, dialog } = useSignOut("global");
 
   return (
     <div className="space-y-4">
       <button
         type="button"
         disabled={busy}
-        onClick={signOutEverywhere}
+        onClick={signOut}
         className={button}
       >
         Sign out of all devices
       </button>
       {note && <FormNote>{note}</FormNote>}
+      {dialog}
     </div>
   );
 };

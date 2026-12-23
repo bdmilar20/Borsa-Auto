@@ -8,7 +8,7 @@ import Sparkline from "@/components/shared/Sparkline";
 import StockChart from "@/components/charts/StockChart";
 import { INDEX_FORMAT } from "@/components/charts/adapters";
 import { useIndexSegments } from "@/lib/auctionsQueries";
-import { usePreferences, useUpdatePreferences } from "@/lib/preferences";
+import { listChange, usePreferences, useUpdatePreferences } from "@/lib/preferences";
 import { SEGMENT_METHOD_NOTE, type SegmentIndex } from "@/lib/indexSegments";
 import { RangeKey, changeOver, monthsIn, rangeLabel, toPercentChange, windowOf, formatCount } from "@/lib/marketMetrics";
 import { isoToMs } from "@/lib/timeAxis";
@@ -18,7 +18,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const fills = usePanelFrame() === "grid";
   const months = monthsIn(range);
-  const { data: segments = [], isLoading, isError } = useIndexSegments();
+  const { data: segments = [], isLoading, isLoadingError } = useIndexSegments();
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const pinned = preferences.pinnedIndexes;
@@ -39,10 +39,10 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
 
   const selected = rows.find((r) => r.key === selectedKey) ?? rows[0];
 
-  const togglePin = (key: string) =>
-    updatePreferences.mutate({
-      pinnedIndexes: pinned.includes(key) ? pinned.filter((n) => n !== key) : [...pinned, key],
-    });
+  const togglePin = (key: string) => {
+    const change = listChange(pinned, pinned.includes(key) ? pinned.filter((n) => n !== key) : [...pinned, key]);
+    updatePreferences.mutate(({ pinnedIndexes }) => ({ pinnedIndexes: change(pinnedIndexes) }));
+  };
 
   return (
     <Panel
@@ -56,7 +56,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
         <PanelMessage busy className="m-4 border-0">
           Loading the index family…
         </PanelMessage>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <PanelMessage className="m-4 border-0">Index data is unavailable right now.</PanelMessage>
       ) : rows.length === 0 ? (
         <PanelMessage className="m-4 border-0">No segment index has published yet.</PanelMessage>

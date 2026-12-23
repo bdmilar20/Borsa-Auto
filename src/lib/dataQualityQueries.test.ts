@@ -30,7 +30,13 @@ const TABLES: Record<string, Reply> = {
   },
   data_quality_by_make: { data: [{ make: "Porsche", results: 1000, sold: 800, priced: 700, rule_matched: 70, first_year: 2014, last_year: 2026 }] },
   data_quality_currencies: { data: [{ currency: "EUR", n: "15" }, { currency: null, n: 5 }] },
-  data_quality_metrics: { data: [{ key: "outlier:links_dropped", value: "3" }] },
+  data_quality_metrics: {
+    data: [
+      { key: "outlier:links_dropped", value: "3" },
+      ...["outlier:links_thin", "outlier:links_eligible", "index:months", "index:unpublished_months", "index:max_weight_share",
+        "mapping:rules", "mapping:models", "mapping:variant_models", "refreshed_at"].map((key) => ({ key, value: 1 })),
+    ],
+  },
   "rpc:data_freshness": {
     data: [
       { source: "results_ingest", last_at: hoursAgo(5), expected_every: "1 day" },
@@ -71,9 +77,12 @@ describe("fetchDataQuality", () => {
   });
 
   it("still returns the report when only the alerts read fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     supabaseFake.respond(answer({ ingest_alerts: { error: { code: "42501" } } }));
     const report = await fetchDataQuality();
-    expect(report.alerts).toEqual([]);
+    expect(report.alerts).toBeNull();
+    expect(logged).toHaveBeenCalledWith("[data-quality.alerts]", { code: "42501" });
+    logged.mockRestore();
     expect(report.funnel.results).toBe(1000);
   });
 
@@ -81,6 +90,36 @@ describe("fetchDataQuality", () => {
     const error = { code: "57014" };
     supabaseFake.respond(answer({ data_quality_funnel: { error } }));
     await expect(fetchDataQuality()).rejects.toBe(error);
+  });
+
+  it.each(["data_quality_funnel", "data_quality_by_year", "data_quality_by_make", "data_quality_metrics"])(
+    "fails rather than reporting zeros when %s comes back empty",
+    async (view) => {
+      supabaseFake.respond(answer({ [view]: { data: [] } }));
+      await expect(fetchDataQuality()).rejects.toThrow("came back empty");
+    },
+  );
+
+  const metrics = TABLES.data_quality_metrics.data as { key: string; value: unknown }[];
+  it.each([
+    ["one metric alone", { data_quality_metrics: { data: metrics.slice(0, 1) } }],
+    ["a metric without a value", { data_quality_metrics: { data: metrics.map((m, i) => (i === 3 ? { ...m, value: null } : m)) } }],
+    ["a stage without a count", { data_quality_funnel: { data: [{ stage: "index", n: null, priced_flag_disagrees: 0, reason_disagrees: 0 }] } }],
+    ["a stage without its self-check", { data_quality_funnel: { data: [{ stage: "index", n: 5 }] } }],
+    ["a year without results", { data_quality_by_year: { data: [{ sale_year: 2026 }] } }],
+    ["a make without results", { data_quality_by_make: { data: [{ make: "Porsche" }] } }],
+  ] satisfies [string, Record<string, Reply>][])("fails rather than inventing zeros for %s", async (_name, part) => {
+    supabaseFake.respond(answer(part));
+    await expect(fetchDataQuality()).rejects.toThrow("came back incomplete");
+  });
+
+  it.each([null, {}, [{}], [{ job: "live", opened_at: "2026-12-11" }]])("does not read %j as no alerts", async (data) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    supabaseFake.respond(answer({ ingest_alerts: { data } }));
+    expect((await fetchDataQuality()).alerts).toBeNull();
+    logged.mockRestore();
+    supabaseFake.respond(answer({ ingest_alerts: { data: [] } }));
+    expect((await fetchDataQuality()).alerts).toEqual([]);
   });
 
   it("treats a null freshness or currency answer as empty", async () => {
@@ -111,6 +150,14 @@ describe("useDataAsOf", () => {
 });
 
 describe("useCoverageTotals", () => {
+  it.each([null, []])("fails on %j instead of reporting no results", async (data) => {
+    supabaseFake.respond(answer({ data_quality_by_year: { data } }));
+    const { result, unmount } = renderHook(() => useCoverageTotals());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    unmount();
+  });
+
   it("sums results and priced sales across years and names the first year", async () => {
     supabaseFake.respond(answer());
     const { result, unmount } = renderHook(() => useCoverageTotals());
@@ -118,4 +165,50 @@ describe("useCoverageTotals", () => {
     expect(result.current.data).toEqual({ results: 1000, priced: 700, firstYear: 2025 });
     unmount();
   });
+});
+
+it("requires all year fields for both the report and coverage totals", async () => {
+  supabaseFake.respond(answer({ data_quality_by_year: { data: [{ sale_year: 2026, results: 10 }] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+  const view = renderHook(useCoverageTotals);
+  await waitFor(() => expect(view.result.current.isError).toBe(true));
+  view.unmount();
+});
+
+it("accepts SQL nulls but refuses omitted make columns", async () => {
+  const make = { make: "BMW", results: 1, sold: null, priced: null, rule_matched: null, first_year: null, last_year: null };
+  const year = { sale_year: 2026, results: 1, sold: null, priced: null, indexed: null };
+  supabaseFake.respond(answer({ data_quality_by_year: { data: [year] }, data_quality_by_make: { data: [make] } }));
+  expect((await fetchDataQuality()).years[0].results).toBe(1);
+  supabaseFake.respond(answer({ data_quality_by_make: { data: [{ make: "BMW", results: 1 }] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+});
+
+it.each(["resolved_at", "last_output_at", "opened_at"])("refuses a malformed alert %s", async (column) => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const alert = { id: 1, job: "live", opened_at: hoursAgo(1), resolved_at: null, last_output_at: null, dispatches: 0, last_dispatch_status: null };
+  supabaseFake.respond(answer({ ingest_alerts: { data: [alert] } }));
+  expect((await fetchDataQuality()).alerts).toHaveLength(1);
+  supabaseFake.respond(answer({ ingest_alerts: { data: [{ ...alert, [column]: "bad" }] } }));
+  expect((await fetchDataQuality()).alerts).toBeNull();
+  logged.mockRestore();
+});
+
+it.each([
+  ["data_quality_funnel", { n: 1, priced_flag_disagrees: 0, reason_disagrees: 0 }],
+  ["data_quality_currencies", { currency: "EUR" }],
+  ["rpc:data_freshness", { source: "index", expected_every: "1 day" }],
+  ["rpc:data_freshness", { source: "index", last_at: "broken", expected_every: "1 day" }],
+] as const)("requires complete rows from %s", async (table, row) => {
+  supabaseFake.respond(answer({ [table]: { data: [row] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+});
+
+it("refuses a refresh time no date can hold", async () => {
+  const { data } = TABLES.data_quality_metrics;
+  if (!Array.isArray(data)) throw new Error("No metrics to change");
+  supabaseFake.respond(answer({
+    data_quality_metrics: { data: data.map((row) => (row.key === "refreshed_at" ? { ...row, value: 1e15 } : row)) },
+  }));
+  await expect(fetchDataQuality()).rejects.toThrow("refreshed_at");
 });

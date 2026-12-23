@@ -28,7 +28,7 @@ it("keeps a selected make outside the top 24 removable without searching", () =>
   });
   const onChange = vi.fn();
   const render = (makes: string[]) => act(() => root.render(
-    <InterestsQuestion answers={{ ...EMPTY_ANSWERS, makes }} models={models} onChange={onChange} />,
+    <InterestsQuestion answers={{ ...EMPTY_ANSWERS, makes }} models={models} loading={false} onChange={onChange} />,
   ));
   render([]);
   const group = defined(container.querySelector('[aria-label="Makes you follow"]'));
@@ -40,4 +40,19 @@ it("keeps a selected make outside the top 24 removable without searching", () =>
   expect(selected).toHaveTextContent("Make 24");
   act(() => selected.click());
   expect(onChange).toHaveBeenCalledWith({ makes: [] });
+});
+
+it.each([
+  [true, "Loading makes…"],
+  [false, "Makes are unavailable right now."],
+])("tells a wait for makes (%s) from an answer without any", (loading, text) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  onTestFinished(() => {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  });
+  act(() => root.render(<InterestsQuestion answers={EMPTY_ANSWERS} models={[]} loading={loading} onChange={vi.fn()} />));
+  expect(container).toHaveTextContent(text);
 });

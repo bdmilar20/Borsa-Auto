@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import PanelMessage from "@/components/shared/PanelMessage";
 import RangeChips from "@/components/shared/RangeChips";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { CHART_RANGES } from "@/lib/marketMetrics";
 import { useUpdatePreferences, usePreferences, type Density } from "@/lib/preferences";
 import ChipToggle from "./ChipToggle";
-import { QUESTION_TITLES, answersFromPreferences, answersToPatch, type Answers } from "./answers";
+import { QUESTION_TITLES, answersFromPreferences, answersToEdit, type Answers } from "./answers";
 import { BudgetQuestion, InterestsQuestion, OwnershipQuestion, UsesQuestion } from "./Questions";
 
 const DENSITIES: { key: Density; label: string }[] = [
@@ -22,13 +23,15 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
 
 const PreferencesForm = () => {
   const navigate = useNavigate();
-  const { preferences, source, isSuccess } = usePreferences();
+  const { preferences, source, unavailable, saveStatus } = usePreferences();
   const update = useUpdatePreferences();
-  const { data } = useMarketModels();
+  const { data, isPending, isLoadingError } = useMarketModels();
   const models = useMemo(() => data ?? [], [data]);
   const answers = useMemo(() => answersFromPreferences(preferences), [preferences]);
 
-  const change = (patch: Partial<Answers>) => update.mutate(answersToPatch({ ...answers, ...patch }));
+  const change = (patch: Partial<Answers>) => update.mutate(answersToEdit(answers, patch));
+
+  if (unavailable) return <PanelMessage>Your settings are unavailable right now.</PanelMessage>;
 
   return (
     <div className="space-y-8">
@@ -36,7 +39,7 @@ const PreferencesForm = () => {
         <UsesQuestion answers={answers} onChange={change} />
       </Field>
       <Field title={QUESTION_TITLES.interests}>
-        <InterestsQuestion answers={answers} onChange={change} models={models} />
+        <InterestsQuestion answers={answers} onChange={change} models={models} loading={isPending} unavailable={isLoadingError} />
       </Field>
       <Field title={QUESTION_TITLES.owns}>
         <OwnershipQuestion answers={answers} onChange={change} models={models} editCars={false} />
@@ -72,9 +75,15 @@ const PreferencesForm = () => {
         >
           Restart onboarding
         </button>
-        {isSuccess && (
-          <p className="text-xs text-muted-foreground">
-            {source === "supabase" ? "Saved to your account" : "Saved on this device until account sync is enabled"}
+        {source && (
+          <p aria-live="polite" className="text-xs text-muted-foreground">
+            {saveStatus === "pending"
+              ? "Saving…"
+              : saveStatus === "error"
+                ? "Your last change was not saved. Try again."
+                : source === "supabase"
+                  ? "Saved to your account"
+                  : "Saved on this device until account sync is enabled"}
           </p>
         )}
       </div>

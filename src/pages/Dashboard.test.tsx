@@ -6,7 +6,7 @@ import { PANEL_IDS } from "@/lib/dashboardLayout";
 import type { RangeKey } from "@/lib/marketMetrics";
 import { MemoryRouter } from "react-router-dom";
 import { DEFAULT_GRIDS, isTiling, type GridLayout } from "@/lib/dashboardGrid";
-import type { Preferences } from "@/lib/preferences";
+import type { Preferences, PreferencesEdit } from "@/lib/preferences";
 import { defined } from "@/test/defined";
 import Dashboard from "./Dashboard";
 
@@ -18,19 +18,22 @@ const saved = {
 const gridLayout = vi.fn<(layout: GridLayout) => void>();
 let preference: RangeKey;
 let allPanels = false;
+let unavailable = false;
 vi.mock("@/lib/preferences", async (importOriginal) => {
-  const { DEFAULT_PREFERENCES } = await importOriginal<typeof import("@/lib/preferences")>();
+  const { DEFAULT_PREFERENCES, listChange } = await importOriginal<typeof import("@/lib/preferences")>();
+  const preferences = () => ({
+    ...DEFAULT_PREFERENCES,
+    defaultRange: preference,
+    layout: allPanels ? { order: [], hidden: [], grid: saved } : { order: [], hidden: PANEL_IDS.filter((id) => id !== "index") },
+  });
   return {
     DEFAULT_PREFERENCES,
+    listChange,
     toInterests: () => ({ makes: [], eras: [] }),
-    usePreferences: () => ({
-      preferences: {
-        ...DEFAULT_PREFERENCES,
-        defaultRange: preference,
-        layout: allPanels ? { order: [], hidden: [], grid: saved } : { order: [], hidden: PANEL_IDS.filter((id) => id !== "index") },
-      },
+    usePreferences: () => ({ unavailable, preferences: preferences() }),
+    useUpdatePreferences: () => ({
+      mutate: (edit: PreferencesEdit) => mutate(typeof edit === "function" ? edit(preferences()) : edit),
     }),
-    useUpdatePreferences: () => ({ mutate }),
   };
 });
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
@@ -71,6 +74,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   gridLayout.mockClear();
   allPanels = false;
+  unavailable = false;
   mutate.mockClear();
 });
 
@@ -168,6 +172,17 @@ it("pauses arranging in flow, restores it on widening and saves only the active 
       expect(isTiling(grid)).toBe(true);
       expect(grid.map(({ i }) => i).sort()).toEqual(PANEL_IDS.filter(id => id !== "movers").sort());
     }
+  } finally {
+    unmount();
+  }
+});
+
+it("says the saved settings are unavailable while keeping the market panels", () => {
+  unavailable = true;
+  const { container, unmount } = renderDashboard();
+  try {
+    expect(container.querySelector('[role="status"]')).toHaveTextContent("Your settings are unavailable right now.");
+    expect(container.querySelectorAll("output")).toHaveLength(4);
   } finally {
     unmount();
   }

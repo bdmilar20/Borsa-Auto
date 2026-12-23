@@ -133,9 +133,6 @@
     @apply text-[40px] font-mono font-normal tracking-[-0.03em] text-foreground tabular-nums;
   }
 
-  .hero-number-xl {
-    @apply text-[48px] font-mono font-normal tracking-[-0.03em] text-foreground tabular-nums;
-  }
 }
 
 @keyframes pulse-dot {

@@ -24,7 +24,7 @@ interface CommandPaletteProps {
 const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const { data: models = [], isPending } = useMarketModels({ enabled: open });
+  const { data: models = [], isPending, isLoadingError } = useMarketModels({ enabled: open });
   const { preferences } = usePreferences();
 
   const ranked = useMemo(() => rankByRelevance(models, toInterests(preferences)), [models, preferences]);
@@ -69,7 +69,7 @@ const CommandPalette = ({ open, onOpenChange, returnFocus }: CommandPaletteProps
         <Command shouldFilter={false} className="rounded-none">
           <CommandInput value={query} onValueChange={setQuery} placeholder="Search models, makes or years…" />
           <CommandList className="max-h-[min(60vh,420px)]">
-            <CommandEmpty>{isPending ? "Loading models…" : "No model or make matches that."}</CommandEmpty>
+            <CommandEmpty>{isPending ? "Loading models…" : isLoadingError ? "Market data is unavailable right now." : "No model or make matches that."}</CommandEmpty>
             {makes.length > 0 && (
               <CommandGroup heading="Makes">
                 {makes.map((make) => (
