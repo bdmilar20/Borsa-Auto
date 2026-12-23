@@ -12,6 +12,7 @@ import {
   formatAge,
   formatEvery,
   formatShare,
+  missingSources,
   ratio,
   type FunnelStage,
   type IngestAlert,
@@ -172,6 +173,7 @@ const Watchdog = ({ alerts }: { alerts: IngestAlert[] | null }) => {
 
 const Report = ({ data }: { data: DataQualityData }) => {
   const { funnel, years, makes, currencies, metrics, freshness, alerts } = data;
+  const untimed = missingSources(freshness);
   const late = freshness.filter((f) => f.status !== "On time");
   const links = metrics.linksEligible + metrics.linksThin;
   const checks: [string, string, number][] = [
@@ -208,9 +210,10 @@ const Report = ({ data }: { data: DataQualityData }) => {
           the convention dbt uses for source freshness.{" "}
           {freshness.length === 0
             ? "The timings are unavailable right now."
-            : late.length === 0
-            ? "Every stage is on time."
-            : `${late.length} of ${freshness.length} stages ${late.length === 1 ? "is" : "are"} behind schedule right now.`}
+            : late.length > 0
+            ? `${late.length} of ${freshness.length} stages ${late.length === 1 ? "is" : "are"} behind schedule right now.`
+            : untimed.length === 0 && "Every stage is on time."}
+          {freshness.length > 0 && untimed.length > 0 && ` No timing came back for: ${untimed.join(", ")}.`}
         </Para>
         <Table
           caption="Pipeline freshness"

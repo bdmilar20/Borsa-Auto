@@ -3,17 +3,18 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_TITLES } from "@/components/onboarding/answers";
+import { stubDevice } from "@/test/accounts";
 import { defined } from "@/test/defined";
 import { model } from "@/test/marketModel";
-import { commitWatchlist, isWatched, setWatchlistOwner } from "@/lib/watchlist";
+import { readStars } from "@/lib/watchlist";
 import Onboarding from "./Onboarding";
 
+let account = "owner";
 let unavailable = false;
 let stale = false;
 let garageLoaded = true;
 const refetchGarage = vi.fn();
 const save = vi.fn();
-const saveList = vi.fn();
 const saveCar = vi.fn();
 const models = [
   model("bmw/m3", "BMW", 60_000, 100),
@@ -38,16 +39,16 @@ function pendingSave() {
   return { promise, resolve: () => finish() };
 }
 
-vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: "owner" } } }) }));
-vi.mock("@/lib/preferences", () => ({
-  DEFAULT_WATCHLIST_NAME: "Watchlist",
+vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: account } } }) }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/preferences", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/preferences")>()),
   newId: () => "new-car",
   useWatchlists: () => ({
     source: "supabase",
     isSuccess: true,
     watchlists: [{ name: "Watchlist", id: "default", modelSlugs: ["bmw/m3"], position: 0 }],
   }),
-  useSaveWatchlist: () => ({ mutate: saveList }),
   usePreferences: () => ({ preferences: saved, isSuccess: !unavailable && !stale, source: unavailable ? undefined : "supabase", unavailable }),
   useUpdatePreferences: () => ({ mutateAsync: save }),
   useGarage: () => (garageLoaded
@@ -64,7 +65,7 @@ describe("Onboarding", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     save.mockReset();
-    saveList.mockReset();
+    stubDevice();
     saveCar.mockReset();
     document.body.append(container);
     root = createRoot(container);
@@ -85,7 +86,7 @@ describe("Onboarding", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    commitWatchlist([]);
+    account = "owner";
     unavailable = false;
     stale = false;
     garageLoaded = true;
@@ -150,7 +151,7 @@ describe("Onboarding", () => {
     expect(container.textContent).not.toBe("Dashboard");
     await act(async () => preferences.resolve());
     expect(container.textContent).toBe("Dashboard");
-    expect(saveList).not.toHaveBeenCalled();
+    expect(readStars("owner")).toEqual({});
     expect(saveCar).not.toHaveBeenCalled();
   });
 
@@ -185,13 +186,10 @@ describe("Onboarding", () => {
     await act(async () => enterReady());
     expect(save).toHaveBeenCalledTimes(1);
     expect(save).toHaveBeenCalledWith({ ...saved, onboardedAt: expect.any(String) });
-    expect(saveList).not.toHaveBeenCalled();
+    expect(readStars("owner")).toEqual({});
     expect(saveCar).not.toHaveBeenCalled();
     await act(async () => preferences.resolve());
-    expect(saveList).toHaveBeenCalledTimes(1);
-    expect(saveList).toHaveBeenCalledWith({
-      id: "default", name: "Watchlist", position: 0, modelSlugs: ["bmw/m3", "porsche/911"],
-    });
+    expect(readStars("owner")).toEqual({ "porsche/911": true });
     expect(saveCar).toHaveBeenCalledTimes(1);
     expect(saveCar).toHaveBeenCalledWith(expect.objectContaining({ modelSlug: "bmw/m3", year: 1995 }));
     expect(container.textContent).not.toBe("Dashboard");
@@ -204,10 +202,11 @@ describe("Onboarding", () => {
     save.mockReturnValue(preferences.promise);
     for (let i = 0; i < 4; i++) click("Continue");
     await act(async () => { click("Open my dashboard"); });
-    act(() => setWatchlistOwner("next"));
+    account = "next";
+    open();
     await act(async () => preferences.resolve());
-    expect(isWatched("porsche/911", "next")).toBe(false);
-    expect(isWatched("porsche/911", "owner")).toBe(true);
+    expect(readStars("next")).toEqual({});
+    expect(readStars("owner")).toMatchObject({ "porsche/911": true });
   });
 
   it("lets Enter advance an answered question except on buttons, inputs and links", () => {

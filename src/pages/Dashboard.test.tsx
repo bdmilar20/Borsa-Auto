@@ -6,7 +6,7 @@ import { PANEL_IDS } from "@/lib/dashboardLayout";
 import type { RangeKey } from "@/lib/marketMetrics";
 import { MemoryRouter } from "react-router-dom";
 import { DEFAULT_GRIDS, isTiling, type GridLayout } from "@/lib/dashboardGrid";
-import type { Preferences } from "@/lib/preferences";
+import type { Preferences, PreferencesEdit } from "@/lib/preferences";
 import { defined } from "@/test/defined";
 import Dashboard from "./Dashboard";
 
@@ -20,19 +20,20 @@ let preference: RangeKey;
 let allPanels = false;
 let unavailable = false;
 vi.mock("@/lib/preferences", async (importOriginal) => {
-  const { DEFAULT_PREFERENCES } = await importOriginal<typeof import("@/lib/preferences")>();
+  const { DEFAULT_PREFERENCES, listChange } = await importOriginal<typeof import("@/lib/preferences")>();
+  const preferences = () => ({
+    ...DEFAULT_PREFERENCES,
+    defaultRange: preference,
+    layout: allPanels ? { order: [], hidden: [], grid: saved } : { order: [], hidden: PANEL_IDS.filter((id) => id !== "index") },
+  });
   return {
     DEFAULT_PREFERENCES,
+    listChange,
     toInterests: () => ({ makes: [], eras: [] }),
-    usePreferences: () => ({
-      unavailable,
-      preferences: {
-        ...DEFAULT_PREFERENCES,
-        defaultRange: preference,
-        layout: allPanels ? { order: [], hidden: [], grid: saved } : { order: [], hidden: PANEL_IDS.filter((id) => id !== "index") },
-      },
+    usePreferences: () => ({ unavailable, preferences: preferences() }),
+    useUpdatePreferences: () => ({
+      mutate: (edit: PreferencesEdit) => mutate(typeof edit === "function" ? edit(preferences()) : edit),
     }),
-    useUpdatePreferences: () => ({ mutate }),
   };
 });
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));

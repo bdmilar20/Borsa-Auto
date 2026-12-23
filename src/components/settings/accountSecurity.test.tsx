@@ -43,7 +43,7 @@ function render(element: ReactNode) {
 
 it("keeps the user on settings and allows retry when global sign-out fails", async () => {
   signOut.mockResolvedValue({ error: { message: "Revocation failed" } });
-  const page = render(<Sessions />);
+  const page = render(<QueryClientProvider client={new QueryClient()}><Sessions /></QueryClientProvider>);
   const button = defined(page.querySelector("button"));
   await act(async () => button.click());
 

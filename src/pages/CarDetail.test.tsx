@@ -4,8 +4,9 @@ import { Route, Routes, StaticRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
+import { stubDevice } from "@/test/accounts";
 import { defined } from "@/test/defined";
-import { getWatchlistIds, commitWatchlist } from "@/lib/watchlist";
+import { readStars, setWatched } from "@/lib/watchlist";
 import type { AuctionSale } from "@/lib/marketModel";
 import CarDetail from "./CarDetail";
 
@@ -49,7 +50,11 @@ it("shows the dormant row's last sale instead of a stale price or a missing mode
   expect(page.body.textContent).toContain("Jan 2, 2018");
 });
 
-vi.mock("@/hooks/use-default-watchlist-sync", () => ({ useDefaultWatchlistSync: () => undefined }));
+vi.mock("@/lib/preferences", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/preferences")>()),
+  useWatchlists: () => ({ watchlists: [] }),
+}));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/components/car/ModelPhoto", () => ({ default: () => null }));
 vi.mock("@/components/car/PriceModelPanel", () => ({ default: () => null }));
 vi.mock("@/components/car/MileageScatter", () => ({
@@ -74,12 +79,11 @@ vi.mock("@/components/charts/StockChart", () => ({
     <section>{header({ value: 12345, change: -25, date: "Selected month" })}</section>,
 }));
 
-it("routes the variant breadcrumb through its parent and reads chart, watchlist and two-year sales data", () => {
+it("routes the variant breadcrumb through its parent and reads chart, watchlist and two-year sales data", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  stubDevice();
   const container = document.createElement("div");
   const root = createRoot(container);
-  const original = getWatchlistIds();
   try {
     act(() => root.render(
       <MemoryRouter initialEntries={["/car/honda/nsx-r"]}>
@@ -94,15 +98,15 @@ it("routes the variant breadcrumb through its parent and reads chart, watchlist 
     expect(container).toHaveTextContent("−25.0%");
     expect(container).toHaveTextContent("Selected month");
     const track = defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Track this model"));
-    act(() => track.click());
-    expect(getWatchlistIds()).toContain("honda/nsx-r");
+    await act(async () => track.click());
+    expect(readStars(null)).toEqual({ "honda/nsx-r": true });
     expect(track).toHaveAttribute("aria-pressed", "true");
     act(() => defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "PRICE DRIVERS")).click());
     expect(container.querySelector("output")?.textContent).toBe("1,20,365,600,730");
     expect(container).toHaveTextContent("Band sales 5");
   } finally {
     act(() => root.unmount());
-    commitWatchlist(original);
+    await setWatched(null, "honda/nsx-r", false);
     vi.unstubAllGlobals();
   }
 });

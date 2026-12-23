@@ -40,5 +40,6 @@ export const queryKeys = {
 
   preferences: (userId: UserId) => ["preferences", owner(userId)] as const,
   watchlists: (userId: UserId) => ["watchlists", owner(userId)] as const,
+  stars: (userId: UserId) => ["stars", owner(userId)] as const,
   garage: (userId: UserId) => ["garage", owner(userId)] as const,
 };

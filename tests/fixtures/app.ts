@@ -139,18 +139,11 @@ async function signIn(page: Page) {
 }
 
 export async function markOnboarded(page: Page) {
-  await page.addInitScript(() => {
-    let prefs: Record<string, unknown> = {};
-    try {
-      prefs = JSON.parse(window.localStorage.getItem("borsa.prefs.v1") ?? "{}");
-    } catch {
-      prefs = {};
-    }
-    window.localStorage.setItem(
-      "borsa.prefs.v1",
-      JSON.stringify({ ...prefs, onboardedAt: prefs.onboardedAt ?? "2026-01-01T00:00:00Z" }),
-    );
-  });
+  await page.addInitScript((owner) => {
+    const key = `borsa.device.preferences.${owner}`;
+    if (window.localStorage.getItem(key)) return;
+    window.localStorage.setItem(key, JSON.stringify({ owner, value: { onboardedAt: "2026-01-01T00:00:00Z" } }));
+  }, fixtureUser.id);
 }
 
 export interface BackendData {

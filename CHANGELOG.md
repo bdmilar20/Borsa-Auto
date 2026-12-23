@@ -9,18 +9,30 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
+- Signing out waits up to five seconds for settings, garage and watchlist changes to save and
+  asks before discarding changes if a save fails or takes longer. Discarded changes stay
+  discarded after reconnecting. A failed sign-out leaves you signed in and shows the error.
 - Changing accounts while a save is under way no longer writes that save, or its late reply, to the
   other account. Pages start afresh for the new account.
-- A garage, settings or watchlists kept only in the browser now belong to the account that made them.
-- Settings, garage and watchlist changes made in quick succession are saved in order, and starring in
-  two tabs keeps both stars. Two quick first stars no longer create two default watchlists.
+- A garage, settings, watchlists or stars kept only in the browser now belong to the account that made
+  them. Older browser data that does not say whose it is stays stored, but is no longer shown or
+  added to an account. When a car or list on the device conflicts with the account copy,
+  the account copy is shown and the device copy is set aside on the device, never uploaded again.
+- Settings, garage and watchlist changes made in quick succession are saved in order. When one fails,
+  only that change is undone, and it is not sent again with the next one.
+- Stars added in two tabs or on two devices are all kept, and two default watchlists become one.
+- Settings save only the answers you change and show the save status when reopened.
+  Watchlists, including starred models, also report failed saves on a full device.
 - Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
   longer show zeros, empty lists or endless loading when their data is loading or failed to load.
-- The garage's market value says how many cars it covers when some have no market data.
+- Garage cost basis includes all recorded purchases. Market value and gain show how many
+  cars they cover. Gain compares only cars with both a purchase price and market data.
 - Models with no known years no longer show year 0.
-- The data quality page says it is unavailable instead of reporting zeros when its report is empty.
-- The daily results run stops when Bring a Trailer's model list comes back empty, instead of storing
-  every sale without its model.
+- The data quality page says so when its report, alerts or stage times are empty or incomplete, instead
+  of reporting zeros, no alerts or every stage on time.
+- Bring a Trailer lookups reject empty, cut-short, maintenance and other non-listing pages. The daily run
+  still tolerates occasional listing lookup failures.
+- A watchlist shows no count while it loads.
 
 ## 2026-12-21
 

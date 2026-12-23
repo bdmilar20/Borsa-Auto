@@ -19,8 +19,10 @@ import ModelPhoto from "@/components/car/ModelPhoto";
 import { MoversSection, PriceDistribution, TopSalesTable } from "@/components/research/BriefSections";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { familyOf } from "@/lib/marketModel";
+import { setWatched } from "@/lib/watchlist";
 import Garage from "@/pages/Garage";
 import Research from "@/pages/Research";
+import { stubDevice } from "@/test/accounts";
 import { defined } from "@/test/defined";
 import { model } from "@/test/marketModel";
 import { waitFor } from "@/test/renderHook";
@@ -115,6 +117,16 @@ it("portfolio total says how many cars it covers", () => {
   expect(container).toHaveTextContent("1 of 2 cars have market data");
 });
 
+it("counts purchase prices without market data", () => {
+  const car = { id: "mine", modelSlug: "bmw/m3", year: null, purchasePrice: 55_000, purchaseDate: null, notes: null };
+  const props = { models: [], loading: false, unavailable: true, defaultRange: "1Y" as const, onAdd: noop, onEdit: noop, onRemove: noop };
+  act(() => root.render(<MemoryRouter><OwnedCars garage={[car]} {...props} /></MemoryRouter>));
+  expect(container).toHaveTextContent("$55,000");
+  expect(container).not.toHaveTextContent("cars have a price");
+  act(() => root.render(<MemoryRouter><OwnedCars garage={[car, { ...car, id: "two", purchasePrice: null }]} {...props} /></MemoryRouter>));
+  expect(container).toHaveTextContent("1 of 2 cars have a price");
+});
+
 it("a photo that failed to load is not reported as missing a licence", async () => {
   show(<ModelPhoto slug="bmw/m3" make="BMW" />, { model_photos: failed });
   await says("Photo unavailable right now");
@@ -172,4 +184,46 @@ it("never prints year 0 for a model with no known years", () => {
   expect(container).toHaveTextContent("1999");
   const cells = Array.from(container.querySelectorAll("td, p"), (el) => el.textContent);
   expect(cells.filter((text) => /^0(–|$)/.test(text ?? ""))).toEqual([]);
+});
+
+it("counts all purchases but compares only cars with both prices", () => {
+  const car = { id: "one", modelSlug: "bmw/m3", year: null, purchasePrice: 55_000, purchaseDate: null, notes: null };
+  show(
+    <OwnedCars garage={[car, { ...car, id: "two", modelSlug: "other" }]} models={[model("bmw/m3", "BMW", 60_500, 10)]}
+      loading={false} unavailable={false} defaultRange="1Y" onAdd={noop} onEdit={noop} onRemove={noop} />,
+  );
+  expect(container).toHaveTextContent("Cost basis$110,000");
+  expect(container).toHaveTextContent("Change vs cost+$5,500");
+  expect(container).toHaveTextContent(/Change %.*10.*%/);
+  expect(container).toHaveTextContent("1 of 2 cars have both prices");
+});
+
+it("reports a failed list creation on a full device", async () => {
+  const { storage } = stubDevice();
+  storage.fill();
+  show(<Garage />, { user_watchlists: { error: { code: "PGRST205" } }, model_price_stats: { data: [stats] } });
+  openWatchlists();
+  await says("Saved on this device");
+  act(() => defined([...container.querySelectorAll("button")].find((b) => b.textContent === "New watchlist")).click());
+  const input = defined(container.querySelector<HTMLInputElement>('[aria-label="Watchlist name"]'));
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "New");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(defined(container.querySelector('button[type="submit"]'))).toBeEnabled();
+  act(() => defined(input.form).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await says("Your last change was not saved.");
+  expect(container).not.toHaveTextContent("Saved on this device");
+});
+
+it("does not say a star is saved on a device that is full", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { storage } = stubDevice();
+  storage.fill();
+  show(<Garage />, { user_watchlists: { error: { code: "PGRST205" } }, model_price_stats: { data: [stats] } });
+  openWatchlists();
+  await says("Saved on this device");
+  await act(() => setWatched("u1", "bmw/m3", true));
+  expect(container).toHaveTextContent("Your last change was not saved.");
+  expect(container).not.toHaveTextContent("Saved on this device");
 });

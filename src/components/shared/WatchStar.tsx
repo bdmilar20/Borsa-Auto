@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
-import { toggleWatch, useWatchlist } from "@/lib/watchlist";
+import { useAuth } from "@/lib/useAuth";
+import { setWatched, useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
 
 interface WatchStarProps {
@@ -10,6 +11,7 @@ interface WatchStarProps {
 }
 
 const WatchStar = ({ carId, label, revealOnHover = false, className }: WatchStarProps) => {
+  const owner = useAuth().session?.user.id ?? null;
   const watchlist = useWatchlist();
   const watched = watchlist.includes(carId);
 
@@ -20,7 +22,7 @@ const WatchStar = ({ carId, label, revealOnHover = false, className }: WatchStar
       aria-label={watched ? `Stop tracking ${label}` : `Track ${label}`}
       onClick={(event) => {
         event.stopPropagation();
-        toggleWatch(carId);
+        void setWatched(owner, carId, !watched);
       }}
       className={cn(
         "inline-flex h-6 w-6 max-md:h-10 max-md:w-10 items-center justify-center rounded-md transition-all duration-150",
