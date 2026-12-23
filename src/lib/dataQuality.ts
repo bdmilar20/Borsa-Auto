@@ -266,13 +266,12 @@ const METRIC_KEYS = [
   "refreshed_at",
 ];
 
-const isCount = (v: unknown) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v));
+export const isCount = (v: unknown) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v));
 
 export const missingMetrics = (rows: MetricRow[]): string[] =>
   METRIC_KEYS.filter((key) => !rows.some((r) => r.key === key && isCount(r.value)));
 
-export const hasCounts = <T extends object>(rows: T[], columns: (keyof T)[]): boolean =>
-  rows.every((row) => columns.every((column) => isCount(row[column])));
+export const nullableCount = (value: unknown) => value === null || isCount(value);
 
 export function toMetrics(rows: MetricRow[]): QualityMetrics {
   const m = new Map(rows.map((r) => [r.key, num(r.value)]));
@@ -417,9 +416,17 @@ export interface IngestAlert {
 
 const ALERT_SOURCE: Record<string, string> = { daily: "results_ingest", live: "live_sync" };
 
+const timestamp = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value));
+export const nullableTimestamp = (value: unknown) => value === null || timestamp(value);
+
 export const areIngestAlerts = (body: unknown): body is IngestAlertRow[] =>
   Array.isArray(body) &&
-  body.every((r) => typeof r?.job === "string" && Number.isFinite(Date.parse(r.opened_at)) && r.resolved_at !== undefined);
+  body.every((r) =>
+    typeof r?.job === "string" && Number.isFinite(r.id) && Number.isFinite(r.dispatches) &&
+    (r.last_dispatch_status === null || Number.isFinite(r.last_dispatch_status)) &&
+    timestamp(r.opened_at) &&
+    nullableTimestamp(r.resolved_at) && nullableTimestamp(r.last_output_at),
+  );
 
 export function toIngestAlerts(rows: IngestAlertRow[]): IngestAlert[] {
   return rows

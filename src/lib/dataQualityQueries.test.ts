@@ -166,3 +166,40 @@ describe("useCoverageTotals", () => {
     unmount();
   });
 });
+
+it("requires all year fields for both the report and coverage totals", async () => {
+  supabaseFake.respond(answer({ data_quality_by_year: { data: [{ sale_year: 2026, results: 10 }] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+  const view = renderHook(useCoverageTotals);
+  await waitFor(() => expect(view.result.current.isError).toBe(true));
+  view.unmount();
+});
+
+it("accepts SQL nulls but refuses omitted make columns", async () => {
+  const make = { make: "BMW", results: 1, sold: null, priced: null, rule_matched: null, first_year: null, last_year: null };
+  const year = { sale_year: 2026, results: 1, sold: null, priced: null, indexed: null };
+  supabaseFake.respond(answer({ data_quality_by_year: { data: [year] }, data_quality_by_make: { data: [make] } }));
+  expect((await fetchDataQuality()).years[0].results).toBe(1);
+  supabaseFake.respond(answer({ data_quality_by_make: { data: [{ make: "BMW", results: 1 }] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+});
+
+it.each(["resolved_at", "last_output_at", "opened_at"])("refuses a malformed alert %s", async (column) => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const alert = { id: 1, job: "live", opened_at: hoursAgo(1), resolved_at: null, last_output_at: null, dispatches: 0, last_dispatch_status: null };
+  supabaseFake.respond(answer({ ingest_alerts: { data: [alert] } }));
+  expect((await fetchDataQuality()).alerts).toHaveLength(1);
+  supabaseFake.respond(answer({ ingest_alerts: { data: [{ ...alert, [column]: "bad" }] } }));
+  expect((await fetchDataQuality()).alerts).toBeNull();
+  logged.mockRestore();
+});
+
+it.each([
+  ["data_quality_funnel", { n: 1, priced_flag_disagrees: 0, reason_disagrees: 0 }],
+  ["data_quality_currencies", { currency: "EUR" }],
+  ["rpc:data_freshness", { source: "index", expected_every: "1 day" }],
+  ["rpc:data_freshness", { source: "index", last_at: "broken", expected_every: "1 day" }],
+] as const)("requires complete rows from %s", async (table, row) => {
+  supabaseFake.respond(answer({ [table]: { data: [row] } }));
+  await expect(fetchDataQuality()).rejects.toThrow("incomplete");
+});
