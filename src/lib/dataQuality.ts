@@ -268,8 +268,10 @@ const METRIC_KEYS = [
 
 export const isCount = (v: unknown) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v));
 
+const isEpoch = (seconds: unknown) => Number.isFinite(new Date(Number(seconds) * 1000).getTime());
+
 export const missingMetrics = (rows: MetricRow[]): string[] =>
-  METRIC_KEYS.filter((key) => !rows.some((r) => r.key === key && isCount(r.value)));
+  METRIC_KEYS.filter((key) => !rows.some((r) => r.key === key && isCount(r.value) && (key !== "refreshed_at" || isEpoch(r.value))));
 
 export const nullableCount = (value: unknown) => value === null || isCount(value);
 

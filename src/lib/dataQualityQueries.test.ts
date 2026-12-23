@@ -203,3 +203,12 @@ it.each([
   supabaseFake.respond(answer({ [table]: { data: [row] } }));
   await expect(fetchDataQuality()).rejects.toThrow("incomplete");
 });
+
+it("refuses a refresh time no date can hold", async () => {
+  const { data } = TABLES.data_quality_metrics;
+  if (!Array.isArray(data)) throw new Error("No metrics to change");
+  supabaseFake.respond(answer({
+    data_quality_metrics: { data: data.map((row) => (row.key === "refreshed_at" ? { ...row, value: 1e15 } : row)) },
+  }));
+  await expect(fetchDataQuality()).rejects.toThrow("refreshed_at");
+});
