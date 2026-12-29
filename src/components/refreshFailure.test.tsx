@@ -66,7 +66,7 @@ const cases: [string, ReactElement, string][] = [
   ["research briefs", <Research />, "Porsche"],
 ];
 
-it.each(cases)("%s keeps its data when a background refresh fails", async (_name, element, shown) => {
+it.each(cases)("%s keeps its data when a background refresh fails", async (name, element, shown) => {
   supabaseFake.respond((call) => ({ data: tables[call.table] ?? [], count: 100 }));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
   act(() => root.render(
@@ -77,12 +77,20 @@ it.each(cases)("%s keeps its data when a background refresh fails", async (_name
   await waitFor(() => expect(container).toHaveTextContent(shown));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   await act(() => sleep(20));
-  const before = container.innerHTML;
+  const shownWithoutPins = () => {
+    const copy = container.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('[aria-label^="Pin "]').forEach((pin) => pin.remove());
+    return copy.innerHTML;
+  };
+  const before = shownWithoutPins();
+  const pins = () => container.querySelectorAll('[aria-label^="Pin "]').length;
+  expect(pins()).toBe(name === "indexes" ? 1 : 0);
   expect(before).not.toMatch(/unavailable|could not be loaded/);
 
   for (const query of client.getQueryCache().getAll()) {
     query.setState({ status: "error", error: new Error("timeout"), fetchStatus: "idle" });
   }
   await act(() => sleep(20));
-  expect(container.innerHTML).toBe(before);
+  expect(shownWithoutPins()).toBe(before);
+  expect(pins()).toBe(0);
 });

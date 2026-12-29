@@ -29,7 +29,7 @@ const SignInMethods = () => {
 
   const linked = new Set(identities.map((i) => i.provider));
   const connectable = OAUTH_PROVIDERS.filter(
-    (p) => !isLoadingError && settings?.external?.[p.id] && !linked.has(p.id),
+    (p) => settings?.external?.[p.id] && !linked.has(p.id),
   );
 
   const connect = async (provider: OAuthProviderId) => {
@@ -55,10 +55,9 @@ const SignInMethods = () => {
     queryClient.invalidateQueries({ queryKey: identitiesKey });
   };
 
-  if (isPending) return <PanelMessage busy>Loading sign-in methods…</PanelMessage>;
-
   return (
     <div className="space-y-3">
+      {isPending && <PanelMessage busy>Loading sign-in methods…</PanelMessage>}
       {isLoadingError && <PanelMessage>Your sign-in methods are unavailable right now.</PanelMessage>}
       {identities.map((identity) => (
         <div

@@ -106,8 +106,6 @@ export function useDashboardGridGesture({
       }
     };
 
-    const onCancel = () => update(null);
-
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -132,13 +130,13 @@ export function useDashboardGridGesture({
 
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("pointercancel", onUp);
     window.addEventListener("keydown", onKey, true);
     return () => {
       stopScroll();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("keydown", onKey, true);
     };
   }, [active, dropAt, layout, metrics, onAnnounce, onChange, update]);

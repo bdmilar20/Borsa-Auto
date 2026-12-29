@@ -110,7 +110,7 @@ describe("useDashboardGridGesture", () => {
     }
   });
 
-  it("holds the page still when a resize starts, and drops a gesture the browser cancels", () => {
+  it("holds the page still when a resize starts, and saves the changed layout when the browser cancels", () => {
     const layout = DEFAULT_GRIDS.lg;
     const onChange = vi.fn();
     const scrollBy = vi.fn();
@@ -140,10 +140,11 @@ describe("useDashboardGridGesture", () => {
       expect(scrollBy).not.toHaveBeenCalled();
 
       act(() => void window.dispatchEvent(new MouseEvent("pointermove", { clientX: 10, clientY: y + 80 })));
-      expect(latest.gesture?.kind === "resize" && latest.gesture.draft).not.toEqual(layout);
+      const draft = latest.gesture?.kind === "resize" ? latest.gesture.draft : layout;
+      expect(draft).not.toEqual(layout);
       act(() => void window.dispatchEvent(new Event("pointercancel")));
       expect(latest.gesture).toBeNull();
-      expect(onChange).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(draft);
     } finally {
       act(() => root.unmount());
       vi.unstubAllGlobals();

@@ -82,6 +82,14 @@ it("does not say nothing is running when auctions only end later", () => {
   expect(container).not.toHaveTextContent("No auctions are running");
 });
 
+it("says the feed is unavailable when a refresh fails with nothing cached ending soon", () => {
+  feed = { data: { auctions: [{ ...auction, endsAt: 48 * 3600000 }] }, isError: true };
+  render();
+  switchTab("ENDING SOON");
+  expect(container).toHaveTextContent("Live auctions are unavailable right now.");
+  expect(container).not.toHaveTextContent("No auctions end in the next 24 hours.");
+});
+
 it("claims no sold count while results load", () => {
   resultsState = { isLoading: true };
   render();

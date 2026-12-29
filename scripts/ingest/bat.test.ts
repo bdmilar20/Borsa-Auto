@@ -134,6 +134,9 @@ describe("pages that came back incomplete", () => {
     ["a null ID", '{"keyword_pages":[null]}'],
     ["no list", '{"keyword_pages":null}'],
     ["a null type", '{"keyword_pages":[],"items_type":null}'],
+    ["a repeated list", '{"keyword_pages":[12],"keyword_pages":[]}'],
+    ["a repeated list, escaped", '{"keyword_pages":[12],"keyword\\u005fpages":[]}'],
+    ["a repeated type", '{"keyword_pages":[12],"items_type":"make","items_type":"model"}'],
     ["no end", '{"keyword_pages":[12]'],
   ])("rejects a model filter with %s", async (_name, filter) => {
     answer(`<html>"base_filter":${filter}</html>`);
