@@ -1,6 +1,6 @@
 
 import { parseArgs } from "node:util";
-import { USER_AGENT, decodeEntities } from "./bat.ts";
+import { USER_AGENT, decodeEntities, slugifyMake } from "./bat.ts";
 import { fetchWithRetry } from "./http.ts";
 import { dailyIngestOverdue, fetchFreshness, finishRun, lastRun, type RunReport } from "./runlog.ts";
 import { either, isBoolean, isNumber, isString, nullable, validItems, type Shape } from "./shape.ts";
@@ -76,7 +76,7 @@ export async function fetchKnownMakes(target: SupabaseTarget): Promise<Map<strin
   const PAGE = 1000;
   for (let offset = 0; ; offset += PAGE) {
     const res = await fetchWithRetry(
-      `${target.url}/rest/v1/model_price_stats?select=make&make=not.is.null&limit=${PAGE}&offset=${offset}`,
+      `${target.url}/rest/v1/model_price_stats?select=make&make=not.is.null&order=slug&limit=${PAGE}&offset=${offset}`,
       { headers: { apikey: target.secretKey } },
     );
     if (!res.ok) throw new Error(`Supabase select makes failed: HTTP ${res.status} ${await res.text()}`);
@@ -89,8 +89,7 @@ export async function fetchKnownMakes(target: SupabaseTarget): Promise<Map<strin
   return new Map(pairs);
 }
 
-export const slugifyMake = (make: string): string =>
-  make.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export { slugifyMake };
 
 export function toLiveRow(
   item: LiveListing,
