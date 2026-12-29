@@ -5,10 +5,11 @@ import { wikimediaThumb } from "@/lib/modelPhotos";
 import { cn } from "@/lib/utils";
 
 const ModelPhoto = ({ slug, make, className }: { slug: string; make: string; className?: string }) => {
-  const { data: photo, isLoading } = useModelPhoto(slug);
+  const { data: photo, isLoading, isLoadingError } = useModelPhoto(slug);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const show = photo && !failed;
+  const unavailable = failed || isLoadingError;
 
   return (
     <figure className={cn("min-w-0", className)}>
@@ -33,9 +34,9 @@ const ModelPhoto = ({ slug, make, className }: { slug: string; make: string; cla
         ) : isLoading ? (
           <div className="h-full w-full animate-pulse bg-muted/40 motion-reduce:animate-none" aria-hidden />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2" role="img" aria-label={`No photo of the ${make} yet`}>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2" role="img" aria-label={unavailable ? `Photo of the ${make} unavailable` : `No photo of the ${make} yet`}>
             <MakeMark make={make} size="lg" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">No licensed photo yet</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{unavailable ? "Photo unavailable right now" : "No licensed photo yet"}</span>
           </div>
         )}
       </div>

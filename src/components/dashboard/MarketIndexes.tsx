@@ -18,7 +18,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const fills = usePanelFrame() === "grid";
   const months = monthsIn(range);
-  const { data: segments = [], isLoading, isError } = useIndexSegments();
+  const { data: segments = [], isLoading, isLoadingError } = useIndexSegments();
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const pinned = preferences.pinnedIndexes;
@@ -56,7 +56,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
         <PanelMessage busy className="m-4 border-0">
           Loading the index family…
         </PanelMessage>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <PanelMessage className="m-4 border-0">Index data is unavailable right now.</PanelMessage>
       ) : rows.length === 0 ? (
         <PanelMessage className="m-4 border-0">No segment index has published yet.</PanelMessage>

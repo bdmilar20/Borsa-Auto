@@ -2,6 +2,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { queryKeys } from "@/lib/queryKeys";
+import { SALE_COLUMNS, toSales, type SaleRow } from "@/lib/saleRows";
 import {
   toDormantModel,
   toMarketModel,
@@ -28,49 +29,16 @@ import { toModelPhoto, toModelPhotoMap, type ModelPhoto, type ModelPhotoRow } fr
 
 const STATS_COLUMNS =
   "slug, make, model, year_min, year_max, sales_total, sales_12m, last_sale_date, first_month, monthly_median, monthly_count, parent_slug";
-const SALE_COLUMNS = "id, title, year, make, model, sold_price_usd, sold_date, outcome, mileage, url";
 
 const PAGE_SIZE = 1000;
 
-interface SaleRow {
-  id: number;
-  title: string | null;
-  year: number | null;
-  make: string | null;
-  model: string | null;
-  sold_price_usd: number | null;
-  sold_date: string | null;
-  outcome: "sold" | "bid_to" | null;
-  mileage: number | null;
-  url: string | null;
-}
 
-const toSale = (r: SaleRow): AuctionSale | null =>
-  r.sold_price_usd && r.sold_date && r.outcome
-    ? {
-        id: r.id,
-        title: r.title,
-        year: r.year,
-        make: r.make,
-        model: r.model,
-        soldPrice: r.sold_price_usd,
-        soldDate: r.sold_date,
-        outcome: r.outcome,
-        mileage: r.mileage,
-        url: r.url,
-      }
-    : null;
-
-const toSales = (rows: SaleRow[] | null) =>
-  (rows ?? []).map(toSale).filter((s): s is AuctionSale => s !== null);
 
 const isoDaysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
 
-export async function fetchMarketModels(): Promise<MarketModel[]> {
-  return fetchModels();
-}
+export const fetchMarketModels = (): Promise<MarketModel[]> => fetchModels();
 
 export async function fetchActiveModels(minSales12m: number, make?: string): Promise<MarketModel[]> {
   return fetchModels({ minSales12m, make });
@@ -88,18 +56,6 @@ async function fetchModels(filter: { minSales12m?: number; make?: string } = {})
     if (!data || data.length < PAGE_SIZE) break;
   }
   return rows.map(toMarketModel).filter((m): m is MarketModel => m !== null);
-}
-
-export async function fetchModelSales(slug: string, limit = 50): Promise<AuctionSale[]> {
-  const { data, error } = await supabase
-    .from("auctions")
-    .select(SALE_COLUMNS)
-    .eq("model_slug", slug)
-    .not("sold_price_usd", "is", null)
-    .order("sold_date", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return toSales(data as SaleRow[]);
 }
 
 export async function fetchTopSales(make: string, limit = 3): Promise<AuctionSale[]> {
@@ -268,14 +224,6 @@ export const prefetchMarketModels = (queryClient: QueryClient) =>
 
 export const useDormantModel = (slug: string, enabled: boolean) =>
   useQuery({ queryKey: queryKeys.dormantModel(slug), queryFn: () => fetchDormantModel(slug), staleTime: STALE_MS, enabled });
-
-export const useModelSales = (slug: string | undefined) =>
-  useQuery({
-    queryKey: queryKeys.modelSales(slug),
-    queryFn: () => fetchModelSales(slug as string),
-    enabled: Boolean(slug),
-    staleTime: STALE_MS,
-  });
 
 export const useTopSales = (make: string | undefined) =>
   useQuery({

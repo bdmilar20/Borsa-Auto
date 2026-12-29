@@ -5,6 +5,31 @@ Notable changes to Borsa Auto, newest first. The format follows
 `main`, so entries are grouped by date rather than version. Decisions behind the larger
 changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
+## 2026-12-28
+
+### Fixed
+
+- Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
+  longer show zeros, empty lists or endless loading when their data is loading or failed to load.
+- A read that fails in the garage, auction results, watchlist panel, search, brand top sales or a
+  research brief now says so instead of looking empty or missing.
+- Data already on screen in the app, including every dashboard panel, stays there when a later
+  refresh fails.
+- Garage cost basis includes all recorded purchases. Market value and gain show how many
+  cars they cover. Gain compares only cars with both a purchase price and market data.
+- Models with no known years no longer show year 0.
+- The data quality page says so when its report, alerts or stage times are empty, incomplete or
+  repeated, instead of reporting zeros, no alerts or every stage on time. Research indexes, sign-in
+  methods and two-factor also say when they are loading or unavailable.
+- Bring a Trailer lookups reject empty, cut-short, maintenance and other non-listing pages, and
+  model pages whose filter cannot be read. The daily run still tolerates occasional listing
+  lookup failures.
+- Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
+- The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
+  projects, before the full history loads.
+- Resizing a dashboard panel no longer scrolls the page before the pointer moves.
+- Live auctions from makes with an accented name, such as Citroën, are matched to their make.
+
 ## 2026-12-21
 
 ### Fixed

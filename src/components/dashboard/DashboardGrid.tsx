@@ -113,8 +113,6 @@ const DashboardGrid = ({ layout, editing, onChange, renderPanel }: DashboardGrid
     onChange,
     metrics,
     dropAt,
-    resizePanel,
-    describePlacement,
     onAnnounce: setAnnouncement,
   });
 

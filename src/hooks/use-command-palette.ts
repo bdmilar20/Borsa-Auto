@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { reportError } from "@/lib/reportError";
 import { nextFrame, whenIdle } from "@/lib/timers";
 
 export type PaletteComponent = (typeof import("@/components/command/CommandPalette"))["default"];
@@ -33,7 +34,7 @@ export function useCommandPalette(prefetchModels: () => void) {
       () =>
         loadPalette().then(
           (component) => liveRef.current && setPalette(() => component),
-          () => {},
+          (error) => reportError("command-palette.preload", error),
         ),
       1500,
     );
@@ -61,7 +62,7 @@ export function useCommandPalette(prefetchModels: () => void) {
             setSearchOpen(true);
           });
         })
-        .catch(() => {})
+        .catch((error) => reportError("command-palette.open", error))
         .finally(() => {
           loading.current = false;
         });

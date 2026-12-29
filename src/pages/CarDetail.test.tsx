@@ -14,7 +14,6 @@ vi.mock("@/lib/auctionsQueries", () => ({
   useDormantModel: (id: string, enabled: boolean) => enabled && id === "honda/beat" ? {
     data: { id, make: "Honda", model: "Beat", totalSales: 3, lastSaleDate: "2018-01-02" },
   } : {},
-  useModelSales: () => ({}),
   useMarketModels: () => ({
     data: [
       { id: "honda/nsx-r", make: "Honda", model: "NSX R", avgPrice: 100 },
@@ -57,10 +56,13 @@ vi.mock("@/components/car/MileageScatter", () => ({
   default: ({ sales }: { sales: AuctionSale[] }) => <output>{sales.map(s => s.id).join(",")}</output>,
 }));
 vi.mock("@/components/car/ValueBandCard", () => ({
-  default: ({ band }: { band: { count: number } | null }) => <span>Band sales {band?.count}</span>,
+  default: ({ band, isError }: { band: { count: number } | null; isError: boolean }) =>
+    <span>{isError ? "Band unavailable" : `Band sales ${band?.count}`}</span>,
 }));
+let historyState: { data?: undefined; isError?: boolean; isLoadingError?: boolean } = {};
 vi.mock("@/lib/salesQueries", () => ({
   useModelSalesHistory: () => ({
+    ...historyState,
     data: { sales: [1, 20, 365, 600, 730, 731].map(days => ({
       id: days, outcome: "sold", soldPrice: 20000, year: 1993, mileage: 10000,
       soldDate: new Date(Date.now() - days * 86400000).toISOString().slice(0, 10),
@@ -75,9 +77,9 @@ vi.mock("@/components/charts/StockChart", () => ({
 it("routes the variant breadcrumb through its parent and reads chart, watchlist and two-year sales data", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  const original = getWatchlistIds();
   const container = document.createElement("div");
   const root = createRoot(container);
-  const original = getWatchlistIds();
   try {
     act(() => root.render(
       <MemoryRouter initialEntries={["/car/honda/nsx-r"]}>
@@ -91,7 +93,7 @@ it("routes the variant breadcrumb through its parent and reads chart, watchlist 
     expect(container).toHaveTextContent("$12,345");
     expect(container).toHaveTextContent("−25.0%");
     expect(container).toHaveTextContent("Selected month");
-    const track = defined(container.querySelector<HTMLButtonElement>("button[aria-pressed]"));
+    const track = defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Track this model"));
     act(() => track.click());
     expect(getWatchlistIds()).toContain("honda/nsx-r");
     expect(track).toHaveAttribute("aria-pressed", "true");
@@ -101,6 +103,27 @@ it("routes the variant breadcrumb through its parent and reads chart, watchlist 
   } finally {
     act(() => root.unmount());
     commitWatchlist(original);
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["COMPARABLE SALES", "PRICE DRIVERS"])("keeps loaded sales in %s when a background refresh fails", (tab) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  historyState = { isError: true, isLoadingError: false };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(
+      <MemoryRouter initialEntries={["/car/honda/nsx-r"]}>
+        <Routes><Route path="/car/:make/:model" element={<CarDetail />} /></Routes>
+      </MemoryRouter>,
+    ));
+    act(() => defined(Array.from(container.querySelectorAll("button")).find(b => b.textContent === tab)).click());
+    expect(container).toHaveTextContent("Band sales 5");
+    expect(container).not.toHaveTextContent("unavailable");
+  } finally {
+    historyState = {};
+    act(() => root.unmount());
     vi.unstubAllGlobals();
   }
 });

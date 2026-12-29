@@ -6,6 +6,7 @@ import QuotedDelta from "@/components/shared/QuotedDelta";
 import StockChart from "@/components/charts/StockChart";
 import { modelPoints } from "@/components/charts/adapters";
 import type { ChartSeries } from "@/components/charts/types";
+import { eraOf } from "@/lib/carContext";
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import { seriesSwatch } from "@/lib/seriesPalette";
 import {
@@ -136,7 +137,7 @@ const CompareTray = ({ selected, range, onRangeChange, onRemove, onClear }: Comp
                           {car.make} {car.model}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {car.yearStart}–{car.yearEnd}
+                          {eraOf(car).label}
                         </span>
                       </span>
                     </td>

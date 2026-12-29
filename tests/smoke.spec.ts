@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { cors, expect, fixtureSession, fixtureUser, markOnboarded, test } from "./fixtures/app";
+import { defined } from "../src/test/defined";
 
 
 const recentDate = new Date(Date.now() - 5 * 86_400_000)
@@ -231,6 +232,13 @@ const stubDataQuality: Record<string, object[]> = {
   data_quality_metrics: [
     { key: "outlier:links_dropped", value: 3 },
     { key: "outlier:links_eligible", value: 400 },
+    { key: "outlier:links_thin", value: 40 },
+    { key: "index:months", value: 60 },
+    { key: "index:unpublished_months", value: 1 },
+    { key: "index:max_weight_share", value: 0.05 },
+    { key: "mapping:rules", value: 12 },
+    { key: "mapping:models", value: 300 },
+    { key: "mapping:variant_models", value: 30 },
     { key: "refreshed_at", value: Date.now() / 1000 },
   ],
   "rpc/data_freshness": stubFreshness,
@@ -608,8 +616,8 @@ test.describe("signed in", () => {
     await expect(page.getByTestId("edit-hint")).toBeVisible();
     await expect(page.getByRole("button", { name: "Move or resize Watchlist" })).toBeVisible();
 
-    const from = await cell("watchlist").locator("header").boundingBox();
-    const onto = await cell("index").boundingBox();
+    const from = defined(await cell("watchlist").locator("header").boundingBox());
+    const onto = defined(await cell("index").boundingBox());
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(onto.x + 40, onto.y + onto.height / 2, { steps: 8 });
@@ -696,7 +704,7 @@ test.describe("signed in", () => {
     const chart = page.getByTestId("stock-chart").first();
     await expect(chart).toBeVisible();
     await expect(chart.locator(".recharts-cartesian-grid")).toBeVisible();
-    const box = await chart.boundingBox();
+    const box = defined(await chart.boundingBox());
     const y = box.y + box.height / 2;
 
     await page.mouse.move(box.x + 30, y);

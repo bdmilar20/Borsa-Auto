@@ -4,6 +4,7 @@ import QuotedDelta from "@/components/shared/QuotedDelta";
 import ModelThumb from "@/components/shared/ModelThumb";
 import SectionLabel from "@/components/shared/SectionLabel";
 import Sparkline from "@/components/shared/Sparkline";
+import { eraOf } from "@/lib/carContext";
 import { formatUsd, toPercentChange, windowOf } from "@/lib/marketMetrics";
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
 
@@ -43,7 +44,7 @@ const SimilarCars = ({ car, models, months }: { car: MarketModel; models: Market
               <ModelThumb slug={sc.id} make={sc.make} className="w-16 shrink-0" />
               <div className="min-w-0">
                 <p className="mb-1 text-[15px] font-medium text-foreground">{sc.make} {sc.model}</p>
-                <p className="text-xs text-muted-foreground">{sc.yearStart}–{sc.yearEnd}</p>
+                <p className="text-xs text-muted-foreground">{eraOf(sc).label}</p>
               </div>
             </div>
             <div className="flex items-end justify-between">

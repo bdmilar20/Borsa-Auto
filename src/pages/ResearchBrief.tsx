@@ -64,7 +64,7 @@ interface ResolvedScope {
   basis: string;
 }
 
-function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedScope | null; pending: boolean } {
+function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedScope | null; pending: boolean; isError?: boolean } {
   const summary = useSummaryStats();
   if (kind === "market") {
     return {
@@ -99,6 +99,7 @@ function useResolvedScope(kind?: string, slug?: string): { resolved: ResolvedSco
       : undefined;
     return {
       pending: summary.isLoading,
+      isError: summary.isLoadingError,
       resolved: match
         ? {
             scope: match.scope,
@@ -118,7 +119,7 @@ const share = (v: number | null) => (v == null ? "—" : `${v.toFixed(1)}%`);
 
 const ResearchBrief = () => {
   const { kind, slug } = useParams();
-  const { resolved, pending } = useResolvedScope(kind, slug);
+  const { resolved, pending, isError: scopeError } = useResolvedScope(kind, slug);
   const scope = resolved?.scope ?? null;
   const isMonthly = scope?.kind === "market";
 
@@ -220,7 +221,15 @@ const ResearchBrief = () => {
 
   useDocumentTitle(resolved ? `${resolved.title}${asOfLabel ? ` · ${asOfLabel}` : ""}` : "Research");
 
-  if (!loading && (!resolved || badMonthParam || monthOutOfRange || (stats.isSuccess && !stats.data))) {
+  if (scopeError || stats.isLoadingError) {
+    return (
+      <AppLayout>
+        <PanelMessage>This brief is unavailable right now.</PanelMessage>
+      </AppLayout>
+    );
+  }
+
+  if (!loading && (!resolved || badMonthParam || monthOutOfRange || stats.data === null)) {
     return (
       <AppLayout>
         <div className="mx-auto max-w-3xl">
@@ -411,8 +420,8 @@ const ResearchBrief = () => {
         </section>
 
         <div className="grid gap-8 lg:grid-cols-2 print:grid-cols-2">
-          <TopSalesTable sales={top.data} loading={top.isLoading} />
-          <PriceDistribution counts={bands.data} loading={bands.isLoading} />
+          <TopSalesTable sales={top.data} loading={top.isLoading} isError={top.isLoadingError} />
+          <PriceDistribution counts={bands.data} loading={bands.isLoading} isError={bands.isLoadingError} />
         </div>
 
         <MoversSection
@@ -420,6 +429,7 @@ const ResearchBrief = () => {
           losers={movers.losers}
           windowLabel="12 months"
           loading={moversLoading}
+          isError={models.isLoadingError || members.isLoadingError}
           className="print:break-inside-avoid"
         />
 

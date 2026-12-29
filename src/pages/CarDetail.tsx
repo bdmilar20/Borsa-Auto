@@ -26,7 +26,7 @@ import { recentSales, yearBreakdown, yearBreakdownSupported } from "@/lib/compar
 import { describe } from "@/lib/carContext";
 import { useModelSalesHistory } from "@/lib/salesQueries";
 import { monthlySalesCounts, salesToMarkers, summarizeSales } from "@/lib/salesStats";
-import { useDormantModel, useMarketModels, useModelSales } from "@/lib/auctionsQueries";
+import { useDormantModel, useMarketModels } from "@/lib/auctionsQueries";
 import { familyOf, type MarketModel } from "@/lib/marketModel";
 import { ChevronRight, Star } from "lucide-react";
 import { toggleWatch, useWatchlist } from "@/lib/watchlist";
@@ -40,7 +40,7 @@ const tabs = ["PRICE HISTORY", "COMPARABLE SALES", "PRICE DRIVERS", "MARKET ANAL
 const CarDetail = () => {
   const { make, model } = useParams();
   const id = `${make}/${model}`;
-  const { data: models, isLoading, isError } = useMarketModels();
+  const { data: models, isLoading, isLoadingError } = useMarketModels();
   const car = models?.find((c) => c.id === id);
   const split = !car && models ? familyOf(id, models) : null;
   const splitMake = split && (split.variants.find((v) => v.id.startsWith(`${make}/`)) ?? split.variants[0]).make;
@@ -82,7 +82,7 @@ const CarDetail = () => {
       </Link>
       {loading ? (
         <PanelMessage busy>Loading model…</PanelMessage>
-      ) : isError || dormantQuery.isError ? (
+      ) : isLoadingError || dormantQuery.isLoadingError ? (
         <PanelMessage>Market data is unavailable right now.</PanelMessage>
       ) : (
         <h1 className="font-display text-[30px] leading-tight text-foreground">Model not found</h1>
@@ -92,8 +92,7 @@ const CarDetail = () => {
 };
 
 const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[] }) => {
-  const { data: sales = [], isLoading: salesLoading } = useModelSales(car.id);
-  const { data: history, isLoading: historyLoading, isError: historyError } = useModelSalesHistory(car.id);
+  const { data: history, isLoading: historyLoading, isLoadingError: historyError } = useModelSalesHistory(car.id);
   const [range, setRange] = useState<RangeKey>("5Y");
   const [activeTab, setActiveTab] = useState(0);
   const months = monthsIn(range);
@@ -101,7 +100,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
   const watched = watchlist.includes(car.id);
 
   const points = useMemo(() => modelPoints(car), [car]);
-  const band = useMemo(() => valueBand(history?.sales ?? sales), [sales, history]);
+  const band = useMemo(() => valueBand(history?.sales ?? []), [history]);
 
   const stats = useMemo(() => (history ? summarizeSales(history.sales) : null), [history]);
   const markers = useMemo(() => (history ? salesToMarkers(history.sales) : undefined), [history]);
@@ -119,7 +118,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
     <div className="space-y-6">
       {wide && <ModelPhoto slug={car.id} make={car.make} />}
 
-      <ValueBandCard band={band} median={car.avgPrice} peak={peak} loading={salesLoading} />
+      <ValueBandCard band={band} median={car.avgPrice} peak={peak} loading={historyLoading} isError={historyError} />
 
       <PriceModelPanel
         slug={car.id}
@@ -228,6 +227,7 @@ const CarDetailView = ({ car, models }: { car: MarketModel; models: MarketModel[
         {tabs.map((t, i) => (
           <button
             key={t}
+            aria-pressed={activeTab === i}
             onClick={() => setActiveTab(i)}
             className={`shrink-0 whitespace-nowrap px-3 sm:px-4 py-2.5 text-xs font-medium uppercase tracking-[0.08em] transition-colors border-b-2 -mb-px ${
               activeTab === i
