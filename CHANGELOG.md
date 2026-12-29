@@ -19,10 +19,10 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
   cover when that is only some of them. Gain compares only cars with both a purchase price and market
   data.
 - Models with no known years no longer show year 0.
-- The data quality page says so when its report has missing or repeated metrics, its stage timings are
-  missing or its alerts cannot be read, instead of reporting zeros, no alerts or every stage on time.
-  Research indexes, sign-in
-  methods and two-factor also say when they are loading or unavailable.
+- The data quality report rejects missing or repeated metrics instead of showing zeros. The page says
+  so when stage timings are missing or alerts cannot be read, instead of reporting every stage on
+  time or no alerts.
+- The research index, sign-in methods and two-factor say when they are loading or unavailable.
 - Bring a Trailer lookups reject pages missing the markers a listing or model page should have, and
   model pages without a readable filter. The daily run still tolerates occasional listing
   lookup failures.
