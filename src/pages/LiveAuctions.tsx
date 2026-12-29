@@ -125,7 +125,7 @@ const EndingSoonList = ({
 }) => {
   const soon = endingWithin(feed?.auctions ?? [], 24, now);
   const running = (feed?.auctions ?? []).filter((a) => !hasEnded(a, now)).length;
-  if (soon.length === 0) return <FeedState isLoading={isLoading} isError={isError && !running} running={running} />;
+  if (soon.length === 0) return <FeedState isLoading={isLoading} isError={isError} running={running} />;
   return (
     <div>
       <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">

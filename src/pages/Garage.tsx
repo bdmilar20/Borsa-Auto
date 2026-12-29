@@ -101,10 +101,19 @@ const Garage = () => {
         </div>
 
         <div role="tabpanel" id={`garage-panel-${tab}`} aria-labelledby={`garage-tab-${tab}`} className="mt-8">
-          {tab === "cars" && garageError ? (
-            <PanelMessage>Your garage is unavailable right now.</PanelMessage>
-          ) : tab === "cars" && garageLoading ? (
-            <PanelMessage busy>Loading your garage…</PanelMessage>
+          {tab === "cars" && (garageError || garageLoading) ? (
+            <div className="space-y-4">
+              <PanelMessage busy={!garageError}>
+                {garageError ? "Your garage is unavailable right now." : "Loading your garage…"}
+              </PanelMessage>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="inline-flex h-10 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground hover:border-border-hover"
+              >
+                Add a car
+              </button>
+            </div>
           ) : tab === "cars" ? (
             <OwnedCars
               garage={garage}

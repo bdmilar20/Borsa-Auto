@@ -9,22 +9,25 @@ changes are recorded in [`docs/adr/`](docs/adr/README.md).
 
 ### Fixed
 
-- Auctions, the screener, market snapshot, garage, watchlists, onboarding, research and car photos no
-  longer show zeros, empty lists or endless loading when their data is loading or failed to load.
-- A read that fails in the garage, auction results, watchlist panel, search, brand top sales or a
-  research brief now says so instead of looking empty or missing.
-- Data already on screen in the app, including every dashboard panel, stays there when a later
-  refresh fails.
-- Garage cost basis includes all recorded purchases. Market value and gain show how many
-  cars they cover. Gain compares only cars with both a purchase price and market data.
+- Auction counts, the screener, market snapshot, garage, watchlists, onboarding, the research index and
+  car photos no longer show zeros, empty lists or endless loading when their main data is loading or
+  failed to load.
+- A failed first read of the garage, auction results, watchlist panel, search, brand top sales or a
+  research brief's sales now says so instead of looking empty or missing.
+- Figures already on screen in the dashboard panels stay there when a later refresh fails.
+- Garage cost basis includes all recorded purchases. Market value and gain show how many cars they
+  cover when that is only some of them. Gain compares only cars with both a purchase price and market
+  data.
 - Models with no known years no longer show year 0.
-- The data quality page says so when its report, alerts or stage times are empty, incomplete or
-  repeated, instead of reporting zeros, no alerts or every stage on time. Research indexes, sign-in
+- The data quality page says so when its report has missing or repeated metrics, its stage timings are
+  missing or its alerts cannot be read, instead of reporting zeros, no alerts or every stage on time.
+  Research indexes, sign-in
   methods and two-factor also say when they are loading or unavailable.
-- Bring a Trailer lookups reject empty, cut-short, maintenance and other non-listing pages, and
-  model pages whose filter cannot be read. The daily run still tolerates occasional listing
+- Bring a Trailer lookups reject pages missing the markers a listing or model page should have, and
+  model pages without a readable filter. The daily run still tolerates occasional listing
   lookup failures.
-- Models with more than 1,000 sales no longer risk skipped or repeated sales in their history.
+- Sales histories longer than 1,000 rows are read in date and ID order, so same-day sales no longer
+  change places between pages.
 - The value range on a car page no longer starts from the 50 newest sales, some of them replicas or
   projects, before the full history loads.
 - Resizing a dashboard panel no longer scrolls the page before the pointer moves.

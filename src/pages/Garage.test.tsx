@@ -7,11 +7,11 @@ import { model } from "@/test/marketModel";
 import Garage from "./Garage";
 
 vi.mock("@/components/layout/AppLayout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
-vi.mock("@/components/garage/CarSheet", () => ({ default: () => null }));
+vi.mock("@/components/garage/CarSheet", () => ({ default: ({ open }: { open: boolean }) => (open ? <output>car form</output> : null) }));
 vi.mock("@/components/charts/StockChart", () => ({ default: () => null }));
 let listsFail = false;
 let listsLoading = false;
-let garageState: { isError?: boolean; isLoadingError?: boolean; garage?: never[] } = {};
+let garageState: { isPending?: boolean; isError?: boolean; isLoadingError?: boolean; garage?: never[] } = {};
 vi.mock("@/lib/preferences", () => ({
   DEFAULT_WATCHLIST_NAME: "Watchlist",
   usePreferences: () => ({ preferences: { defaultRange: "1Y" } }),
@@ -83,14 +83,21 @@ it.each(["loading", "failed"])("shows no count beside a watchlist that is %s", (
   }
 });
 
-it("says the garage is unavailable instead of showing it empty", () => {
+it.each([
+  ["failed", { isError: true, isLoadingError: true }, "Your garage is unavailable right now."],
+  ["loading", { isPending: true }, "Loading your garage…"],
+])("says the garage read %s instead of showing it empty, and still lets a car be added", (_state, state, message) => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  garageState = { garage: [], isError: true, isLoadingError: true };
+  garageState = { garage: [], ...state };
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     act(() => root.render(<MemoryRouter><Garage /></MemoryRouter>));
-    expect(defined(container.querySelector('[role="tabpanel"]')).textContent).toBe("Your garage is unavailable right now.");
+    const panel = defined(container.querySelector('[role="tabpanel"]'));
+    expect(panel.textContent).toBe(`${message}Add a car`);
+    expect(container).not.toHaveTextContent("car form");
+    act(() => defined(panel.querySelector("button")).click());
+    expect(container).toHaveTextContent("car form");
   } finally {
     act(() => root.unmount());
   }

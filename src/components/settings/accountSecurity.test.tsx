@@ -115,11 +115,10 @@ it("does not call two-factor off or a method unconnected when the account fails 
   await waitFor(() => expect(client.isFetching()).toBe(0));
   await waitFor(() => expect(page).toHaveTextContent("Your sign-in methods are unavailable right now."));
   expect(page).toHaveTextContent("Authenticator appUnavailable right now");
-  expect(page).not.toHaveTextContent("Connect");
-  expect(page).not.toHaveTextContent("Set up");
+  expect(Array.from(page.querySelectorAll("button"), (b) => b.textContent)).toEqual(["Set up", "Connect"]);
 });
 
-it("shows both sections loading, with nothing to set up or connect, until the account is read", () => {
+it("shows both sections loading, still able to set up or connect, until the account is read", () => {
   listFactors.mockReturnValue(new Promise(() => {}));
   getUserIdentities.mockReturnValue(new Promise(() => {}));
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -127,5 +126,5 @@ it("shows both sections loading, with nothing to set up or connect, until the ac
   const page = render(<QueryClientProvider client={client}><TwoFactor /><SignInMethods /></QueryClientProvider>);
   expect(page.querySelectorAll('[aria-busy="true"]')).toHaveLength(2);
   expect(page).not.toHaveTextContent("Off");
-  expect(page.querySelectorAll("button")).toHaveLength(0);
+  expect(Array.from(page.querySelectorAll("button"), (b) => b.textContent)).toEqual(["Set up", "Connect"]);
 });
