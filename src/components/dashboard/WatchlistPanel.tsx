@@ -11,7 +11,7 @@ import WatchStar from "@/components/shared/WatchStar";
 import { useMarketModels } from "@/lib/auctionsQueries";
 import { quotedChange, type MarketModel } from "@/lib/marketModel";
 import { RangeKey, formatUsd, monthsIn, toPercentChange, windowOf } from "@/lib/marketMetrics";
-import { toInterests, usePreferences } from "@/lib/preferences";
+import { toInterests, usePreferences, useWatchlists } from "@/lib/preferences";
 import { filterToInterests, rankByRelevance } from "@/lib/relevance";
 import { useWatchlist } from "@/lib/watchlist";
 import { cn } from "@/lib/utils";
@@ -76,8 +76,9 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
   const watchlist = useWatchlist();
   const frame = usePanelFrame();
   const months = monthsIn(range);
-  const { data: models = [], isLoading } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
+  const { isPending: listPending, isLoadingError: listUnavailable } = useWatchlists();
   const personalised = preferences.interestsMakes.length + preferences.interestsEras.length > 0;
 
   const tracked = useMemo(() => {
@@ -111,6 +112,9 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
       bodyClassName="relative"
     >
       <div className={frame === "grid" ? "absolute inset-0 overflow-y-auto" : "max-h-[560px] overflow-y-auto"}>
+        {listUnavailable && (
+          <PanelMessage className="m-4 border-0">Your watchlist is unavailable right now.</PanelMessage>
+        )}
         {isLoading && tracked.length === 0 ? (
           <PanelMessage busy className="m-4 border-0">
             Loading market data…
@@ -136,10 +140,12 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
           </>
         ) : suggestions.length > 0 ? (
           <>
-            <p className="border-b border-border px-[var(--dash-pad)] py-3 text-[12px] leading-relaxed text-muted-foreground">
-              Nothing tracked yet. Star a model to follow its price here. These trade most often
-              {personalised ? ", weighted to what you follow" : ""}:
-            </p>
+            {!listPending && !listUnavailable && (
+              <p className="border-b border-border px-[var(--dash-pad)] py-3 text-[12px] leading-relaxed text-muted-foreground">
+                Nothing tracked yet. Star a model to follow its price here. These trade most often
+                {personalised ? ", weighted to what you follow" : ""}:
+              </p>
+            )}
             <ul>
               {suggestions.map((car, i) => (
                 <Row key={car.id} car={car} months={months} extra={i >= BASE_ROWS + 1} />
@@ -149,7 +155,7 @@ const WatchlistPanel = ({ range, className }: { range: RangeKey; className?: str
           </>
         ) : (
           <PanelMessage className="m-4 border-0">
-            Star a model in the screener and it will show up here.
+            {isLoadingError ? "Market data is unavailable right now." : "Star a model in the screener and it will show up here."}
           </PanelMessage>
         )}
       </div>

@@ -126,7 +126,7 @@ const PriceModelPanel = ({
   if (terms.isLoading || drivers.isLoading) {
     return shell(<p className="text-xs text-muted-foreground">Loading the price model…</p>);
   }
-  if (terms.isError || drivers.isError || !t || !d || estimate == null) {
+  if (!t || !d || estimate == null) {
     return shell(<p className="text-xs text-muted-foreground">The price model is unavailable right now.</p>);
   }
 

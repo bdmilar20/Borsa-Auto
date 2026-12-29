@@ -8,9 +8,10 @@ import type { ChartSeries } from "@/components/charts/types";
 import BrandPage from "./BrandPage";
 
 let models: MarketModel[];
+let topSales: { data?: object[]; isError?: boolean; isLoadingError?: boolean } = {};
 vi.mock("@/lib/auctionsQueries", () => ({
   useMarketModels: () => ({ data: models }),
-  useTopSales: () => ({}),
+  useTopSales: () => topSales,
   useModelPhotos: () => ({}),
 }));
 vi.mock("@/lib/preferences", () => ({
@@ -44,16 +45,17 @@ function honda(model: string, avgPrice: number, auctionVolume = 10): MarketModel
 let root: Root;
 afterEach(() => {
   act(() => root.unmount());
+  topSales = {};
   vi.unstubAllGlobals();
 });
 
-function renderBrand(data: MarketModel[]) {
+function renderBrand(data: MarketModel[], path = "/brand/honda") {
   models = data;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   root = createRoot(container);
   act(() => root.render(
-    <MemoryRouter initialEntries={["/brand/honda"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes><Route path="/brand/:make" element={<BrandPage />} /></Routes>
     </MemoryRouter>,
   ));
@@ -130,4 +132,23 @@ it("re-ranks quoted changes and rebases row trends when the chart window changes
   expect(chart).toHaveAttribute("data-range", "3M");
   expect(page.rows()).toEqual(["Beat", "Civic"]);
   expect(page.container.querySelector("tbody output")?.textContent).toBe("0,0,0,100");
+});
+
+it("says a make with a percent sign was not found instead of crashing", () => {
+  renderBrand([honda("Civic", 20_000)], "/brand/100%25");
+  expect(document.title).toContain("Brand not found");
+});
+
+it("shows top sales as unavailable only when none are loaded", () => {
+  topSales = { isError: true, isLoadingError: true };
+  expect(renderBrand([honda("Civic", 20_000)]).container).toHaveTextContent("Top sales are unavailable right now.");
+  act(() => root.unmount());
+  topSales = {
+    data: [{ id: 1, title: "Honda Civic Type R", soldPrice: 45_000, soldDate: "2026-01-01", url: null }],
+    isError: true,
+    isLoadingError: false,
+  };
+  const { container } = renderBrand([honda("Civic", 20_000)]);
+  expect(container).toHaveTextContent("$45,000");
+  expect(container).not.toHaveTextContent("Top sales are unavailable right now.");
 });

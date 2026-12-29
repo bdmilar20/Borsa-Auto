@@ -12,6 +12,7 @@ import {
   formatAge,
   formatEvery,
   formatShare,
+  missingSources,
   ratio,
   type FunnelStage,
   type IngestAlert,
@@ -128,19 +129,21 @@ const FunnelTable = ({ stages, results }: { stages: FunnelStage[]; results: numb
 
 const utcMinute = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
-  const open = alerts.filter((a) => a.resolvedAt === null);
+const Watchdog = ({ alerts }: { alerts: IngestAlert[] | null }) => {
+  const open = alerts?.filter((a) => a.resolvedAt === null);
   return (
     <>
       <Para>
         A check inside a job cannot notice that the job never started. A watchdog in the database
         checks every 30 minutes, opens an alert when the results ingest is 36 hours old or the live
         sync two hours old, and starts the late job again.{" "}
-        {open.length === 0
+        {!open
+          ? "Its alerts are unavailable right now."
+          : open.length === 0
           ? "No ingest job is overdue."
           : `${open.map((a) => a.label).join(" and ")} ${open.length === 1 ? "is" : "are"} overdue right now.`}
       </Para>
-      {alerts.length > 0 && (
+      {alerts && alerts.length > 0 && (
         <Table
           caption="Recent watchdog alerts"
           head={
@@ -170,6 +173,7 @@ const Watchdog = ({ alerts }: { alerts: IngestAlert[] }) => {
 
 const Report = ({ data }: { data: DataQualityData }) => {
   const { funnel, years, makes, currencies, metrics, freshness, alerts } = data;
+  const untimed = missingSources(freshness);
   const late = freshness.filter((f) => f.status !== "On time");
   const links = metrics.linksEligible + metrics.linksThin;
   const checks: [string, string, number][] = [
@@ -204,9 +208,12 @@ const Report = ({ data }: { data: DataQualityData }) => {
           When each stage of the pipeline last produced output. A stage reads{" "}
           <Strong>Late</Strong> once it is half an interval overdue ({LATE_AFTER}× its schedule),
           the convention dbt uses for source freshness.{" "}
-          {late.length === 0
-            ? "Every stage is on time."
-            : `${late.length} of ${freshness.length} stages ${late.length === 1 ? "is" : "are"} behind schedule right now.`}
+          {freshness.length === 0
+            ? "The timings are unavailable right now."
+            : late.length > 0
+            ? `${late.length} of ${freshness.length} stages ${late.length === 1 ? "is" : "are"} behind schedule right now.`
+            : untimed.length === 0 && "Every stage is on time."}
+          {freshness.length > 0 && untimed.length > 0 && ` No timing came back for: ${untimed.join(", ")}.`}
         </Para>
         <Table
           caption="Pipeline freshness"
@@ -420,7 +427,7 @@ const Report = ({ data }: { data: DataQualityData }) => {
 };
 
 const DataQuality = () => {
-  const { data, isError } = useDataQuality();
+  const { data, isLoadingError } = useDataQuality();
 
   useDocumentTitle("Data quality");
 
@@ -458,7 +465,7 @@ const DataQuality = () => {
           <article className="min-w-0 max-w-[760px]">
             {data ? (
               <Report data={data} />
-            ) : isError ? (
+            ) : isLoadingError ? (
               <Para>The data quality figures could not be loaded. Try again in a minute.</Para>
             ) : (
               <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading data quality">

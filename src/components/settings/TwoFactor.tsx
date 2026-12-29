@@ -19,7 +19,7 @@ const TwoFactor = () => {
 
   const { session } = useAuth();
   const factorsKey = queryKeys.mfaFactors(session?.user.id);
-  const { data: factors } = useQuery({
+  const { data: factors, isPending } = useQuery({
     queryKey: factorsKey,
     queryFn: async () => {
       const { data, error } = await supabase.auth.mfa.listFactors();
@@ -131,8 +131,8 @@ const TwoFactor = () => {
       <div className="flex items-center justify-between gap-4 border border-border bg-surface px-4 py-3">
         <div>
           <p className="text-sm text-foreground">Authenticator app</p>
-          <p className="text-xs text-muted-foreground">
-            {verified ? "On" : "Off"}
+          <p className="text-xs text-muted-foreground" aria-busy={isPending}>
+            {isPending ? "Loading…" : !factors ? "Unavailable right now" : verified ? "On" : "Off"}
           </p>
         </div>
         {verified ? (

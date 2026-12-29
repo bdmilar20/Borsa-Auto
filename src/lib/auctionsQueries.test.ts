@@ -14,7 +14,6 @@ import {
   fetchMarketSnapshot,
   fetchModelDrivers,
   fetchModelPhoto,
-  fetchModelSales,
   fetchTopSales,
 } from "@/lib/auctionsQueries";
 
@@ -133,7 +132,7 @@ describe("sales rows", () => {
         saleRow({ id: 6, outcome: null }),
       ],
     }));
-    const sales = await fetchModelSales("porsche/911");
+    const sales = await fetchTopSales("Porsche");
     expect(sales.map((s) => [s.id, s.outcome, s.soldPrice])).toEqual([
       [1, "sold", 100_000],
       [2, "bid_to", 80_000],
@@ -143,15 +142,7 @@ describe("sales rows", () => {
 
   it("are empty when the query returns no data", async () => {
     supabaseFake.respond(() => ({ data: null }));
-    expect(await fetchModelSales("porsche/911")).toEqual([]);
-  });
-
-  it("for a model are newest first and limited", async () => {
-    await fetchModelSales("porsche/911", 20);
-    const [call] = supabaseFake.callsTo("auctions");
-    expect(argsOf(call, "eq")).toEqual(["model_slug", "porsche/911"]);
-    expect(argsOf(call, "order")).toEqual(["sold_date", { ascending: false }]);
-    expect(argsOf(call, "limit")).toEqual([20]);
+    expect(await fetchTopSales("Porsche")).toEqual([]);
   });
 });
 

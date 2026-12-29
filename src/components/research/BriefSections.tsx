@@ -7,18 +7,10 @@ import PanelMessage from "@/components/shared/PanelMessage";
 import { useTimeout } from "@/hooks/use-timeout";
 import { formatUsd, formatUsdCompact, formatCount } from "@/lib/marketMetrics";
 import { PRICE_BANDS, type Mover, type TopSale } from "@/lib/researchBrief";
+import { reportError } from "@/lib/reportError";
+import { formatDay } from "@/lib/timeAxis";
 import { cn } from "@/lib/utils";
 
-
-const shortDate = (iso: string | null) =>
-  iso
-    ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "";
 
 export function ShareActions() {
   const [copied, setCopied] = useState(false);
@@ -28,7 +20,8 @@ export function ShareActions() {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       resetCopy.schedule(2000, () => setCopied(false));
-    } catch {
+    } catch (error) {
+      reportError("research.copy-link", error);
     }
   };
   const btn =
@@ -47,12 +40,14 @@ export function ShareActions() {
   );
 }
 
-export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined; loading?: boolean }) {
+export function TopSalesTable({ sales, loading, isError }: { sales: TopSale[] | undefined; loading?: boolean; isError?: boolean }) {
   return (
     <section aria-labelledby="top-sales" className={cn("min-w-0", loading && "min-h-[700px] sm:min-h-[600px]")}>
       <SectionLabel id="top-sales">Top sales</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading top sales…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Top sales are unavailable right now.</PanelMessage>
       ) : !sales || sales.length === 0 ? (
         <PanelMessage className="mt-3">No sales in this period.</PanelMessage>
       ) : (
@@ -70,7 +65,7 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
                     <span className="text-foreground">{s.name}</span>
                   )}
                   <span className="block font-mono text-[11px] text-muted-foreground">
-                    {shortDate(s.soldDate)}
+                    {s.soldDate && formatDay(s.soldDate)}
                     {s.url && (
                       <span className="print:hidden">
                         {" · "}
@@ -91,7 +86,7 @@ export function TopSalesTable({ sales, loading }: { sales: TopSale[] | undefined
   );
 }
 
-export function PriceDistribution({ counts, loading }: { counts: number[] | undefined; loading?: boolean }) {
+export function PriceDistribution({ counts, loading, isError }: { counts: number[] | undefined; loading?: boolean; isError?: boolean }) {
   const total = counts?.reduce((a, b) => a + b, 0) ?? 0;
   const max = counts ? Math.max(...counts) : 0;
   return (
@@ -99,6 +94,8 @@ export function PriceDistribution({ counts, loading }: { counts: number[] | unde
       <SectionLabel id="price-distribution">Price distribution</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading the distribution…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Price distribution is unavailable right now.</PanelMessage>
       ) : !counts || total === 0 ? (
         <PanelMessage className="mt-3">No sales in this period.</PanelMessage>
       ) : (
@@ -161,12 +158,14 @@ export function MoversSection({
   losers,
   windowLabel,
   loading,
+  isError,
   className,
 }: {
   gainers: Mover[];
   losers: Mover[];
   windowLabel: string;
   loading?: boolean;
+  isError?: boolean;
   className?: string;
 }) {
   return (
@@ -177,6 +176,8 @@ export function MoversSection({
       <SectionLabel id="movers">Biggest moves · {windowLabel}</SectionLabel>
       {loading ? (
         <PanelMessage busy className="mt-3">Loading model prices…</PanelMessage>
+      ) : isError ? (
+        <PanelMessage className="mt-3">Model prices are unavailable right now.</PanelMessage>
       ) : gainers.length === 0 && losers.length === 0 ? (
         <PanelMessage className="mt-3">
           No model had enough sales at both ends of the window to measure a move.

@@ -18,7 +18,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const fills = usePanelFrame() === "grid";
   const months = monthsIn(range);
-  const { data: segments = [], isLoading, isError } = useIndexSegments();
+  const { data: segments = [], isLoading, isError, isLoadingError } = useIndexSegments();
   const { preferences } = usePreferences();
   const updatePreferences = useUpdatePreferences();
   const pinned = preferences.pinnedIndexes;
@@ -56,7 +56,7 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
         <PanelMessage busy className="m-4 border-0">
           Loading the index family…
         </PanelMessage>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <PanelMessage className="m-4 border-0">Index data is unavailable right now.</PanelMessage>
       ) : rows.length === 0 ? (
         <PanelMessage className="m-4 border-0">No segment index has published yet.</PanelMessage>
@@ -99,21 +99,23 @@ const MarketIndexes = ({ range, className }: { range: RangeKey; className?: stri
                       <DeltaBadge value={idx.change} showArrow={false} className="block text-[11px] leading-tight" />
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    aria-pressed={idx.pinned}
-                    aria-label={idx.pinned ? `Unpin ${idx.name}` : `Pin ${idx.name} to the top`}
-                    title={idx.pinned ? "Unpin" : "Pin to top"}
-                    onClick={() => togglePin(idx.key)}
-                    className={cn(
-                      "flex w-8 shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                      idx.pinned
-                        ? "text-foreground"
-                        : "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
-                    )}
-                  >
-                    <Pin className={cn("h-3.5 w-3.5", idx.pinned && "fill-current")} strokeWidth={1.5} />
-                  </button>
+                  {!isError && (
+                    <button
+                      type="button"
+                      aria-pressed={idx.pinned}
+                      aria-label={idx.pinned ? `Unpin ${idx.name}` : `Pin ${idx.name} to the top`}
+                      title={idx.pinned ? "Unpin" : "Pin to top"}
+                      onClick={() => togglePin(idx.key)}
+                      className={cn(
+                        "flex w-8 shrink-0 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                        idx.pinned
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
+                      )}
+                    >
+                      <Pin className={cn("h-3.5 w-3.5", idx.pinned && "fill-current")} strokeWidth={1.5} />
+                    </button>
+                  )}
                 </li>
               );
             })}

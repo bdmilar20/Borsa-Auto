@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   decodeEntities,
+  MIN_DIRECTORY_MODELS,
+  fetchKeywordPages,
+  fetchListingModel,
+  fetchModelDirectory,
   parseKeywordPages,
   parseListingModel,
   parseMileage,
@@ -35,6 +39,114 @@ describe("parseModelDirectory", () => {
     expect(parseModelDirectory(html)).toEqual([
       { makeSlug: "ac", modelSlug: "ace-aceca", name: "AC Ace & Aceca" },
     ]);
+  });
+});
+
+describe("fetchModelDirectory", () => {
+  it("stops the run when the page lists no models", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>redesigned</html>")));
+    try {
+      await expect(fetchModelDirectory()).rejects.toThrow("no models");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("pages that came back incomplete", () => {
+  const cards = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      `<a class="previous-listing-image-link" href="https://bringatrailer.com/make/model-${i}/"><img alt="Make Model ${i}" /></a>`,
+    ).join("");
+  const answer = (html: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(html)));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("accepts a whole directory", async () => {
+    answer(`<html>${cards(MIN_DIRECTORY_MODELS)}</html><!-- cached -->`);
+    expect(await fetchModelDirectory()).toHaveLength(MIN_DIRECTORY_MODELS);
+  });
+
+  it.each([
+    ["cut off after one model", cards(1), "cut short"],
+    ["cut off after most models", cards(MIN_DIRECTORY_MODELS), "cut short"],
+    ["whole but nearly empty", `${cards(1)}</html>`, "with 1 models"],
+  ])("refuses a directory that is %s", async (_name, html, message) => {
+    answer(`<html>${html}`);
+    await expect(fetchModelDirectory()).rejects.toThrow(message);
+  });
+
+  it("rejects maintenance HTML for a listing", async () => {
+    answer("<html><body>Maintenance</body></html>");
+    await expect(fetchListingModel(listing.url, new Map())).rejects.toThrow();
+  });
+
+  it("rejects maintenance HTML for a model", async () => {
+    answer("<html><body>Maintenance</body></html>");
+    await expect(fetchKeywordPages(model)).rejects.toThrow();
+  });
+
+  it.each([
+    ["its own address", `<link rel="canonical" href="${listing.url}"><meta property="og:url" content="${listing.url}"/>`],
+    ["shared styles", "<style>.single-listing{} .single-bat-listing{} [data-listing-intro-id]{}</style>"],
+    ["a menu link to a known model", '<a href="https://bringatrailer.com/porsche/993/">993</a>'],
+  ])("rejects maintenance HTML that has %s", async (_name, html) => {
+    answer(`<html>${html}<body>Maintenance</body></html>`);
+    await expect(fetchListingModel(listing.url, new Map([["porsche/993", model]]))).rejects.toThrow("without a listing");
+  });
+
+  it("ignores a filter for another kind of page", async () => {
+    const other = '"base_filter":{"keyword_pages":[],"items_type":"listing"}';
+    answer(`<html>${other}</html>`);
+    await expect(fetchKeywordPages(model)).rejects.toThrow("without a model filter");
+    answer(`<html>${other} "base_filter":{"keyword_pages":[12],"items_type":"model"}</html>`);
+    expect(await fetchKeywordPages(model)).toEqual([12]);
+  });
+
+  it("accepts listing pages with and without a known model", async () => {
+    answer(`<html><div class="listing-intro " data-listing-intro-id="123056422" data-current-user-id="0"></div><a href="https://bringatrailer.com/porsche/993/">993</a></html>`);
+    expect(await fetchListingModel(listing.url, new Map([["porsche/993", model]]))).toBe(model);
+    expect(await fetchListingModel(listing.url, new Map())).toBeNull();
+  });
+
+  it("accepts populated and explicitly empty keyword filters", async () => {
+    answer('<html>"base_filter":{"keyword_pages":[65064925,12],"items_type":"model"}</html>');
+    expect(await fetchKeywordPages(model)).toEqual([65064925, 12]);
+    answer('<html>"base_filter":{"keyword_pages":[]}</html>');
+    expect(await fetchKeywordPages(model)).toEqual([]);
+  });
+
+  it("accepts a listing page that quotes its ID with single quotes", async () => {
+    answer("<html><div class='listing-intro' data-listing-intro-id='123056422'></div></html>");
+    expect(await fetchListingModel(listing.url, new Map())).toBeNull();
+  });
+
+  it.each([
+    ["nested", '{"keyword_pages":[12],"items_type":"model","sort":{"by":"date","label":"a } b"}}'],
+    ["nested first", '{"sort":{"by":"date"},"keyword_pages":[12]}'],
+  ])("reads a model filter with a %s field", async (_name, filter) => {
+    answer(`<html>"base_filter":${filter}</html>`);
+    expect(await fetchKeywordPages(model)).toEqual([12]);
+  });
+
+  it.each([
+    ["only commas", '{"keyword_pages":[,,]}'],
+    ["a trailing comma", '{"keyword_pages":[12,]}'],
+    ["a null ID", '{"keyword_pages":[null]}'],
+    ["no list", '{"keyword_pages":null}'],
+    ["a null type", '{"keyword_pages":[],"items_type":null}'],
+    ["a repeated list", '{"keyword_pages":[12],"keyword_pages":[]}'],
+    ["a repeated list, escaped", '{"keyword_pages":[12],"keyword\\u005fpages":[]}'],
+    ["a repeated type", '{"keyword_pages":[12],"items_type":"make","items_type":"model"}'],
+    ["no end", '{"keyword_pages":[12]'],
+  ])("rejects a model filter with %s", async (_name, filter) => {
+    answer(`<html>"base_filter":${filter}</html>`);
+    await expect(fetchKeywordPages(model)).rejects.toThrow("without a model filter");
+  });
+
+  it("refuses a listing or model page that is cut off", async () => {
+    answer("<html><body>");
+    await expect(fetchListingModel(listing.url, new Map())).rejects.toThrow("cut short");
+    await expect(fetchKeywordPages(model)).rejects.toThrow("cut short");
   });
 });
 

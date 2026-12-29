@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
+import PanelMessage from "@/components/shared/PanelMessage";
 import QuotedDelta from "@/components/shared/QuotedDelta";
 import MakeMark from "@/components/shared/MakeMark";
 import RangeChips from "@/components/shared/RangeChips";
@@ -32,6 +33,7 @@ import ModelPicker from "./ModelPicker";
 interface WatchlistsPanelProps {
   models: MarketModel[];
   loading: boolean;
+  unavailable: boolean;
   defaultRange: RangeKey;
 }
 
@@ -46,8 +48,9 @@ const buttonCls =
 const iconButton =
   "p-2 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
-const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps) => {
-  const { watchlists, source } = useWatchlists();
+const WatchlistsPanel = ({ models, loading, unavailable, defaultRange }: WatchlistsPanelProps) => {
+  const { watchlists, source, isPending, isLoadingError } = useWatchlists();
+  const loaded = !isPending && !isLoadingError;
   const save = useSaveWatchlist();
   const remove = useDeleteWatchlist();
   const defaultIds = useWatchlist();
@@ -127,6 +130,8 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
         )}
       </div>
 
+      {isLoadingError && <PanelMessage>Your watchlists are unavailable right now.</PanelMessage>}
+
       {views.map((v) => {
         const id = v.list?.id ?? "default";
         const list = v.list;
@@ -151,7 +156,8 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                 </form>
               ) : (
                 <h2 id={`wl-${id}`} className="min-w-0 truncate text-base font-semibold text-foreground">
-                  {v.name} <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{v.slugs.length}</span>
+                  {v.name}{" "}
+                  {loaded && <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{v.slugs.length}</span>}
                 </h2>
               )}
               <div className="flex shrink-0 items-center">
@@ -191,7 +197,9 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
               />
             )}
 
-            {v.slugs.length === 0 ? (
+            {v.slugs.length === 0 && isLoadingError ? null : v.slugs.length === 0 && isPending ? (
+              <PanelMessage busy>Loading your watchlists…</PanelMessage>
+            ) : v.slugs.length === 0 ? (
               <p className="border border-dashed border-border px-4 py-8 text-sm text-muted-foreground">
                 {v.list
                   ? "Nothing here yet. Use Add a model, or star a model on its car page."
@@ -216,7 +224,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
                           <p className="truncate text-sm text-foreground">{name}</p>
                         )}
                         <p className="truncate font-mono text-[11px] text-muted-foreground">
-                          {m ? describe(m) : loading ? "Loading…" : "No market data for this model"}
+                          {m ? describe(m) : loading ? "Loading…" : unavailable ? "Market data is unavailable right now" : "No market data for this model"}
                         </p>
                       </div>
                       {m && (
@@ -240,7 +248,7 @@ const WatchlistsPanel = ({ models, loading, defaultRange }: WatchlistsPanelProps
         );
       })}
 
-      {source === "local" && <p className="text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>}
+      {loaded && source === "local" && <p className="text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>}
 
       <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent>

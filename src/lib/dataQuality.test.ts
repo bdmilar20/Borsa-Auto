@@ -143,6 +143,11 @@ describe("freshness", () => {
     expect(freshnessStatus(null, H)).toBe("No data");
   });
 
+  it("does not call an unreadable time on time", () => {
+    const [row] = toFreshness([{ source: "index", last_at: "soon", expected_every: "01:00:00" }]);
+    expect(row).toMatchObject({ lastAt: null, ageMs: null, status: "No data" });
+  });
+
   it("labels, ages and orders sources", () => {
     const now = new Date("2026-12-10T12:00:00Z");
     const rows = toFreshness(
@@ -207,6 +212,11 @@ describe("toDataAsOf", () => {
   it("marks the line delayed when the newest sale or the ingest is late", () => {
     expect(toDataAsOf(rows("2026-12-05T00:00:00+00:00", "2026-12-10T06:44:00Z"))?.delayed).toBe(true);
     expect(toDataAsOf(rows("2026-12-09T00:00:00+00:00", "2026-12-08T06:00:00Z"))?.delayed).toBe(true);
+  });
+
+  it("does not call the data current when the ingest has no timing", () => {
+    const latest = rows("2026-12-09T00:00:00+00:00", null).filter((s) => s.source === "latest_result");
+    expect(toDataAsOf(latest)?.delayed).toBe(true);
   });
 
   it("shows nothing until the newest sale is known", () => {

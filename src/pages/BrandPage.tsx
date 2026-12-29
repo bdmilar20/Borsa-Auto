@@ -48,7 +48,7 @@ const COLUMNS: {
 ];
 
 const BrandPage = () => {
-  const { make } = useParams();
+  const { make = "" } = useParams();
   const navigate = useNavigate();
   const [range, setRange] = useState<RangeKey>("5Y");
   const [sortKey, setSortKey] = useState<SortKey>("relevance");
@@ -59,20 +59,19 @@ const BrandPage = () => {
   const wide = useIsWide();
   const [showAll, setShowAll] = useState(false);
 
-  const decodedMake = decodeURIComponent(make || "");
-  const { data: models = [], isLoading, isError } = useMarketModels();
+  const { data: models = [], isLoading, isLoadingError } = useMarketModels();
   const { preferences } = usePreferences();
 
   const brandCars = useMemo(() => {
     const all = models.filter(
-      (c) => c.make.toLowerCase() === decodedMake.toLowerCase(),
+      (c) => c.make.toLowerCase() === make.toLowerCase(),
     );
     const cars = all.filter(isCollectorCar);
     return cars.length > 0 ? cars : all;
-  }, [models, decodedMake]);
+  }, [models, make]);
   const displayMake = brandCars[0]?.make;
   useDocumentTitle(displayMake ?? (isLoading ? null : "Brand not found"));
-  const { data: topSales = [], isLoading: topSalesLoading } =
+  const { data: topSales = [], isLoading: topSalesLoading, isLoadingError: topSalesError } =
     useTopSales(displayMake);
 
   const ranked = useMemo(
@@ -148,8 +147,8 @@ const BrandPage = () => {
           ← Dashboard
         </Link>
         {isLoading ? (
-          <PanelMessage busy>Loading {decodedMake}…</PanelMessage>
-        ) : isError ? (
+          <PanelMessage busy>Loading {make}…</PanelMessage>
+        ) : isLoadingError ? (
           <PanelMessage>Market data is unavailable right now.</PanelMessage>
         ) : (
           <h1 className="font-display text-[30px] leading-tight text-foreground">
@@ -176,6 +175,8 @@ const BrandPage = () => {
         <SectionLabel className="mb-3">TOP SALES · LAST 12 MONTHS</SectionLabel>
         {topSalesLoading ? (
           <p className="text-xs text-muted-foreground">Loading…</p>
+        ) : topSalesError ? (
+          <p className="text-xs text-muted-foreground">Top sales are unavailable right now.</p>
         ) : topSales.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No {displayMake} sales in the last 12 months.

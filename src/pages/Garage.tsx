@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useConsumeSearchParam } from "@/hooks/use-consume-search-param";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import AppLayout from "@/components/layout/AppLayout";
+import PanelMessage from "@/components/shared/PanelMessage";
 import CarSheet from "@/components/garage/CarSheet";
 import OwnedCars from "@/components/garage/OwnedCars";
 import WatchlistsPanel from "@/components/garage/WatchlistsPanel";
@@ -39,7 +40,7 @@ const Garage = () => {
   const [removing, setRemoving] = useState<GarageCar | null>(null);
   const [addSlug, setAddSlug] = useState<string | null>(null);
 
-  const { garage, source, isPending: garageLoading } = useGarage();
+  const { garage, source, isPending: garageLoading, isLoadingError: garageError } = useGarage();
   const { preferences } = usePreferences();
   const save = useSaveGarageCar();
   const remove = useDeleteGarageCar();
@@ -100,22 +101,41 @@ const Garage = () => {
         </div>
 
         <div role="tabpanel" id={`garage-panel-${tab}`} aria-labelledby={`garage-tab-${tab}`} className="mt-8">
-          {tab === "cars" ? (
+          {tab === "cars" && (garageError || garageLoading) ? (
+            <div className="space-y-4">
+              <PanelMessage busy={!garageError}>
+                {garageError ? "Your garage is unavailable right now." : "Loading your garage…"}
+              </PanelMessage>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="inline-flex h-10 items-center justify-center border border-border px-4 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground hover:border-border-hover"
+              >
+                Add a car
+              </button>
+            </div>
+          ) : tab === "cars" ? (
             <OwnedCars
               garage={garage}
               models={models}
-              loading={garageLoading || modelsQuery.isPending}
+              loading={modelsQuery.isPending}
+              unavailable={modelsQuery.isLoadingError}
               defaultRange={preferences.defaultRange}
               onAdd={openAdd}
               onEdit={openEdit}
               onRemove={setRemoving}
             />
           ) : (
-            <WatchlistsPanel models={models} loading={modelsQuery.isPending} defaultRange={preferences.defaultRange} />
+            <WatchlistsPanel
+              models={models}
+              loading={modelsQuery.isPending}
+              unavailable={modelsQuery.isLoadingError}
+              defaultRange={preferences.defaultRange}
+            />
           )}
         </div>
 
-        {tab === "cars" && source === "local" && (
+        {tab === "cars" && !garageLoading && !garageError && source === "local" && (
           <p className="mt-6 text-xs text-muted-foreground">Saved on this device until account sync is enabled.</p>
         )}
       </div>

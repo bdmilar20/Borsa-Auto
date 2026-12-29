@@ -23,11 +23,13 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  document.body.append(container);
   root = createRoot(container);
 });
 
 afterEach(() => {
   act(() => root.unmount());
+  container.remove();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
 });

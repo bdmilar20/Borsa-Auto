@@ -13,7 +13,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
 
 export const LOCKED_PANELS: readonly PanelId[] = ["index"];
 
-const isPanelId = (id: string): id is PanelId => (PANEL_IDS as readonly string[]).includes(id);
+export const isPanelId = (id: unknown): id is PanelId => PANEL_IDS.some((known) => known === id);
 
 export const isLocked = (id: string) => (LOCKED_PANELS as readonly string[]).includes(id);
 

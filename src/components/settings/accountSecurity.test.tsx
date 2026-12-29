@@ -3,23 +3,27 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { queryKeys } from "@/lib/queryKeys";
+import { waitFor } from "@/test/renderHook";
 import { defined } from "@/test/defined";
 import DeleteAccount from "./DeleteAccount";
 import Sessions from "./Sessions";
+import SignInMethods from "./SignInMethods";
 import TwoFactor from "./TwoFactor";
 
-const { navigate, rpc, signOut, unenroll, enroll } = vi.hoisted(() => ({
+const { navigate, rpc, signOut, unenroll, enroll, listFactors, getUserIdentities } = vi.hoisted(() => ({
   navigate: vi.fn(),
   rpc: vi.fn(),
   signOut: vi.fn(),
   unenroll: vi.fn(),
   enroll: vi.fn(),
+  listFactors: vi.fn(),
+  getUserIdentities: vi.fn(),
 }));
 
 vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }));
 vi.mock("@/lib/useAuth", () => ({ useAuth: () => ({ session: { user: { id: "u1" } } }) }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc, auth: { signOut, mfa: { unenroll, enroll } } },
+  supabase: { rpc, auth: { signOut, getUserIdentities, mfa: { unenroll, enroll, listFactors } } },
 }));
 
 beforeEach(() => {
@@ -100,4 +104,27 @@ it("clears all known unverified factors before starting TOTP enrollment", async 
   expect(unenroll.mock.calls).toEqual([[{ factorId: "old" }], [{ factorId: "abandoned" }]]);
   expect(enroll).toHaveBeenCalledTimes(1);
   expect(enroll).toHaveBeenCalledWith(expect.objectContaining({ factorType: "totp" }));
+});
+
+it("does not call two-factor off or a method unconnected when the account fails to load", async () => {
+  listFactors.mockResolvedValue({ error: new Error("down") });
+  getUserIdentities.mockResolvedValue({ error: new Error("down") });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(queryKeys.authSettings(), { external: { google: true } });
+  const page = render(<QueryClientProvider client={client}><TwoFactor /><SignInMethods /></QueryClientProvider>);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await waitFor(() => expect(page).toHaveTextContent("Your sign-in methods are unavailable right now."));
+  expect(page).toHaveTextContent("Authenticator appUnavailable right now");
+  expect(Array.from(page.querySelectorAll("button"), (b) => b.textContent)).toEqual(["Set up", "Connect"]);
+});
+
+it("shows both sections loading, still able to set up or connect, until the account is read", () => {
+  listFactors.mockReturnValue(new Promise(() => {}));
+  getUserIdentities.mockReturnValue(new Promise(() => {}));
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(queryKeys.authSettings(), { external: { google: true } });
+  const page = render(<QueryClientProvider client={client}><TwoFactor /><SignInMethods /></QueryClientProvider>);
+  expect(page.querySelectorAll('[aria-busy="true"]')).toHaveLength(2);
+  expect(page).not.toHaveTextContent("Off");
+  expect(Array.from(page.querySelectorAll("button"), (b) => b.textContent)).toEqual(["Set up", "Connect"]);
 });

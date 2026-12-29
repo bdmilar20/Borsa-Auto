@@ -7,9 +7,10 @@ interface ValueBandCardProps {
   median: number;
   peak: number;
   loading: boolean;
+  isError: boolean;
 }
 
-const ValueBandCard = ({ band, median, peak, loading }: ValueBandCardProps) => {
+const ValueBandCard = ({ band, median, peak, loading, isError }: ValueBandCardProps) => {
   const valuePosition = band
     ? Math.min(97, Math.max(3, ((median - band.p25) / (band.p75 - band.p25 || 1)) * 100))
     : 50;
@@ -51,7 +52,9 @@ const ValueBandCard = ({ band, median, peak, loading }: ValueBandCardProps) => {
         <p className="text-xs text-muted-foreground">
           {loading
             ? "Loading recent sales…"
-            : `Fewer than ${MIN_BAND_SALES} sales in the last two years — not enough for a value range.`}
+            : isError
+              ? "Recent sales are unavailable right now."
+              : `Fewer than ${MIN_BAND_SALES} sales in the last two years — not enough for a value range.`}
         </p>
       )}
     </div>

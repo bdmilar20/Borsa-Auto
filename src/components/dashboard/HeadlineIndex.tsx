@@ -58,7 +58,7 @@ const HeadlineIndex = ({
   onRangeChange?: (next: RangeKey) => void;
   className?: string;
 }) => {
-  const { data: index, isLoading, isError } = useCollectorIndex();
+  const { data: index, isLoading, isLoadingError } = useCollectorIndex();
   const fills = usePanelFrame() === "grid";
 
   const points = useMemo<ChartPoint[]>(
@@ -73,7 +73,7 @@ const HeadlineIndex = ({
   const title = INDEX_NAME.toUpperCase();
   const meta = `Bring a Trailer sold results · ${INDEX_PARAMS.baseLevel} = ${BASE_LABEL}`;
 
-  if (isLoading || isError || !index || points.length < 2) {
+  if (isLoading || !index || points.length < 2) {
     return (
       <Panel
         id="headline-index-heading"
@@ -85,7 +85,7 @@ const HeadlineIndex = ({
         <PanelMessage busy={isLoading} className="m-4 flex h-[240px] items-center justify-center border-0">
           {isLoading
             ? "Loading the index…"
-            : isError
+            : isLoadingError
               ? "The index is unavailable right now."
               : "The index needs at least two months of data."}
         </PanelMessage>
