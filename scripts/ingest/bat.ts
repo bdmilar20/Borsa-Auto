@@ -129,11 +129,15 @@ export function parseKeywordPages(html: string): number[] {
 
 function jsonObjectAt(text: string, start: number): unknown {
   let depth = 0;
-  for (const token of text.slice(start).matchAll(/"(?:[^"\\]|\\.)*"|[{}]/g)) {
+  const keys: string[] = [];
+  for (const token of text.slice(start).matchAll(/("(?:[^"\\]|\\.)*")(\s*:)?|[{}]/g)) {
+    if (depth === 1 && token[1] && token[2]) keys.push(token[1]);
     if (token[0] === "{") depth += 1;
     if (token[0] === "}") depth -= 1;
     if (depth > 0) continue;
     try {
+      const names = keys.map((key) => JSON.parse(key));
+      if (new Set(names).size !== names.length) return undefined;
       return JSON.parse(text.slice(start, start + token.index + 1));
     } catch {
       return undefined;
